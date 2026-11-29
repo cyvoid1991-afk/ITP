@@ -190,7 +190,8 @@ def test_independent_review_has_one_exact_durable_file_and_no_product_assignment
     admitted = prepare_continuation(tmp_path, run, load(run), event, resolution)
     assert admitted["additional_rounds"] == 2 and admitted["new_maximum_attempts"] == 6
     assert (run / "30_execution/run_state.json").read_bytes() == before
-    assert len(load(run)["control"]["semantic_registrations"]) == 7  # Brief, contract, five product reports.
+    registrations = load(run)["control"]["semantic_registrations"].values()
+    assert sorted(record["artifact_key"] for record in registrations) == ["product_contract"] + ["verification_report"] * 5
 
 
 def test_review_sibling_write_cannot_support_continuation(tmp_path: Path) -> None:
