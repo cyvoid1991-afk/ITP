@@ -495,16 +495,18 @@ def start_role_boundary(
         submission = None
         round_review = None
         procedure_binding = None
-        if state.get("control", {}).get("semantic_role_boundary") == "1.2":
-            from .procedures import create_procedure_binding
+        if role == "explorer" and (artifact_key is not None or review_event_id is not None or input_refs):
+            raise InputError("explorer audits require no artifact, review event, or additional input references")
+        if selected and role != "explorer":
+            if state["control"]["semantic_role_boundary"] == "1.2":
+                from .procedures import create_procedure_binding
 
-            # Resolve and retain mandatory procedures before any allocation.
-            procedure_binding = create_procedure_binding(project_root, run_dir, state, {
-                "control_revision": "1.2", "role": role, "invocation_ref": invocation_ref,
-                **({"dispatch": dispatch} if dispatch is not None else {}),
-                **({"round_review": {}} if review_event_id is not None else {"submission": {"artifact_key": artifact_key}}),
-            })
-        if selected:
+                # Resolve and retain mandatory procedures before any allocation.
+                procedure_binding = create_procedure_binding(project_root, run_dir, state, {
+                    "control_revision": "1.2", "role": role, "invocation_ref": invocation_ref,
+                    **({"dispatch": dispatch} if dispatch is not None else {}),
+                    **({"round_review": {}} if review_event_id is not None else {"submission": {"artifact_key": artifact_key}}),
+                })
             if review_event_id is not None:
                 from .continuation import create_review_assignment
 
@@ -515,7 +517,7 @@ def start_role_boundary(
                 policy = BoundaryPolicy(allowed_durable_files=(round_review["path"],))
                 assigned = preflight_submission_path(project_root, run_dir, round_review["path"])
                 assigned.parent.mkdir(parents=True, exist_ok=True)
-            elif role != "explorer" or artifact_key is not None:
+            else:
                 if artifact_key is None:
                     raise InputError("selected semantic role invocations require an artifact assignment")
                 submission = create_submission_assignment(
@@ -534,8 +536,6 @@ def start_role_boundary(
                 assigned.parent.mkdir(parents=True, exist_ok=True)
                 for root in policy.allowed_ephemeral_roots:
                     (run_dir / root).mkdir(parents=True, exist_ok=True)
-            elif input_refs:
-                raise InputError("input references require an artifact assignment")
         snapshot = _snapshot(run_dir, policy)
         baseline_escapes = _allowed_path_escapes(run_dir, snapshot, policy.allowed_write_roots)
         if baseline_escapes:
