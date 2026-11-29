@@ -99,7 +99,10 @@ def procedure_path(namespace: str, relative: str) -> Path:
         raise InputError("procedure is not in the mandatory registry allowlist")
     root = roots[namespace]
     path = root / relative
-    assert_plain_path(REPOSITORY_ROOT, path, require_file=True)
+    try:
+        assert_plain_path(REPOSITORY_ROOT, path, require_file=True)
+    except InputError as exc:
+        raise InputError(f"required procedure {namespace}:{relative}: {exc}") from exc
     return path
 
 

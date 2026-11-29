@@ -238,6 +238,7 @@ def test_missing_dependency_blocks_before_allocation(root, monkeypatch):
     monkeypatch.setattr(procedures, "REPOSITORY_ROOT", root)
     started = start_role_boundary(root, run, role="product_contract_agent", invocation_ref="missing", artifact_key="product_contract")
     assert not started.ok
+    assert any(procedures.ENTRY in item.message for item in started.diagnostics)
     assert snapshot(run) == before
     assert not (run / "30_execution/sub").exists()
 
