@@ -508,6 +508,13 @@ def finalize_semantic_return(
             return result
         from .mutation_guard import run_mutation_diagnostics
         guard = run_mutation_diagnostics(run_dir)
+        if not guard:
+            try:
+                state = read_structured(state_path)
+            except InputError as read_error:
+                result.add("STATE_READ", str(state_path), str(read_error))
+                return result
+            guard = workflow_b_intake_diagnostics(project_root, run_dir, state)
         if guard:
             result.extend(guard)
             return result
