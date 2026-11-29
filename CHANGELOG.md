@@ -1,5 +1,14 @@
 # ITP public seed history
 
+## 2026-11-29 - ITP-20261129-B-DISPATCH - Run Workflow B on general-purpose agent hosts
+
+Root can now assign the Contractor and independent Verifier to separate
+host-identified agents on a new, opted-in control 1.2 run. Root records who
+implements, integrates and repairs the candidate. The delegation guidance
+covers capacity, exclusive ownership, the task Root can perform in parallel,
+and the expected integration result. The component history records a live
+cloud run and the compatibility checks. [Pipeline history](tools/intent-tool-pipeline/CHANGELOG.md)
+
 ## 2026-11-26 - ITP-20261126-CLAUDE-WINDOWS - Refresh the Windows transfer package
 
 - Publish the [Windows transfer snapshot](deliverables/ITP-4e6a6bd-windows.zip)
