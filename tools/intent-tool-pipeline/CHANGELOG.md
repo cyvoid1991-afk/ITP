@@ -10,6 +10,15 @@ document. Each executor still receives its assigned procedure, inputs and output
 path. Previous assignments and receipts retain their recorded registry revision
 for validation and replay. [Binding and recovery](docs/contracts/procedure-binding.md)
 
+The full suite passed 737 tests and skipped seven. The three failing packaging
+checks also failed on main at `5a2dad7`. All seven fresh public-seed checks
+passed. With custom registrations removed from the extracted bundle, direct
+and prepared general-purpose CLI fixtures both reached release. Removing the
+Contractor instructions blocked the next assignment and named the missing
+file. The earlier live run validated under its original registry and both
+committed receipts replayed without changing any files. Executor parity was
+checked through the assignment loader and simulated host dispatch.
+
 ## 2026-11-29 - ITP-20261129-B-ONLY - Retire Workflow A and assign acceptance design to the Contractor
 
 **Entry and compatibility.** New runs on control 1.0, 1.1 and 1.2 start at
