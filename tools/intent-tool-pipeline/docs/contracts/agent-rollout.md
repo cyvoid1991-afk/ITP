@@ -17,8 +17,8 @@ It grants no migration, baseline promotion, release or additional-round authorit
 **Key judgment:** procedure binding should apply automatically to newly authorized
 governed work. The trade-off is that previously unqualified new-run commands now
 require the `1.2` assignment/loading/result procedure; callers needing legacy
-transport must select `1.0` explicitly. Missing exact roles, effective file-write
-support, original procedures or valid binding still block affected work. Do not
+transport must select `1.0` explicitly. Missing eligible executors, effective
+file-write support, original procedures or valid binding block affected work. Do not
 fall back to `1.0` or `1.1` to bypass a failed `1.2` prerequisite or gate. Preserve
 a complete compatible S7 installation before these procedure bytes change and
 use the recovery rules below for old assignments.
@@ -49,7 +49,7 @@ Initializer JSON reports `operational_status: PROCEDURE_BOUND` for `1.2`,
 transport; they do not assert semantic readiness, release or round approval.
 
 Selected runs also require `control.intent_realization: "1.0"`; this is a
-different selector with its existing meaning. Run-state `schema_version` remains
+compatibility selector. It does not start a framing stage. Run-state `schema_version` remains
 `"1.1"`; semantic artifact schemas remain `"1.0"`. The initializer's selector
 and default affect **new runs only**. It refuses an existing project directory.
 `--run-id` changes identity metadata, not the `workspace/build_runs/<project-id>`
@@ -85,20 +85,26 @@ $run = '<absolute-original-run-directory>'
 
 ## Assignment, registration and round operations
 
-Before starting, verify the installed inventory, declared environment, exact
-custom-role discovery and effective conditional write procedure. Reuse retained
-actual-role evidence only where the installed role, permissions and relevant
-procedure behavior still match; static configuration alone proves no runtime
-write support. Selecting a role without the bound task procedure remains ordinary
-role use. Direct B starts with Contractor; prepared A-to-B consumes the registered
-brief and original sources. No synthetic Direct B brief is required.
+Before starting, verify the installed inventory, declared environment, live
+callable types and effective assigned-file permissions. Reuse actual-role
+evidence only where executor, permissions and procedure match. Start new
+Workflow B work with Contractor at `handoff.next_stage: contract`. For prepared
+intake, include existing material in `source_context`. For an existing run with
+a valid completed frame, Contractor reads the retained frame and original sources.
 
-Root starts the boundary for the exact specialist and passes the returned
+A fresh direct or prepared `1.2` run can select dispatch binding at initialization
+with `--dispatch-root-id <host-root-id>`. See the
+[Workflow B dispatch procedure](../../../../.agents/skills/build-tool-pipeline/references/invocation.md#select-workflow-b-executors)
+for participant records and host evidence. The examples below show the unmarked
+path. For dispatch-bound B, add `--dispatch-ref` to start and `--return-ref`
+to finalization or threshold boundary finish.
+
+Root starts the boundary for the governed role and passes the returned
 baseline digest, original project/run paths and assigned submission path to it.
-Use `intent_realizer`/`problem_frame`, `product_contract_agent`/`product_contract`
-or `independent_verifier`/`verification_report` as the corresponding pair. The
-paths remain `30_execution/sub/<audit-id>/{brief.md,contract.yaml,report.md}`
-inside the original run. Additional local sources use repeatable `--input-ref`.
+Use `product_contract_agent`/`product_contract` or
+`independent_verifier`/`verification_report`. The paths are
+`30_execution/sub/<audit-id>/{contract.yaml,report.md}` inside the original run.
+Additional local sources use repeatable `--input-ref`.
 
 ```powershell
 & $py $ops --project-root $project --format json role-boundary start --run-dir $run --role product_contract_agent --invocation-ref '<invocation>' --artifact product_contract
@@ -136,6 +142,9 @@ and explicit user approval. See the
 [round clarification](round-recovery-clarification.md) for the exact route.
 
 ## Freeze and side-by-side recovery
+
+Use this recovery procedure for Workflow B transactions. Inspect retained
+Workflow A records with read-only validation.
 
 **Retain the complete compatible installation before changing bound procedure
 bytes, including an S7 guidance update, or reverting operational code.** Such a
@@ -198,9 +207,9 @@ Legacy retries keep their original complete-body procedure. Digest checking is
 optional on legacy finalization and enforced when supplied. There is no selected
 receipt replay guarantee for legacy calls: inspect current active version and
 boundary/finalization evidence after a lost reply rather than blindly submitting
-the same body again. Fresh corrections use the next permitted version and a new
-invocation. Missing historical retired-role dependencies remain blocked under
-the existing policy; a new explicitly selected `1.0` run uses `intent_realizer` normally.
+the same body again. Fresh Workflow B corrections use the next permitted version and a new
+invocation. Workflow A records are available for read-only validation. A valid
+completed frame can serve as fixed input for downstream B work.
 
 ## Installation and activation record
 
@@ -210,8 +219,8 @@ the existing policy; a new explicitly selected `1.0` run uses `intent_realizer` 
 2. Verify the installed inventory, original registry assets, documentation links
    and declared environment. Prove the documented CLI from an extracted/copy
    installation against the original project/run paths.
-3. Reload/discover the exact three custom roles in the effective host/session;
-   preserve their models, reasoning, independence and conditional write scope.
+3. Discover eligible Contractor and Verifier executors in the live host.
+   Apply the dispatch procedure and each role’s write scope.
    Use the retained S5 actual-role evidence for what it establishes; repeat live
    checks if installation/procedure/permission changes invalidate that evidence.
 4. Use this new-run operating guidance and retain the explicit S7 decision and

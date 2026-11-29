@@ -10,6 +10,7 @@ from typing import Any, Iterable
 
 from .io_utils import InputError, normalize_repository_reference, read_structured, repository_relative, sha256_file
 from .validation import semantic_artifact_owner
+from .workflow import WORKFLOW_A_ARTIFACT, retired_workflow_a
 
 
 SUBMISSION_FILES = {
@@ -231,6 +232,8 @@ def create_submission_assignment(
     project_root: Path, run_dir: Path, state: dict[str, Any], *, role: str,
     invocation_ref: str, artifact_key: str, input_refs: Iterable[str | Path] = (),
 ) -> dict[str, Any]:
+    if artifact_key == WORKFLOW_A_ARTIFACT:
+        raise InputError(retired_workflow_a("artifact").message)
     if artifact_key not in SUBMISSION_FILES:
         raise InputError(f"artifact must be one of {sorted(SUBMISSION_FILES)}")
     if semantic_artifact_owner(state, artifact_key) != role:
@@ -253,6 +256,8 @@ def validate_submission_assignment(
     invocation_ref: str, baseline_sha256: str, artifact_key: str, source_path: Path,
     artifact_version: int | None = None, check_live_inputs: bool = True, require_result: bool = True,
 ) -> dict[str, Any]:
+    if check_live_inputs and artifact_key == WORKFLOW_A_ARTIFACT:
+        raise InputError(retired_workflow_a("artifact").message)
     audit_id = submission_audit_id(role, invocation_ref)
     baseline_path = run_dir / "30_execution/role_boundary/baselines" / f"{audit_id}.json"
     if sha256_file(baseline_path) != baseline_sha256:
@@ -295,6 +300,9 @@ def validate_submission_assignment(
         if require_result:
             validate_result_binding(assigned.read_bytes(), assigned, result_binding(baseline, baseline_sha256))
     if check_live_inputs:
+        from .dispatch import enabled, validate_actor
+        if enabled(state, role):
+            validate_actor(state, baseline.get("dispatch"), role, invocation_ref)
         _require_subject_modification_round(state, artifact_key)
         if semantic_artifact_owner(state, artifact_key) != role:
             raise InputError("submission semantic owner changed")

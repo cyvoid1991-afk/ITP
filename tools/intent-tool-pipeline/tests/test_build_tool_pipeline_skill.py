@@ -72,7 +72,7 @@ def _request(timestamp: str = "2026-08-17T00:00:00+09:00") -> dict:
         "blockers": [],
         "handoff": {
             "readiness": "PASS",
-            "next_stage": "framing",
+            "next_stage": "contract",
             "required_inputs": ["build-request"],
             "rationale": "The fixture is explicit enough for deterministic initialization.",
         },
@@ -88,7 +88,7 @@ def test_skill_contract_and_repository_route_are_complete() -> None:
 
     assert "TODO" not in skill
     assert "name: build-tool-pipeline" in skill
-    assert all(role in skill for role in ("intent_realizer", "product_contract_agent", "independent_verifier"))
+    assert all(role in skill for role in ("product_contract_agent", "independent_verifier"))
     assert all(artifact in skill for artifact in ("build_request.yaml", "problem_frame.md", "product_contract.yaml", "run_state.json", "verification_report.md"))
     assert all(
         command in gate_map
@@ -111,7 +111,7 @@ def test_skill_contract_and_repository_route_are_complete() -> None:
         "pipeline_ops.py --format json package",
         "--spec <package-spec-path> `\n  --inspect",
         "pipeline_ops.py --format json prepare-verification",
-        "invoke `independent_verifier`",
+        "start the `independent_verifier` boundary",
     )
     positions = [gate_map.index(item) for item in command_order]
     assert positions == sorted(positions)
@@ -145,8 +145,8 @@ def test_skill_contract_and_repository_route_are_complete() -> None:
     assert "choose cohesive module boundaries" in skill
     assert "implementation-quality check, not a product-contract requirement" in skill
     assert "open-ended theoretical experimentation" in skill
-    assert "missing implementation conditions" in skill
-    assert "new product objective" in skill
+    assert "return the" in skill and "specific question and the evidence gathered" in skill
+    assert "Keep open-ended research and new objectives" in skill
 
 
 def test_boosted_pipeline_documentation_matches_revision_and_verification_contract() -> None:
@@ -164,12 +164,12 @@ def test_boosted_pipeline_documentation_matches_revision_and_verification_contra
             "`scope_classification: BOUNDED`",
             "`FRESH_REQUIRED`",
             "`revision_control.mode: DELTA`",
-            "`SUPERSEDED_CONTEXT` is a migration label, not a new `source_context.authority` enum value",
-            "legacy run without the fully captured\nverified-candidate binding is not eligible as a delta baseline",
+            "`SUPERSEDED_CONTEXT` remains a prose migration label",
+            "eligibility still requires the fully captured verified-candidate binding",
         )
     )
     normalized_skill = " ".join(skill.split())
-    assert "Legacy calls remain read-only and return the complete brief" in normalized_skill
+    assert "Legacy calls return the full body" in normalized_skill
     assert "one complete artifact-contract 1.0 contract" in normalized_skill
     assert all(
         phrase in gate_map
@@ -183,8 +183,9 @@ def test_boosted_pipeline_documentation_matches_revision_and_verification_contra
             "`SUPERSEDED_CONTEXT` is not an authority enum",
         )
     )
-    assert "Legacy verification permits focused probes under `40_verification/probes/**`" in gate_map
-    assert "selected verification permits them only in its assigned `40_verification/probes/<audit-id>/` directory" in gate_map
+    normalized_gate_map = " ".join(gate_map.split())
+    assert "Legacy verification permits focused probes under `40_verification/probes/**`" in normalized_gate_map
+    assert "Selected verification permits them only in its assigned `40_verification/probes/<audit-id>/` directory" in normalized_gate_map
     assert "role-boundary finish` plus `persist-artifact` remains available only for migration-compatible" in gate_map
     assert "`finalize-semantic-return`" in skill
     assert "`run-tests --attempt-id <unique-id>`" in skill
@@ -333,7 +334,7 @@ def test_invalid_gate_advancement_stops_without_state_change(tmp_path: Path) -> 
             "--run-dir",
             "workspace/build_runs/phase5-skill-test",
             "--to-stage",
-            "framing",
+            "contract",
             "--stage-status",
             "IN_PROGRESS",
             "--gate-status",

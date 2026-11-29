@@ -1,5 +1,46 @@
 # ITP public seed history
 
+## 2026-11-30 - ITP-20261130-WORKFLOW-B - Consolidate governed delivery on Workflow B
+
+New deliveries start at the contract, including those with a prepared handoff.
+The Contractor defines acceptance checks before implementation. A separate
+Verifier evaluates the tests and the candidate. Registered and general-purpose
+executors receive the same role instructions. Historical Workflow A records
+remain readable, and B can continue from a completed, registered frame.
+
+The final refactor reuses the authenticated procedure binding when reading
+historical submissions and uses the same rule to select the product files
+at assignment and revalidation. Both receipts from the earlier cloud run
+replayed byte for byte. The full suite at `532d1d9` had 737 passes, seven skips
+and the same three packaging failures observed on the base `5a2dad7`.
+[Pull request #3](https://github.com/cyvoid1991-afk/ITP/pull/3) · [Component history](tools/intent-tool-pipeline/CHANGELOG.md)
+
+## 2026-11-29 - ITP-20261129-SHARED-ROLE-INSTRUCTIONS - Share role instructions across executors
+
+Contractors and Verifiers now read the same role-specific instructions whether
+the host starts a registered role or a general-purpose agent. Each skill owns
+its role document. Control 1.2 includes its text and digest in the assignment.
+[Pipeline history](tools/intent-tool-pipeline/CHANGELOG.md)
+
+## 2026-11-29 - ITP-20261129-B-ONLY - Retire Workflow A and move test design into the contract
+
+Workflow B is the sole governed workflow for new deliveries. Direct requests
+and prepared handoffs both start at the contract. The Contractor specifies
+how to test each requirement, the implementation team writes the tests, and
+a separate Verifier checks the delivered assertions and candidate. Historical
+A records remain available for validation. Runs with a completed, registered
+frame can continue in B. The component history includes compatibility checks
+and the results of a live prepared-handoff run. [Pipeline history](tools/intent-tool-pipeline/CHANGELOG.md)
+
+## 2026-11-29 - ITP-20261129-B-DISPATCH - Run Workflow B on general-purpose agent hosts
+
+Root can now assign the Contractor and independent Verifier to separate
+host-identified agents on a new, opted-in control 1.2 run. Root records who
+implements, integrates and repairs the candidate. The delegation guidance
+covers capacity, exclusive ownership, the task Root can perform in parallel,
+and the expected integration result. The component history records a live
+cloud run and the compatibility checks. [Pipeline history](tools/intent-tool-pipeline/CHANGELOG.md)
+
 ## 2026-11-26 - ITP-20261126-CLAUDE-WINDOWS - Refresh the Windows transfer package
 
 - Publish the [Windows transfer snapshot](deliverables/ITP-4e6a6bd-windows.zip)

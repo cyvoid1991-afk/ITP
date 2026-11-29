@@ -194,6 +194,12 @@ def validate_control_metadata(data: Any) -> list[Diagnostic]:
     if not isinstance(control, dict):
         validator.error("CONTROL_REQUIRED", "$.control", "control must be an object")
         return validator.diagnostics
+    from .dispatch import check_receipt, validate_profile
+    try:
+        validate_profile(data)
+    except InputError as exc:
+        validator.error("HOST_DISPATCH", "$.control.host_dispatch", str(exc))
+        return validator.diagnostics
     revision = control.get("semantic_role_boundary")
     if revision not in SUPPORTED_BOUNDARY_REVISIONS:
         validator.error("CONTROL_REVISION", "$.control.semantic_role_boundary", "supported revisions are '1.0', '1.1' and '1.2'")
@@ -218,6 +224,10 @@ def validate_control_metadata(data: Any) -> list[Diagnostic]:
             record = validator.mapping(receipt, path)
             if record is None:
                 continue
+            try:
+                check_receipt(data, record)
+            except InputError as exc:
+                validator.error("REGISTRATION_DISPATCH", path, str(exc))
             fields = ["artifact_key", "artifact_ref", "path", "content_sha256", "producer_role", "submission_path", "source_invocation_ref", "baseline_sha256", "boundary_evidence_ref", "registered_at", "run_state_version", "round_number"]
             validator.required(record, fields, path)
             if revision == "1.2":

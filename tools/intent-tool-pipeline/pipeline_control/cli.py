@@ -42,7 +42,12 @@ def build_parser() -> argparse.ArgumentParser:
     validate_contract = subparsers.add_parser("validate-contract", help="Validate a product-contract YAML or JSON file.")
     validate_contract.add_argument("--contract", required=True, help="Product contract YAML or JSON path.")
 
-    loader = subparsers.add_parser("load-role-assignment", help="Read a current registry-bound 1.2 assignment and original procedures without writing.")
+    participant = subparsers.add_parser("record-participant", help="Record a host identity before it implements, integrates or repairs the candidate.")
+    participant.add_argument("--run-dir", required=True)
+    participant.add_argument("--agent-id", required=True)
+    participant.add_argument("--activity", required=True, choices=("implement", "integrate", "repair"))
+
+    loader = subparsers.add_parser("load-role-assignment", help="Read a current Workflow B 1.2 assignment and its required procedures.")
     loader.add_argument("--run-dir", required=True)
     loader.add_argument("--baseline-sha256", required=True)
     loader.add_argument("--role", required=True, choices=sorted(ROLE_POLICIES))
@@ -50,7 +55,7 @@ def build_parser() -> argparse.ArgumentParser:
 
     state = subparsers.add_parser("update-state", help="Validate and atomically apply one allowed state transition.")
     state.add_argument("--run-dir", required=True, help="Run directory containing 30_execution/run_state.json.")
-    state.add_argument("--to-stage", required=True, choices=STAGE_IDS, help="Target pipeline stage.")
+    state.add_argument("--to-stage", required=True, choices=STAGE_IDS, help="Target Workflow B stage. Framing is historical.")
     status_mode = state.add_mutually_exclusive_group(required=True)
     status_mode.add_argument("--stage-status", choices=sorted(STAGE_STATUSES),
                              help="Explicit target stage status. Requires --gate-status.")
@@ -78,8 +83,8 @@ def build_parser() -> argparse.ArgumentParser:
         help="Start or finish a deterministic semantic-agent filesystem mutation audit.",
     )
     boundary_actions = boundary.add_subparsers(dest="boundary_action", required=True)
-    boundary_start = boundary_actions.add_parser("start", help="Capture the pre-invocation run snapshot.")
-    boundary_finish = boundary_actions.add_parser("finish", help="Compare the post-invocation run snapshot and record evidence.")
+    boundary_start = boundary_actions.add_parser("start", help="Start a Workflow B role audit or a read-only explorer audit.")
+    boundary_finish = boundary_actions.add_parser("finish", help="Finish an existing audit and record its evidence.")
     for boundary_parser in (boundary_start, boundary_finish):
         boundary_parser.add_argument("--run-dir", required=True, help="Run directory protected by the audit.")
         boundary_parser.add_argument("--role", required=True, choices=sorted(ROLE_POLICIES), help="Invoked semantic role.")
@@ -90,8 +95,10 @@ def build_parser() -> argparse.ArgumentParser:
         required=True,
         help="Baseline identity returned by role-boundary start.",
     )
+    boundary_start.add_argument("--dispatch-ref", help="Root-held project-relative host dispatch JSON.")
+    boundary_finish.add_argument("--return-ref", help="Root-held project-relative host return JSON.")
     assignment = boundary_start.add_mutually_exclusive_group()
-    assignment.add_argument("--artifact", choices=sorted(SEMANTIC_ARTIFACTS), help="Required selected-policy artifact assignment.")
+    assignment.add_argument("--artifact", choices=sorted(SEMANTIC_ARTIFACTS), help="Select the contract or verification report for a new assignment.")
     assignment.add_argument("--review-event", help="Selected-policy threshold event for an independent process review.")
     boundary_start.add_argument("--input-ref", action="append", default=[], help="Additional local consumed input; repeat as needed.")
 
@@ -117,6 +124,7 @@ def build_parser() -> argparse.ArgumentParser:
     finalize.add_argument("--baseline-sha256", required=True, help="Boundary baseline identity returned by role-boundary start.")
     finalize.add_argument("--source", required=True, help="Separate repository-held returned-body draft.")
     finalize.add_argument("--expected-source-sha256", help="Expected captured submission SHA-256; required under control revision 1.1.")
+    finalize.add_argument("--return-ref", help="Host return JSON for a dispatch-bound assignment.")
     finalize.add_argument("--timestamp", help="Explicit finalize timestamp; defaults to UTC now.")
 
     tests = subparsers.add_parser("run-tests", help="Execute a shell-free JSON/YAML test plan and retain outputs.")
@@ -173,6 +181,9 @@ def _run(args: argparse.Namespace) -> CommandResult:
             return validate_run_directory(project_root, _path(project_root, args.run_dir))
         if args.command == "validate-contract":
             return validate_contract_file(_path(project_root, args.contract))
+        if args.command == "record-participant":
+            from .dispatch import record_participant
+            return record_participant(project_root, _path(project_root, args.run_dir), args.agent_id, args.activity)
         if args.command == "load-role-assignment":
             from .procedures import load_role_assignment
 
@@ -210,6 +221,7 @@ def _run(args: argparse.Namespace) -> CommandResult:
                     artifact_key=args.artifact,
                     review_event_id=args.review_event,
                     input_refs=args.input_ref,
+                    dispatch_ref=args.dispatch_ref,
                     timestamp=args.timestamp,
                 )
             return finish_role_boundary(
@@ -218,6 +230,7 @@ def _run(args: argparse.Namespace) -> CommandResult:
                 role=args.role,
                 invocation_ref=args.invocation_ref,
                 baseline_sha256=args.baseline_sha256,
+                return_ref=args.return_ref,
                 timestamp=args.timestamp,
             )
         if args.command == "persist-artifact":
@@ -240,6 +253,7 @@ def _run(args: argparse.Namespace) -> CommandResult:
                 baseline_sha256=args.baseline_sha256,
                 source_path=Path(args.source),
                 expected_source_sha256=args.expected_source_sha256,
+                return_ref=args.return_ref,
                 timestamp=args.timestamp,
             )
         if args.command == "run-tests":

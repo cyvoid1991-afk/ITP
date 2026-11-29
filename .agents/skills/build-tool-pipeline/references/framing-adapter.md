@@ -1,22 +1,13 @@
 # Legacy Framing Adapter
 
-The `problem_framer` registration is retired. This retained contract describes
-historical artifact identity and does not re-register that role. A fresh invocation
-is blocked pending explicitly authorized migration or restoration; do not
-substitute `collaborative_intent_shaping_agent` under the historical owner name.
+The `problem_framer` registration is retired. This read-only reference documents
+the artifact identities and original procedure of unmarked historical runs.
+When B continues after completed historical framing, preserve the documented
+owner and evidence. Use [invocation.md](invocation.md) for current B work.
+Ordinary framing uses [problem-framing](../../problem-framing/SKILL.md) without
+this adapter.
 
-Apply only to the governed run named by Root. Read [invocation.md](invocation.md)
-for the calling boundary. This document binds the reusable `problem_framer` role
-to the existing artifact contract; it does not apply to ordinary role use.
-
-This adapter applies only to unmarked historical build runs whose recorded
-semantic owner is problem_framer. New build-tool-pipeline runs use intent_realizer;
-do not substitute this role for that exact runtime identity. Ordinary discussion
-does not use this adapter.
-
-Use the native `$problem-framing` skill together with this adapter. If a required
-procedure is unavailable, return `BLOCKED` with the missing dependency; do not
-fall back to ordinary discussion for a governed invocation.
+Historical procedure follows.
 
 Execution contract:
 

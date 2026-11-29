@@ -1,4 +1,4 @@
 interface:
   display_name: "Build Tool Pipeline"
-  short_description: "Orchestrate gated local tool delivery"
-  default_prompt: "Use $build-tool-pipeline to turn this approved tool request into a verified local deliverable."
+  short_description: "Deliver local tools through Workflow B"
+  default_prompt: "Use $build-tool-pipeline for Workflow B. Start from this approved request and any supplied handoff, define behavioral acceptance, implement, and verify independently."

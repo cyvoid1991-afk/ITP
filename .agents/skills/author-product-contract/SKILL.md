@@ -5,6 +5,8 @@ description: Create, finalize, or revise a behavioral and acceptance contract fr
 
 # Product Contract Authoring
 
+Read and apply the complete [role instructions](references/role-instructions.md) before starting the assignment. If they are unavailable, report the missing instructions to the parent.
+
 ## Repository integration
 
 For pipeline work, first read [the tool rules](../../../tools/intent-tool-pipeline/AGENTS.md).
@@ -13,7 +15,7 @@ Paths such as `docs/`, `codex_workspace/`, `workspace/`, `intent_deliver/`,
 `test_workspace/` and `deliverables/` in this workflow are relative to that tool root.
 Shared `.agents/` and `.codex/` paths are relative to the Nexus_AI root.
 Run workflow command examples from the tool directory; use the root virtual environment.
-General research or standalone role use does not start Workflow A/B.
+General research and standalone role use stay outside governed delivery.
 
 
 Use this workflow for general contract authoring. For a governed build-tool-pipeline

@@ -7,8 +7,10 @@ Current Nexus_AI placement puts pipeline runtime and governance documents under
 `tools/intent-tool-pipeline/`; shared `.agents/` and `.codex/` remain at repository
 root. Historical references to publishing documents at the root refer to the
 earlier flat framework layout. Read [current framework](current-framework.md)
-and [migration](migration.md) for current paths. This does not revise recorded
-phase outcomes or grant new pipeline authority.
+and [migration](migration.md) for current paths. Workflow A is retired. For
+current delivery and continued use of a valid completed frame, see the
+[Workflow B intake routes](workflows.md). The dated design below records its
+original scope and phase outcomes.
 
 ## Authority and scope
 

@@ -1,8 +1,8 @@
 # Intent-to-Tool Pipeline
 
-**Support local tool development from intent preparation through contracts, implementation, independent verification, and release.**
+**Govern local tool delivery from intake and contract through implementation, independent verification, and release.**
 This is an optional Nexus_AI tool; it does not apply automatically to research, experiments, or general analysis.
-Workflow A prepares intent; Workflow B implements prepared intent or a sufficiently clear request.
+Workflow B accepts a sufficiently clear direct request or existing prepared intent. Both start at contract.
 
 ## Execution Locations
 
@@ -34,8 +34,8 @@ On POSIX, use `../../.venv/bin/python`.
 Before execution, read the [tool instructions](AGENTS.md), [getting-started guide](docs/getting-started.md),
 [workflow selection guide](docs/workflows.md), and the selected skill and adapter.
 
-**Key trade-off:** use A/B for delivery that needs staged evidence and independent verification.
-Automatically applying it to simple fixes or general research can introduce more procedure than the request warrants; follow the routing criteria.
+Use Workflow B when delivery needs staged evidence and independent verification.
+See the [routing criteria](docs/workflows.md) for simple fixes and general research.
 Missing required roles or dependencies, failed control gates, and ineligible baselines block progress.
 
 For governed new runs, follow the [selected new-run operating procedure](docs/contracts/agent-rollout.md)
@@ -45,6 +45,8 @@ submissions. Explicit `1.1` remains compatible; use `--control-revision 1.0`
 only when a new legacy run is requested. Existing runs retain their
 selectors, receipts and round history. Models and role boundaries are unchanged;
 activation grants no migration, release or additional-round permission.
+Workflow A is retired. Retained A records support read-only validation, and an
+existing run with a valid completed frame can continue downstream in B.
 
 For small compatible revisions, the [minor revision skill](../../.agents/skills/minor-tool-revision/SKILL.md)
 also supports local patch and full packages with source tests, package checks,

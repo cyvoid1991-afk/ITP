@@ -2,38 +2,31 @@
 
 This Codex-native workflow is an optional local tool in Nexus_AI. Its runtime/project
 root is `tools/intent-tool-pipeline/`, while `.agents/` and `.codex/` are at the
-repository root. Research and experiments do not automatically trigger A/B.
+repository root. Research and experiments do not automatically start the pipeline.
 Read [repository rules](../../AGENTS.md) and [tool rules](AGENTS.md) before use.
 The imported framework replaced its older Python agent runtime with native
 agents, repository skills, and the deterministic control plane.
 
 Use the current framework when asking Codex to create or behaviorally revise a
 local software tool under `codex_workspace/` and you want governed delivery.
-Workflow A prepares intent through Root and Intent Realizer when realization is
-needed. Workflow B begins with Root and Contractor, either consuming that prepared
-handoff or taking a sufficiently clear request directly. Both B routes retain the
-product contract, implementation, deterministic tests, independent verification,
-bounded repair, and release packaging.
+Workflow B begins with Root and Contractor. Supply a sufficiently clear request
+or existing prepared intent. Both paths start at contract and require implementation,
+deterministic tests, independent verification, bounded repair, and release packaging.
 
 ## Short Trigger
 
 Unified form:
 
-> Use `$intent-tool-pipeline` to prepare and deliver `<the tool you want>`.
+> Use `$intent-tool-pipeline` to build and verify `<the tool you want>`.
 
 Explicit B form:
 
 > Use `$build-tool-pipeline` to create `<the tool and behavior you want>`.
 
-Prepared-A-only form:
+Prepared-input form:
 
-> Use `$intent-realization` to prepare a source-linked realization and delegation
-> handoff for `<the supplied intent>`, then stop before Workflow B.
-
-Explicit direct-B form:
-
-> Use `$build-tool-pipeline` with Direct B for `<the sufficiently clear tool and
-> behavior>`. Do not create a problem frame or invoke Intent Realizer.
+> Use `$build-tool-pipeline` to build `<the tool>` using the prepared requirements
+> in `intent_deliver/<file>`.
 
 Natural-language form:
 
@@ -57,9 +50,9 @@ and its required adapters; omission does not waive a gate.
 ## User Control
 
 The user retains material decision and approval authority. Root Codex owns run
-state, product writes, semantic-artifact persistence, and release; Realizer owns
-the optional prepared brief, Contractor owns contract authorship, and Verifier
-owns independent verification. New runs audit semantic-agent filesystem mutations
-and bind active artifacts to Root-persisted hashes and invocation evidence. A
+state, product writes, semantic-artifact persistence, and release. Contractor owns
+contract authorship, and Verifier owns independent verification. New runs audit
+semantic-agent filesystem mutations and bind active artifacts to Root-persisted
+hashes and invocation evidence. A
 failed deterministic gate, boundary violation, or unresolved blocker cannot be
 bypassed by asking the workflow to continue.

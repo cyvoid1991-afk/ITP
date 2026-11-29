@@ -12,7 +12,6 @@ identifies each role. See the [official custom-agent documentation](https://lear
 | [theoretical_analysis_agent](theoretical_analysis_agent.toml) | Mathematical and engineering model validity, derivation review, assumptions, and interpretation | `gpt-6.2-sol` / `high` | Read-only |
 | [product_intake_consultant](product_intake_consultant.toml) | Free discussion, challenge, clarification, and convergence of user product/tool intent before formal framing | `gpt-6.2-astra` / `high` | Read-only |
 | [collaborative_intent_shaping_agent](collaborative_intent_shaping_agent.toml) | Make partially understood problems concrete, examine solution directions, and progressively refine user intent | `gpt-6.2-astra` / `high` | Read-only |
-| [intent_realizer](intent_realizer.toml) | Discover realization conditions for supplied intent | `gpt-6.2-astra` / `high` | Read-only by default; exact bound submission only |
 | [product_contract_agent](product_contract_agent.toml) | Behavioral and acceptance contract authoring | `gpt-6.2-sol` / `high` | Read-only by default; exact bound submission only |
 | [independent_verifier](independent_verifier.toml) | Independent evidence-based verification | `gpt-6.2-sol` / `high` | Bound result file and explicitly isolated evidence only |
 
@@ -20,7 +19,7 @@ Use a local Codex session opened in this repository. Root coordinates custom
 roles through the supported subagent tools; configuration alone does not start a
 role or a workflow. Project defaults are in [config.toml](../config.toml).
 Read the [delegation policy](../../.agents/delegation-policy.md) before invocation.
-All six roles prohibit nested delegation. Current custom agents inherit parent
+All active custom roles prohibit nested delegation. Current custom agents inherit parent
 permissions; a custom-role `sandbox_mode` value does not override them. Existing
 values are retained as compatibility metadata, not proof of enforcement. See the
 [official permission model](https://learn.chatgpt.com/docs/agent-configuration/subagents).
@@ -29,11 +28,16 @@ they do not establish adversarial operating-system isolation.
 
 ## Reusable semantics and scoped output
 
-Revision `ITP-20261030-ARTIFACT-S4` preserves the three artifact roles' semantic
-reasoning, models, effort and no-delegation rules. Their separate generic runtime
-boundary supports an explicitly authorized procedure assigning one exact new
-noncanonical output file. Ordinary Realizer/Contractor calls remain read-only;
-the Verifier retains its explicitly authorized isolated evidence boundary.
+The Contractor and Verifier each have one document that defines their judgment,
+authority and write limits. Their TOML files configure the host and direct the
+agent to read the document before starting work. A governed general-purpose
+executor receives the same document through its assignment. See the
+[Contractor instructions](../../.agents/skills/author-product-contract/references/role-instructions.md)
+and [Verifier instructions](../../.agents/skills/independent-verification/references/role-instructions.md).
+
+An explicitly bound procedure may assign one exact
+noncanonical output file. Ordinary Contractor calls are read-only, and
+Verifier evidence stays within its authorized isolated boundary.
 File transport does not change semantic ownership, acceptance meaning or
 independence. Root owns canonical registration and state changes.
 
@@ -45,9 +49,13 @@ which uses the new transport for control revision `1.1` or `1.2`.
 The user-authorized post-S7 override `ITP-20261101-DEFAULT12` (2026-11-01)
 makes `1.2` the new-run default. Explicit `1.1` remains compatible; new legacy
 `1.0` requires explicit selection. Existing legacy complete-body returns remain.
-Missing governed dependencies block the affected work, without ordinary fallback.
+In dispatch-bound Workflow B, Contractor and Verifier may each use the
+host's general-purpose type when its registered type is unavailable. They
+still use the registry-owned procedures and write boundary. The
+[Workflow B dispatch procedure](../../.agents/skills/build-tool-pipeline/references/invocation.md#select-workflow-b-executors)
+covers selection, independence and evidence.
 
-After edits, check fresh exact-role discovery and the effective loaded boundary.
+After role edits, check live discovery and the effective loaded boundary.
 Observe a permitted fixture write before claiming write support; a static TOML
 or a file-read assertion alone is insufficient. If current roles remain stale,
 resume in a refreshed repository session. Actual S4 evidence and any reload
@@ -56,6 +64,14 @@ limitation belong in the
 Current selection and recovery instructions are in the
 [rollout procedure](../../tools/intent-tool-pipeline/docs/contracts/agent-rollout.md).
 S7 changes operational scope, not role models, judgment or write boundaries.
+
+## Retired Workflow A role
+
+The [Intent Realizer configuration](../retired/intent_realizer.toml) is retained
+verbatim with its [retirement identity](../retired/manifest.json). Existing
+Workflow A evidence preserves its original owner. The
+[Workflow A archive](../../.agents/retired/intent-realization/SKILL.md) documents
+the earlier procedure.
 
 ## Collaborative Intent Shaping Agent 0.3.0
 
@@ -83,7 +99,7 @@ and [retirement identities](../retired/manifest.json). Historical evidence keeps
 its original owners and hashes. Governed historical runs requiring the retired
 `problem_framer` cannot obtain a fresh role invocation without an explicitly
 authorized migration or restoration; do not substitute the successor under
-that recorded identity. Current A/B roles and validators remain unchanged.
+that recorded identity.
 
 Registration verification is recorded in the
 [development record](../../develop/framing-agent/registration.md).

@@ -22,9 +22,14 @@ from .io_utils import (
     sha256_file,
 )
 from .result import CommandResult
-from .validation import semantic_artifact_owner
 from .submissions import assert_plain_path, create_submission_assignment, preflight_submission_path
-from .workflow import validate_run_state_context
+from .workflow import (
+    WORKFLOW_A_ARTIFACT,
+    WORKFLOW_A_ROLES,
+    retired_workflow_a,
+    validate_run_state_context,
+    workflow_b_intake_diagnostics,
+)
 
 BOUNDARY_DIRECTORY = "30_execution/role_boundary"
 SEMANTIC_FINALIZE_DIRECTORY = "30_execution/semantic_finalize"
@@ -447,11 +452,15 @@ def start_role_boundary(
     artifact_key: str | None = None,
     review_event_id: str | None = None,
     input_refs: tuple[str | Path, ...] = (),
+    dispatch_ref: str | None = None,
     timestamp: str | None = None,
 ) -> CommandResult:
     result = CommandResult(command="role-boundary start")
     from .mutation_guard import run_mutation_diagnostics
 
+    if role in WORKFLOW_A_ROLES or artifact_key == WORKFLOW_A_ARTIFACT:
+        result.extend([retired_workflow_a("role" if role in WORKFLOW_A_ROLES else "artifact")])
+        return result
     result.extend(run_mutation_diagnostics(run_dir))
     if not result.ok:
         return result
@@ -478,8 +487,8 @@ def start_role_boundary(
     if not selected and (artifact_key is not None or review_event_id is not None or input_refs):
         result.add("SUBMISSION_CONTROL", "artifact", "submission assignments require boundary control revision 1.1")
         return result
-    if role in {"problem_framer", "intent_realizer"} and role != semantic_artifact_owner(state, "problem_frame"):
-        result.add("SEMANTIC_ROLE", "role", "initial-stage role does not match this run's intent-realization marker")
+    result.extend(workflow_b_intake_diagnostics(project_root, run_dir, state))
+    if not result.ok:
         return result
     audit_id = _audit_id(role, invocation_ref)
     baseline_path, final_path, _ = _boundary_paths(run_dir, audit_id)
@@ -487,20 +496,25 @@ def start_role_boundary(
         result.add("BOUNDARY_EXISTS", audit_id, "invocation_ref has already been audited; use a unique reference")
         return result
     try:
+        from .dispatch import start_dispatch
+        dispatch = start_dispatch(project_root, run_dir, state, role, invocation_ref, dispatch_ref)
         started_at = _timestamp(timestamp)
         policy = _policy_for_role(role)
         submission = None
         round_review = None
         procedure_binding = None
-        if state.get("control", {}).get("semantic_role_boundary") == "1.2":
-            from .procedures import create_procedure_binding
+        if role == "explorer" and (artifact_key is not None or review_event_id is not None or input_refs):
+            raise InputError("explorer audits require no artifact, review event, or additional input references")
+        if selected and role != "explorer":
+            if state["control"]["semantic_role_boundary"] == "1.2":
+                from .procedures import create_procedure_binding
 
-            # Resolve and retain mandatory procedures before any allocation.
-            procedure_binding = create_procedure_binding(project_root, run_dir, state, {
-                "control_revision": "1.2", "role": role, "invocation_ref": invocation_ref,
-                **({"round_review": {}} if review_event_id is not None else {"submission": {"artifact_key": artifact_key}}),
-            })
-        if selected:
+                # Resolve and retain mandatory procedures before any allocation.
+                procedure_binding = create_procedure_binding(project_root, run_dir, state, {
+                    "control_revision": "1.2", "role": role, "invocation_ref": invocation_ref,
+                    **({"dispatch": dispatch} if dispatch is not None else {}),
+                    **({"round_review": {}} if review_event_id is not None else {"submission": {"artifact_key": artifact_key}}),
+                })
             if review_event_id is not None:
                 from .continuation import create_review_assignment
 
@@ -511,7 +525,7 @@ def start_role_boundary(
                 policy = BoundaryPolicy(allowed_durable_files=(round_review["path"],))
                 assigned = preflight_submission_path(project_root, run_dir, round_review["path"])
                 assigned.parent.mkdir(parents=True, exist_ok=True)
-            elif role != "explorer" or artifact_key is not None:
+            else:
                 if artifact_key is None:
                     raise InputError("selected semantic role invocations require an artifact assignment")
                 submission = create_submission_assignment(
@@ -530,8 +544,6 @@ def start_role_boundary(
                 assigned.parent.mkdir(parents=True, exist_ok=True)
                 for root in policy.allowed_ephemeral_roots:
                     (run_dir / root).mkdir(parents=True, exist_ok=True)
-            elif input_refs:
-                raise InputError("input references require an artifact assignment")
         snapshot = _snapshot(run_dir, policy)
         baseline_escapes = _allowed_path_escapes(run_dir, snapshot, policy.allowed_write_roots)
         if baseline_escapes:
@@ -559,6 +571,8 @@ def start_role_boundary(
             payload["submission"] = submission
         if round_review is not None:
             payload["round_review"] = round_review
+        if dispatch is not None:
+            payload["dispatch"] = dispatch
         if procedure_binding is not None:
             payload["procedure_binding"] = procedure_binding
         atomic_write_json(baseline_path, payload)
@@ -578,6 +592,8 @@ def start_role_boundary(
     if submission is not None:
         result.data["submission"] = submission
         result.data["submission_path"] = repository_relative(project_root, run_dir / submission["path"])
+    if dispatch is not None:
+        result.data["dispatch"] = dispatch
     if round_review is not None:
         result.data["round_review"] = round_review
         result.data["review_path"] = repository_relative(project_root, run_dir / round_review["path"])
@@ -607,6 +623,7 @@ def finish_role_boundary(
     role: str,
     invocation_ref: str,
     baseline_sha256: str,
+    return_ref: str | None = None,
     timestamp: str | None = None,
 ) -> CommandResult:
     result = CommandResult(command="role-boundary finish")
@@ -659,6 +676,7 @@ def finish_role_boundary(
         before = baseline.get("snapshot")
         if not isinstance(before, dict):
             raise InputError("boundary baseline lacks a snapshot")
+        from .dispatch import return_observation, validate_subject
         if final_path.exists():
             existing = read_structured(final_path)
             if (
@@ -671,6 +689,8 @@ def finish_role_boundary(
                 or existing.get("status") not in {"PASS", "BOUNDARY_VIOLATION"}
             ):
                 raise InputError("existing boundary result does not match the finish request")
+            if existing["status"] == "PASS":
+                return_observation(project_root, run_dir, baseline, return_ref, existing.get("host_return"))
             evidence_ref = repository_relative(project_root, final_path)
             record = {
                 "audit_id": audit_id,
@@ -733,6 +753,13 @@ def finish_role_boundary(
                     raise InputError("assigned submission must be a regular file")
             except (InputError, OSError) as exc:
                 unauthorized.append({"operation": "submission_alias", "path": relative, "reason": str(exc)})
+        try:
+            validate_subject(project_root, run_dir, initial_state, baseline.get("dispatch"))
+        except (InputError, OSError, ValueError) as exc:
+            unauthorized.append({"operation": "product_change", "reason": str(exc)})
+        # Even a missing return must leave an attributable violation if the
+        # executor damaged protected inputs, product files or run state.
+        observation = None if unauthorized else return_observation(project_root, run_dir, baseline, return_ref)
         status = "PASS" if not unauthorized else "BOUNDARY_VIOLATION"
 
         state_path = run_dir / "30_execution" / "run_state.json"
@@ -760,6 +787,8 @@ def finish_role_boundary(
             "unauthorized_mutations": unauthorized,
             "run_state_restored": run_state_restored,
         }
+        if observation is not None:
+            payload["host_return"] = observation
         atomic_write_json(final_path, payload)
         evidence_ref = repository_relative(project_root, final_path)
         result.data = {

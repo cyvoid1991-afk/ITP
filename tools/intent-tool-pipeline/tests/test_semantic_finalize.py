@@ -13,10 +13,13 @@ from pipeline_control.cli import main
 from pipeline_control.io_utils import InputError, normalize_repository_reference, sha256_file
 from pipeline_control.result import CommandResult
 from pipeline_control.validation import PROBLEM_FRAME_HEADINGS, validate_run_directory, validate_run_state_data
+from test_pipeline_control import _verification_report
 
 
 STARTED_AT = "2026-09-01T09:00:00+09:00"
 FINALIZED_AT = "2026-09-01T09:01:00+09:00"
+CONTRACT_PATH = "20_contract/product_contract.yaml"
+CONTRACT_HISTORY_V1 = "20_contract/history/product_contract.v1.yaml"
 STAGES = (
     "intake",
     "framing",
@@ -94,7 +97,7 @@ def _state() -> dict:
             "run_id": "semantic-finalize-fixture-001",
             "project_id": "semantic-finalize-fixture",
             "current_stage": "intake",
-            "next_allowed_action": "Finalize the problem frame.",
+            "next_allowed_action": "Finalize the product contract.",
         },
         "stages": stages,
         "gates": [
@@ -225,84 +228,82 @@ def _write_run(project_root: Path) -> Path:
     run = project_root / "run"
     for relative in ("00_intake", "10_framing", "20_contract", "30_execution", "40_verification", "50_release"):
         (run / relative).mkdir(parents=True, exist_ok=True)
-    (run / "00_intake" / "build_request.yaml").write_text(
-        yaml.safe_dump(_build_request(), sort_keys=False), encoding="utf-8"
-    )
-    (run / "30_execution" / "run_state.json").write_text(
-        json.dumps(_state(), indent=2) + "\n", encoding="utf-8"
-    )
+    request = _build_request()
+    request["handoff"]["next_stage"] = "contract"
+    request_path = run / "00_intake/build_request.yaml"
+    request_path.write_text(yaml.safe_dump(request, sort_keys=False), encoding="utf-8")
+    state = _state()
+    state["active_artifacts"]["build_request"]["content_sha256"] = sha256_file(request_path)
+    (run / "30_execution/run_state.json").write_text(json.dumps(state, indent=2) + "\n", encoding="utf-8")
     assert validate_run_directory(project_root, run).ok
     return run
 
 
-def _intent_run(project_root: Path, marked: bool) -> Path:
-    run = _write_run(project_root)
-    if marked:
-        state = _state()
-        state["control"]["intent_realization"] = "1.0"
-        (run / "30_execution/run_state.json").write_text(json.dumps(state), encoding="utf-8")
-    return run
+def _direct_contract(run: Path, version: int = 1, **kwargs) -> dict:
+    body = _contract(version, **kwargs)
+    body["source_artifacts"] = [{
+        "artifact_id": "build-request",
+        "version": 1,
+        "content_sha256": sha256_file(run / "00_intake/build_request.yaml"),
+    }]
+    body["requirements"][0]["source_refs"] = ["build-request@1"]
+    return body
 
 
-@pytest.mark.parametrize("marked", [False, True], ids=["legacy", "intent"])
+def _write_contract_body(source: Path, run: Path, version: int = 1, **kwargs) -> None:
+    source.write_text(
+        yaml.safe_dump(_direct_contract(run, version, **kwargs), sort_keys=False),
+        encoding="utf-8",
+        newline="\n",
+    )
+
+
 @pytest.mark.parametrize("method", ["finalize", "persist"])
-def test_run_selected_owner_activates_exact_body(tmp_path: Path, marked: bool, method: str) -> None:
-    run = _intent_run(tmp_path, marked)
-    owner = "intent_realizer" if marked else "problem_framer"
-    source = tmp_path / "return.md"
-    source.write_text(_problem_frame(owner=owner), encoding="utf-8")
-    started = _start(tmp_path, run, role=owner, invocation="ir")
+def test_contractor_activates_exact_body(tmp_path: Path, method: str) -> None:
+    run = _write_run(tmp_path)
+    owner = "product_contract_agent"
+    source = tmp_path / "return.yaml"
+    _write_contract_body(source, run)
+    started = _start(tmp_path, run, role=owner, invocation="pc")
     if method == "finalize":
-        result = finalize_semantic_return(tmp_path, run, artifact_key="problem_frame", role=owner,
-            invocation_ref="ir", baseline_sha256=started["baseline_sha256"], source_path=source, timestamp=FINALIZED_AT)
+        result = finalize_semantic_return(tmp_path, run, artifact_key="product_contract", role=owner,
+            invocation_ref="pc", baseline_sha256=started["baseline_sha256"], source_path=source, timestamp=FINALIZED_AT)
     else:
-        finished = finish_role_boundary(tmp_path, run, role=owner, invocation_ref="ir",
+        finished = finish_role_boundary(tmp_path, run, role=owner, invocation_ref="pc",
             baseline_sha256=started["baseline_sha256"], timestamp=FINALIZED_AT)
         assert finished.ok, finished.as_dict()
-        result = persist_semantic_artifact(tmp_path, run, artifact_key="problem_frame", source_path=source,
-            source_invocation_ref="ir", boundary_evidence_ref=finished.data["evidence_ref"], timestamp=FINALIZED_AT)
+        result = persist_semantic_artifact(tmp_path, run, artifact_key="product_contract", source_path=source,
+            source_invocation_ref="pc", boundary_evidence_ref=finished.data["evidence_ref"], timestamp=FINALIZED_AT)
     assert result.ok, result.as_dict()
     state = json.loads((run / "30_execution/run_state.json").read_text(encoding="utf-8"))
-    assert state["active_artifacts"]["problem_frame"]["semantic_owner"] == owner
+    assert state["active_artifacts"]["product_contract"]["semantic_owner"] == owner
     assert result.data["semantic_owner"] == owner
-    assert (run / "10_framing/problem_frame.md").read_bytes() == source.read_bytes()
+    assert (run / CONTRACT_PATH).read_bytes() == source.read_bytes()
     assert validate_run_directory(tmp_path, run).ok
-    # An active entry cannot switch identities merely by changing its recorded owner.
-    state["active_artifacts"]["problem_frame"]["semantic_owner"] = "problem_framer" if marked else "intent_realizer"
-    assert "SEMANTIC_OWNER" in {item.code for item in validate_run_state_data(state)}
+    state["active_artifacts"]["product_contract"]["semantic_owner"] = "independent_verifier"
+    assert "SEMANTIC_OWNER" in {item.code for item in validate_run_state_data(state, direct_entry=True)}
 
 
-@pytest.mark.parametrize("marked", [False, True], ids=["legacy", "intent"])
-def test_cross_role_start_rejected_without_run_mutation(tmp_path: Path, marked: bool) -> None:
-    run = _intent_run(tmp_path, marked)
-    before = {str(path.relative_to(run)): path.read_bytes() for path in run.rglob("*") if path.is_file()}
-    result = start_role_boundary(tmp_path, run, role="problem_framer" if marked else "intent_realizer",
-        invocation_ref="wrong", timestamp=STARTED_AT)
-    assert not result.ok and "SEMANTIC_ROLE" in {item.code for item in result.diagnostics}
-    assert before == {str(path.relative_to(run)): path.read_bytes() for path in run.rglob("*") if path.is_file()}
-
-
-@pytest.mark.parametrize("marked", [False, True], ids=["legacy", "intent"])
-def test_cross_role_finalize_preserves_original_audit(tmp_path: Path, marked: bool) -> None:
-    run = _intent_run(tmp_path, marked)
-    owner = "intent_realizer" if marked else "problem_framer"
-    source = tmp_path / "return.md"
-    source.write_text(_problem_frame(owner=owner), encoding="utf-8")
-    started = _start(tmp_path, run, role=owner, invocation="ir")
+@pytest.mark.parametrize("method", ["finalize", "persist"])
+def test_other_owner_body_cannot_activate(tmp_path: Path, method: str) -> None:
+    run = _write_run(tmp_path)
+    owner = "product_contract_agent"
+    source = tmp_path / "return.yaml"
+    _write_contract_body(source, run, owner="independent_verifier")
+    started = _start(tmp_path, run, role=owner, invocation="pc")
     before = (run / "30_execution/run_state.json").read_bytes()
-    audit_before = {str(path.relative_to(run)): path.read_bytes()
-        for path in (run / "30_execution/role_boundary").rglob("*") if path.is_file()}
-    rejected = finalize_semantic_return(tmp_path, run, artifact_key="problem_frame",
-        role="problem_framer" if marked else "intent_realizer", invocation_ref="ir",
-        baseline_sha256=started["baseline_sha256"], source_path=source, timestamp=FINALIZED_AT)
-    assert not rejected.ok
+    if method == "finalize":
+        result = finalize_semantic_return(tmp_path, run, artifact_key="product_contract", role=owner,
+            invocation_ref="pc", baseline_sha256=started["baseline_sha256"], source_path=source, timestamp=FINALIZED_AT)
+    else:
+        finished = finish_role_boundary(tmp_path, run, role=owner, invocation_ref="pc",
+            baseline_sha256=started["baseline_sha256"], timestamp=FINALIZED_AT)
+        assert finished.ok, finished.as_dict()
+        result = persist_semantic_artifact(tmp_path, run, artifact_key="product_contract", source_path=source,
+            source_invocation_ref="pc", boundary_evidence_ref=finished.data["evidence_ref"], timestamp=FINALIZED_AT)
+    assert not result.ok and "SEMANTIC_OWNER" in {item.code for item in result.diagnostics}
     assert (run / "30_execution/run_state.json").read_bytes() == before
-    assert not (run / "10_framing/problem_frame.md").exists()
-    assert audit_before == {str(path.relative_to(run)): path.read_bytes()
-        for path in (run / "30_execution/role_boundary").rglob("*") if path.is_file()}
-    accepted = finalize_semantic_return(tmp_path, run, artifact_key="problem_frame", role=owner,
-        invocation_ref="ir", baseline_sha256=started["baseline_sha256"], source_path=source, timestamp=FINALIZED_AT)
-    assert accepted.ok, accepted.as_dict()
+    assert not (run / CONTRACT_PATH).exists()
 
 
 @pytest.mark.parametrize("marker", [None, "2.0", 1, {}, []])
@@ -319,46 +320,6 @@ def test_intent_marker_requires_controlled_schema() -> None:
     assert "INTENT_REALIZATION_REVISION" in {item.code for item in validate_run_state_data(state)}
 
 
-@pytest.mark.parametrize("marked", [False, True], ids=["legacy", "intent"])
-@pytest.mark.parametrize("method", ["finalize", "persist"])
-def test_other_owner_body_cannot_activate(tmp_path: Path, marked: bool, method: str) -> None:
-    run = _intent_run(tmp_path, marked)
-    owner = "intent_realizer" if marked else "problem_framer"
-    source = tmp_path / "return.md"
-    source.write_text(_problem_frame(owner="problem_framer" if marked else "intent_realizer"), encoding="utf-8")
-    started = _start(tmp_path, run, role=owner, invocation="ir")
-    before = (run / "30_execution/run_state.json").read_bytes()
-    if method == "finalize":
-        result = finalize_semantic_return(tmp_path, run, artifact_key="problem_frame", role=owner,
-            invocation_ref="ir", baseline_sha256=started["baseline_sha256"], source_path=source, timestamp=FINALIZED_AT)
-    else:
-        finished = finish_role_boundary(tmp_path, run, role=owner, invocation_ref="ir",
-            baseline_sha256=started["baseline_sha256"], timestamp=FINALIZED_AT)
-        assert finished.ok, finished.as_dict()
-        result = persist_semantic_artifact(tmp_path, run, artifact_key="problem_frame", source_path=source,
-            source_invocation_ref="ir", boundary_evidence_ref=finished.data["evidence_ref"], timestamp=FINALIZED_AT)
-    assert not result.ok and "SEMANTIC_OWNER" in {item.code for item in result.diagnostics}
-    assert (run / "30_execution/run_state.json").read_bytes() == before
-    assert not (run / "10_framing/problem_frame.md").exists()
-
-
-def test_intent_marker_tamper_still_restores_original_state(tmp_path: Path) -> None:
-    run = _intent_run(tmp_path, True)
-    source = tmp_path / "return.md"
-    source.write_text(_problem_frame(owner="intent_realizer"), encoding="utf-8")
-    started = _start(tmp_path, run, role="intent_realizer", invocation="ir")
-    state_path = run / "30_execution/run_state.json"
-    before = state_path.read_bytes()
-    state = json.loads(before)
-    del state["control"]["intent_realization"]
-    state_path.write_text(json.dumps(state), encoding="utf-8")
-    result = finalize_semantic_return(tmp_path, run, artifact_key="problem_frame", role="intent_realizer",
-        invocation_ref="ir", baseline_sha256=started["baseline_sha256"], source_path=source, timestamp=FINALIZED_AT)
-    assert not result.ok and "BOUNDARY_VIOLATION" in {item.code for item in result.diagnostics}
-    assert state_path.read_bytes() == before
-    assert not (run / "10_framing/problem_frame.md").exists()
-
-
 def _start(project_root: Path, run: Path, *, role: str, invocation: str) -> dict:
     result = start_role_boundary(
         project_root,
@@ -371,21 +332,22 @@ def _start(project_root: Path, run: Path, *, role: str, invocation: str) -> dict
     return result.data
 
 
-def _finalize_problem(
+def _finalize_contract(
     project_root: Path,
     run: Path,
     *,
     invocation: str,
-    body: str | None = None,
+    body: dict | None = None,
+    version: int = 1,
 ) -> CommandResult:
-    started = _start(project_root, run, role="problem_framer", invocation=invocation)
-    source = project_root / f"{invocation}.md"
-    source.write_text(body or _problem_frame(), encoding="utf-8", newline="\n")
+    started = _start(project_root, run, role="product_contract_agent", invocation=invocation)
+    source = project_root / f"{invocation}.yaml"
+    source.write_text(yaml.safe_dump(body or _direct_contract(run, version), sort_keys=False), encoding="utf-8", newline="\n")
     return finalize_semantic_return(
         project_root,
         run,
-        artifact_key="problem_frame",
-        role="problem_framer",
+        artifact_key="product_contract",
+        role="product_contract_agent",
         invocation_ref=invocation,
         baseline_sha256=started["baseline_sha256"],
         source_path=source,
@@ -403,16 +365,16 @@ def test_success_matches_the_existing_manual_sequence(tmp_path: Path) -> None:
     final_root = tmp_path / "final"
     manual_run = _write_run(manual_root)
     final_run = _write_run(final_root)
-    manual_started = _start(manual_root, manual_run, role="problem_framer", invocation="equivalent")
-    final_started = _start(final_root, final_run, role="problem_framer", invocation="equivalent")
+    manual_started = _start(manual_root, manual_run, role="product_contract_agent", invocation="equivalent")
+    final_started = _start(final_root, final_run, role="product_contract_agent", invocation="equivalent")
     assert manual_started["baseline_sha256"] == final_started["baseline_sha256"]
-    for root in (manual_root, final_root):
-        (root / "return.md").write_text(_problem_frame(), encoding="utf-8", newline="\n")
+    for root, run in ((manual_root, manual_run), (final_root, final_run)):
+        _write_contract_body(root / "return.yaml", run)
 
     finished = finish_role_boundary(
         manual_root,
         manual_run,
-        role="problem_framer",
+        role="product_contract_agent",
         invocation_ref="equivalent",
         baseline_sha256=manual_started["baseline_sha256"],
         timestamp=FINALIZED_AT,
@@ -421,8 +383,8 @@ def test_success_matches_the_existing_manual_sequence(tmp_path: Path) -> None:
     persisted = persist_semantic_artifact(
         manual_root,
         manual_run,
-        artifact_key="problem_frame",
-        source_path=manual_root / "return.md",
+        artifact_key="product_contract",
+        source_path=manual_root / "return.yaml",
         source_invocation_ref="equivalent",
         boundary_evidence_ref=finished.data["evidence_ref"],
         timestamp=FINALIZED_AT,
@@ -430,23 +392,23 @@ def test_success_matches_the_existing_manual_sequence(tmp_path: Path) -> None:
     finalized = finalize_semantic_return(
         final_root,
         final_run,
-        artifact_key="problem_frame",
-        role="problem_framer",
+        artifact_key="product_contract",
+        role="product_contract_agent",
         invocation_ref="equivalent",
         baseline_sha256=final_started["baseline_sha256"],
-        source_path=final_root / "return.md",
+        source_path=final_root / "return.yaml",
         timestamp=FINALIZED_AT,
     )
 
     assert persisted.ok and finalized.ok, (persisted.as_dict(), finalized.as_dict())
-    assert (manual_run / "10_framing/problem_frame.md").read_bytes() == (
-        final_run / "10_framing/problem_frame.md"
+    assert (manual_run / CONTRACT_PATH).read_bytes() == (
+        final_run / CONTRACT_PATH
     ).read_bytes()
     assert (manual_run / "30_execution/run_state.json").read_bytes() == (
         final_run / "30_execution/run_state.json"
     ).read_bytes()
-    assert finalized.data["artifact_ref"] == "problem-frame@1"
-    assert finalized.data["content_sha256"] == sha256_file(final_run / "10_framing/problem_frame.md")
+    assert finalized.data["artifact_ref"] == "product-contract@1"
+    assert finalized.data["content_sha256"] == sha256_file(final_run / CONTRACT_PATH)
     assert finalized.data["boundary_evidence_ref"] == finished.data["evidence_ref"]
     assert finalized.data["run_state_version"] == 2
     assert validate_run_directory(final_root, final_run).ok
@@ -454,10 +416,10 @@ def test_success_matches_the_existing_manual_sequence(tmp_path: Path) -> None:
 
 def test_finalize_cli_and_backslash_repository_references(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
     run = _write_run(tmp_path)
-    started = _start(tmp_path, run, role="problem_framer", invocation="cli-finalize")
-    source = tmp_path / "returns" / "problem.md"
+    started = _start(tmp_path, run, role="product_contract_agent", invocation="cli-finalize")
+    source = tmp_path / "returns" / "contract.yaml"
     source.parent.mkdir()
-    source.write_text(_problem_frame(), encoding="utf-8")
+    _write_contract_body(source, run)
     exit_code = main(
         [
             "--project-root",
@@ -468,26 +430,26 @@ def test_finalize_cli_and_backslash_repository_references(tmp_path: Path, capsys
             "--run-dir",
             "run",
             "--artifact",
-            "problem_frame",
+            "product_contract",
             "--role",
-            "problem_framer",
+            "product_contract_agent",
             "--invocation-ref",
             "cli-finalize",
             "--baseline-sha256",
             started["baseline_sha256"],
             "--source",
-            r"returns\problem.md",
+            r"returns\contract.yaml",
             "--timestamp",
             FINALIZED_AT,
         ]
     )
     rendered = json.loads(capsys.readouterr().out)
     assert exit_code == 0, rendered
-    assert rendered["data"]["artifact_ref"] == "problem-frame@1"
+    assert rendered["data"]["artifact_ref"] == "product-contract@1"
 
     state_path = run / "30_execution/run_state.json"
     state = json.loads(state_path.read_text(encoding="utf-8"))
-    entry = state["active_artifacts"]["problem_frame"]
+    entry = state["active_artifacts"]["product_contract"]
     entry["path"] = entry["path"].replace("/", "\\")
     entry["boundary_evidence_ref"] = entry["boundary_evidence_ref"].replace("/", "\\")
     state_path.write_text(json.dumps(state, indent=2) + "\n", encoding="utf-8")
@@ -498,30 +460,54 @@ def test_finalize_cli_and_backslash_repository_references(tmp_path: Path, capsys
 
 
 @pytest.mark.parametrize(
-    ("body", "code"),
+    ("change", "code"),
     [
-        (_problem_frame(artifact_id="wrong-frame"), "ARTIFACT_ID"),
-        (_problem_frame(owner="explorer"), "SEMANTIC_OWNER"),
-        (_problem_frame(version=2), "ARTIFACT_VERSION_SEQUENCE"),
-        (_problem_frame(omit_heading="Failure Behavior"), "MARKDOWN_HEADING"),
+        ("artifact_id", "ARTIFACT_ID"),
+        ("owner", "SEMANTIC_OWNER"),
+        ("version", "ARTIFACT_VERSION_SEQUENCE"),
     ],
 )
-def test_invalid_problem_body_is_rejected_after_boundary_and_journaled(
-    tmp_path: Path,
-    body: str,
-    code: str,
+def test_invalid_contract_body_is_rejected_after_boundary_and_journaled(
+    tmp_path: Path, change: str, code: str,
 ) -> None:
     run = _write_run(tmp_path)
+    body = _direct_contract(
+        run, version=2 if change == "version" else 1,
+        owner="explorer" if change == "owner" else "product_contract_agent",
+    )
+    if change == "artifact_id":
+        body["artifact"]["artifact_id"] = "wrong-contract"
     state_before = (run / "30_execution/run_state.json").read_bytes()
-    result = _finalize_problem(tmp_path, run, invocation=f"bad-{code.lower()}", body=body)
+    result = _finalize_contract(tmp_path, run, invocation=f"bad-{code.lower()}", body=body)
+    _assert_body_rejected(result, tmp_path, run, state_before, CONTRACT_PATH, code)
+
+
+def _assert_body_rejected(
+    result: CommandResult, root: Path, run: Path, state_before: bytes, target: str, code: str,
+) -> None:
     assert not result.ok
     assert code in {item.code for item in result.diagnostics}
     assert (run / "30_execution/run_state.json").read_bytes() == state_before
-    assert not (run / "10_framing/problem_frame.md").exists()
-    evidence = _journal(result, tmp_path)
+    assert not (run / target).exists()
+    evidence = _journal(result, root)
     assert evidence["failed_step"] == "body_validation"
     assert evidence["boundary"]["status"] == "PASS"
     assert evidence["rollback"]["status"] == "not_required"
+
+
+def test_missing_verification_heading_is_rejected_after_boundary_and_journaled(tmp_path: Path) -> None:
+    run = _write_run(tmp_path)
+    assert _finalize_contract(tmp_path, run, invocation="contract").ok
+    state_before = (run / "30_execution/run_state.json").read_bytes()
+    started = _start(tmp_path, run, role="independent_verifier", invocation="bad-report")
+    source = tmp_path / "report.md"
+    source.write_text(_verification_report().replace("## Missing or Unusable Evidence", "## Omitted Heading"), encoding="utf-8")
+    result = finalize_semantic_return(
+        tmp_path, run, artifact_key="verification_report", role="independent_verifier",
+        invocation_ref="bad-report", baseline_sha256=started["baseline_sha256"],
+        source_path=source, timestamp=FINALIZED_AT,
+    )
+    _assert_body_rejected(result, tmp_path, run, state_before, "40_verification/verification_report.md", "MARKDOWN_HEADING")
 
 
 @pytest.mark.parametrize(
@@ -541,7 +527,7 @@ def test_contract_owner_and_bidirectional_backlink_validation(
     invocation = f"contract-{expected_code.lower()}"
     started = _start(tmp_path, run, role="product_contract_agent", invocation=invocation)
     source = tmp_path / f"{invocation}.yaml"
-    source.write_text(yaml.safe_dump(_contract(owner=owner, backlink=backlink), sort_keys=False), encoding="utf-8")
+    _write_contract_body(source, run, owner=owner, backlink=backlink)
     result = finalize_semantic_return(
         tmp_path,
         run,
@@ -562,7 +548,7 @@ def test_contract_yaml_parse_failure_is_not_reinterpreted_or_activated(tmp_path:
     invocation = "contract-yaml-parse-error"
     started = _start(tmp_path, run, role="product_contract_agent", invocation=invocation)
     source = tmp_path / f"{invocation}.yaml"
-    valid_body = yaml.safe_dump(_contract(), sort_keys=False)
+    valid_body = yaml.safe_dump(_direct_contract(run), sort_keys=False)
     invalid_body = valid_body.replace(
         "  statement: Finalize is atomic.\n",
         "  statement: : malformed plain scalar\n",
@@ -606,13 +592,17 @@ def test_contract_yaml_parse_failure_is_not_reinterpreted_or_activated(tmp_path:
 
 def test_wrong_role_is_preflighted_without_consuming_boundary(tmp_path: Path) -> None:
     run = _write_run(tmp_path)
-    started = _start(tmp_path, run, role="problem_framer", invocation="role-preflight")
-    source = tmp_path / "role-preflight.md"
-    source.write_text(_problem_frame(), encoding="utf-8")
+    started = _start(tmp_path, run, role="product_contract_agent", invocation="role-preflight")
+    source = tmp_path / "role-preflight.yaml"
+    _write_contract_body(source, run)
+    state_path = run / "30_execution/run_state.json"
+    prior_state = state_path.read_bytes()
+    audit_dir = run / "30_execution/role_boundary"
+    prior_audit = {path: path.read_bytes() for path in audit_dir.rglob("*") if path.is_file()}
     rejected = finalize_semantic_return(
         tmp_path,
         run,
-        artifact_key="problem_frame",
+        artifact_key="product_contract",
         role="explorer",
         invocation_ref="role-preflight",
         baseline_sha256=started["baseline_sha256"],
@@ -622,12 +612,15 @@ def test_wrong_role_is_preflighted_without_consuming_boundary(tmp_path: Path) ->
     assert not rejected.ok
     assert "SEMANTIC_ROLE" in {item.code for item in rejected.diagnostics}
     assert _journal(rejected, tmp_path)["failed_step"] == "preflight"
+    assert state_path.read_bytes() == prior_state
+    assert not (run / CONTRACT_PATH).exists()
+    assert prior_audit == {path: path.read_bytes() for path in audit_dir.rglob("*") if path.is_file()}
 
     accepted = finalize_semantic_return(
         tmp_path,
         run,
-        artifact_key="problem_frame",
-        role="problem_framer",
+        artifact_key="product_contract",
+        role="product_contract_agent",
         invocation_ref="role-preflight",
         baseline_sha256=started["baseline_sha256"],
         source_path=source,
@@ -639,14 +632,14 @@ def test_wrong_role_is_preflighted_without_consuming_boundary(tmp_path: Path) ->
 @pytest.mark.parametrize("identity_kind", ["invocation", "baseline"])
 def test_wrong_invocation_or_baseline_is_journaled(identity_kind: str, tmp_path: Path) -> None:
     run = _write_run(tmp_path)
-    started = _start(tmp_path, run, role="problem_framer", invocation="identity")
-    source = tmp_path / "identity.md"
-    source.write_text(_problem_frame(), encoding="utf-8")
+    started = _start(tmp_path, run, role="product_contract_agent", invocation="identity")
+    source = tmp_path / "identity.yaml"
+    _write_contract_body(source, run)
     result = finalize_semantic_return(
         tmp_path,
         run,
-        artifact_key="problem_frame",
-        role="problem_framer",
+        artifact_key="product_contract",
+        role="product_contract_agent",
         invocation_ref="wrong-invocation" if identity_kind == "invocation" else "identity",
         baseline_sha256="0" * 64 if identity_kind == "baseline" else started["baseline_sha256"],
         source_path=source,
@@ -661,14 +654,14 @@ def test_wrong_invocation_or_baseline_is_journaled(identity_kind: str, tmp_path:
 def test_source_containment_is_preflighted_and_journaled(tmp_path: Path) -> None:
     project_root = tmp_path / "project"
     run = _write_run(project_root)
-    started = _start(project_root, run, role="problem_framer", invocation="outside-source")
-    outside = tmp_path / "outside.md"
-    outside.write_text(_problem_frame(), encoding="utf-8")
+    started = _start(project_root, run, role="product_contract_agent", invocation="outside-source")
+    outside = tmp_path / "outside.yaml"
+    _write_contract_body(outside, run)
     result = finalize_semantic_return(
         project_root,
         run,
-        artifact_key="problem_frame",
-        role="problem_framer",
+        artifact_key="product_contract",
+        role="product_contract_agent",
         invocation_ref="outside-source",
         baseline_sha256=started["baseline_sha256"],
         source_path=outside,
@@ -683,9 +676,9 @@ def test_boundary_violation_restores_state_retains_result_and_blocks_activation(
     run = _write_run(tmp_path)
     state_path = run / "30_execution/run_state.json"
     prior_state = state_path.read_bytes()
-    started = _start(tmp_path, run, role="problem_framer", invocation="boundary-violation")
-    source = tmp_path / "boundary-violation.md"
-    source.write_text(_problem_frame(), encoding="utf-8")
+    started = _start(tmp_path, run, role="product_contract_agent", invocation="boundary-violation")
+    source = tmp_path / "boundary-violation.yaml"
+    _write_contract_body(source, run)
     state = json.loads(state_path.read_text(encoding="utf-8"))
     state["run"]["next_allowed_action"] = "Unauthorized semantic mutation."
     state.pop("stages")
@@ -694,8 +687,8 @@ def test_boundary_violation_restores_state_retains_result_and_blocks_activation(
     result = finalize_semantic_return(
         tmp_path,
         run,
-        artifact_key="problem_frame",
-        role="problem_framer",
+        artifact_key="product_contract",
+        role="product_contract_agent",
         invocation_ref="boundary-violation",
         baseline_sha256=started["baseline_sha256"],
         source_path=source,
@@ -715,38 +708,38 @@ def test_boundary_violation_restores_state_retains_result_and_blocks_activation(
 def test_history_create_reuse_and_conflict_are_immutable(tmp_path: Path) -> None:
     create_root = tmp_path / "create"
     create_run = _write_run(create_root)
-    assert _finalize_problem(create_root, create_run, invocation="create-v1").ok
-    prior = (create_run / "10_framing/problem_frame.md").read_bytes()
-    created = _finalize_problem(create_root, create_run, invocation="create-v2", body=_problem_frame(2))
+    assert _finalize_contract(create_root, create_run, invocation="create-v1").ok
+    prior = (create_run / CONTRACT_PATH).read_bytes()
+    created = _finalize_contract(create_root, create_run, invocation="create-v2", version=2)
     assert created.ok, created.as_dict()
-    history = create_run / "10_framing/history/problem_frame.v1.md"
+    history = create_run / CONTRACT_HISTORY_V1
     assert created.data["history_action"] == "created"
     assert history.read_bytes() == prior
 
     reuse_root = tmp_path / "reuse"
     reuse_run = _write_run(reuse_root)
-    assert _finalize_problem(reuse_root, reuse_run, invocation="reuse-v1").ok
-    reuse_prior = (reuse_run / "10_framing/problem_frame.md").read_bytes()
-    reuse_history = reuse_run / "10_framing/history/problem_frame.v1.md"
+    assert _finalize_contract(reuse_root, reuse_run, invocation="reuse-v1").ok
+    reuse_prior = (reuse_run / CONTRACT_PATH).read_bytes()
+    reuse_history = reuse_run / CONTRACT_HISTORY_V1
     reuse_history.parent.mkdir()
     reuse_history.write_bytes(reuse_prior)
-    reused = _finalize_problem(reuse_root, reuse_run, invocation="reuse-v2", body=_problem_frame(2))
+    reused = _finalize_contract(reuse_root, reuse_run, invocation="reuse-v2", version=2)
     assert reused.ok, reused.as_dict()
     assert reused.data["history_action"] == "reused"
 
     conflict_root = tmp_path / "conflict"
     conflict_run = _write_run(conflict_root)
-    assert _finalize_problem(conflict_root, conflict_run, invocation="conflict-v1").ok
+    assert _finalize_contract(conflict_root, conflict_run, invocation="conflict-v1").ok
     conflict_state = (conflict_run / "30_execution/run_state.json").read_bytes()
-    conflict_target = (conflict_run / "10_framing/problem_frame.md").read_bytes()
-    conflict_history = conflict_run / "10_framing/history/problem_frame.v1.md"
+    conflict_target = (conflict_run / CONTRACT_PATH).read_bytes()
+    conflict_history = conflict_run / CONTRACT_HISTORY_V1
     conflict_history.parent.mkdir()
     conflict_history.write_bytes(b"different immutable history\n")
-    conflicted = _finalize_problem(conflict_root, conflict_run, invocation="conflict-v2", body=_problem_frame(2))
+    conflicted = _finalize_contract(conflict_root, conflict_run, invocation="conflict-v2", version=2)
     assert not conflicted.ok
     assert "FINALIZE_HISTORY" in {item.code for item in conflicted.diagnostics}
     assert (conflict_run / "30_execution/run_state.json").read_bytes() == conflict_state
-    assert (conflict_run / "10_framing/problem_frame.md").read_bytes() == conflict_target
+    assert (conflict_run / CONTRACT_PATH).read_bytes() == conflict_target
     assert conflict_history.read_bytes() == b"different immutable history\n"
     evidence = _journal(conflicted, conflict_root)
     assert evidence["history"]["action"] == "conflict"
@@ -759,14 +752,14 @@ def test_failure_injection_restores_exact_prior_bytes(
     failure_point: str,
 ) -> None:
     run = _write_run(tmp_path)
-    assert _finalize_problem(tmp_path, run, invocation=f"{failure_point}-v1").ok
+    assert _finalize_contract(tmp_path, run, invocation=f"{failure_point}-v1").ok
     state_path = run / "30_execution/run_state.json"
-    target = run / "10_framing/problem_frame.md"
+    target = run / CONTRACT_PATH
     prior_state = state_path.read_bytes()
     prior_target = target.read_bytes()
-    started = _start(tmp_path, run, role="problem_framer", invocation=f"{failure_point}-v2")
-    source = tmp_path / f"{failure_point}-v2.md"
-    source.write_text(_problem_frame(2), encoding="utf-8")
+    started = _start(tmp_path, run, role="product_contract_agent", invocation=f"{failure_point}-v2")
+    source = tmp_path / f"{failure_point}-v2.yaml"
+    _write_contract_body(source, run, 2)
 
     if failure_point == "artifact":
         original_write_bytes = artifacts_module.atomic_write_bytes
@@ -804,8 +797,8 @@ def test_failure_injection_restores_exact_prior_bytes(
     result = finalize_semantic_return(
         tmp_path,
         run,
-        artifact_key="problem_frame",
-        role="problem_framer",
+        artifact_key="product_contract",
+        role="product_contract_agent",
         invocation_ref=f"{failure_point}-v2",
         baseline_sha256=started["baseline_sha256"],
         source_path=source,
@@ -814,7 +807,7 @@ def test_failure_injection_restores_exact_prior_bytes(
     assert not result.ok
     assert state_path.read_bytes() == prior_state
     assert target.read_bytes() == prior_target
-    history = run / "10_framing/history/problem_frame.v1.md"
+    history = run / CONTRACT_HISTORY_V1
     assert history.read_bytes() == prior_target
     evidence = _journal(result, tmp_path)
     assert evidence["failed_step"] == {
@@ -834,14 +827,14 @@ def test_failure_injection_restores_exact_prior_bytes(
 
 def test_rollback_and_journal_failures_are_surfaced(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     run = _write_run(tmp_path)
-    assert _finalize_problem(tmp_path, run, invocation="surface-v1").ok
+    assert _finalize_contract(tmp_path, run, invocation="surface-v1").ok
     state_path = run / "30_execution/run_state.json"
-    target = run / "10_framing/problem_frame.md"
+    target = run / CONTRACT_PATH
     prior_state = state_path.read_bytes()
     prior_target = target.read_bytes()
-    started = _start(tmp_path, run, role="problem_framer", invocation="surface-v2")
-    source = tmp_path / "surface-v2.md"
-    source.write_text(_problem_frame(2), encoding="utf-8")
+    started = _start(tmp_path, run, role="product_contract_agent", invocation="surface-v2")
+    source = tmp_path / "surface-v2.yaml"
+    _write_contract_body(source, run, 2)
     original_json = artifacts_module.atomic_write_json
     original_bytes = artifacts_module.atomic_write_bytes
 
@@ -860,8 +853,8 @@ def test_rollback_and_journal_failures_are_surfaced(tmp_path: Path, monkeypatch:
     result = finalize_semantic_return(
         tmp_path,
         run,
-        artifact_key="problem_frame",
-        role="problem_framer",
+        artifact_key="product_contract",
+        role="product_contract_agent",
         invocation_ref="surface-v2",
         baseline_sha256=started["baseline_sha256"],
         source_path=source,
@@ -877,14 +870,14 @@ def test_rollback_and_journal_failures_are_surfaced(tmp_path: Path, monkeypatch:
 
 def test_differing_failed_attempt_evidence_is_never_overwritten(tmp_path: Path) -> None:
     run = _write_run(tmp_path)
-    started = _start(tmp_path, run, role="problem_framer", invocation="journal-conflict")
-    source = tmp_path / "journal-conflict.md"
-    source.write_text(_problem_frame(owner="explorer"), encoding="utf-8")
+    started = _start(tmp_path, run, role="product_contract_agent", invocation="journal-conflict")
+    source = tmp_path / "journal-conflict.yaml"
+    _write_contract_body(source, run, owner="explorer")
     first = finalize_semantic_return(
         tmp_path,
         run,
-        artifact_key="problem_frame",
-        role="problem_framer",
+        artifact_key="product_contract",
+        role="product_contract_agent",
         invocation_ref="journal-conflict",
         baseline_sha256=started["baseline_sha256"],
         source_path=source,
@@ -897,8 +890,8 @@ def test_differing_failed_attempt_evidence_is_never_overwritten(tmp_path: Path) 
     second = finalize_semantic_return(
         tmp_path,
         run,
-        artifact_key="problem_frame",
-        role="problem_framer",
+        artifact_key="product_contract",
+        role="product_contract_agent",
         invocation_ref="journal-conflict",
         baseline_sha256=started["baseline_sha256"],
         source_path=source,
@@ -914,7 +907,7 @@ def test_boundary_result_can_recover_latest_index_without_losing_violation_evide
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     run = _write_run(tmp_path)
-    started = _start(tmp_path, run, role="problem_framer", invocation="index-recovery")
+    started = _start(tmp_path, run, role="product_contract_agent", invocation="index-recovery")
     import pipeline_control.boundary as boundary_module
 
     original_boundary_json = boundary_module.atomic_write_json
@@ -929,7 +922,7 @@ def test_boundary_result_can_recover_latest_index_without_losing_violation_evide
     first = finish_role_boundary(
         tmp_path,
         run,
-        role="problem_framer",
+        role="product_contract_agent",
         invocation_ref="index-recovery",
         baseline_sha256=started["baseline_sha256"],
         timestamp=FINALIZED_AT,
@@ -943,7 +936,7 @@ def test_boundary_result_can_recover_latest_index_without_losing_violation_evide
     recovered = finish_role_boundary(
         tmp_path,
         run,
-        role="problem_framer",
+        role="product_contract_agent",
         invocation_ref="index-recovery",
         baseline_sha256=started["baseline_sha256"],
         timestamp="2026-09-01T09:03:00+09:00",
@@ -951,4 +944,4 @@ def test_boundary_result_can_recover_latest_index_without_losing_violation_evide
     assert recovered.ok, recovered.as_dict()
     assert recovered.data["index_recovered"] is True
     assert result_path.read_bytes() == immutable_result
-    assert json.loads(latest_path.read_text(encoding="utf-8"))["roles"]["problem_framer"]["status"] == "PASS"
+    assert json.loads(latest_path.read_text(encoding="utf-8"))["roles"]["product_contract_agent"]["status"] == "PASS"

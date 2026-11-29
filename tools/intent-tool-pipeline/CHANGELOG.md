@@ -1,5 +1,127 @@
 # Changelog
 
+## 2026-11-29 - ITP-20261129-SHARED-ROLE-INSTRUCTIONS - Bind the original role instructions
+
+The Contractor and Verifier skills each hold the full role instructions formerly
+embedded in that role's TOML. A registered agent reads this document on entry.
+For control 1.2, the assignment loader returns the same document and SHA-256
+to registered and general-purpose executors. Threshold review uses the Verifier
+document. Each executor still receives its assigned procedure, inputs and output
+path. Previous assignments and receipts retain their recorded registry revision
+for validation and replay. [Binding and recovery](docs/contracts/procedure-binding.md)
+
+The full suite passed 737 tests and skipped seven. The three failing packaging
+checks also failed on main at `5a2dad7`. All seven fresh public-seed checks
+passed. With custom registrations removed from the extracted bundle, direct
+and prepared general-purpose CLI fixtures both reached release. Removing the
+Contractor instructions blocked the next assignment and named the missing
+file. The earlier live run validated under its original registry and both
+committed receipts replayed without changing any files. Executor parity was
+checked through the assignment loader and simulated host dispatch.
+
+## 2026-11-29 - ITP-20261129-B-ONLY - Retire Workflow A and assign acceptance design to the Contractor
+
+**Entry and compatibility.** New runs on control 1.0, 1.1 and 1.2 start at
+`handoff.next_stage: contract`. Prepared inputs enter through `source_context`.
+The initializer rejects a missing route or a request to start framing. The
+runtime closes framing assignments, submissions and retries, and the Realizer
+skill and role definition have moved outside active discovery. Historical
+receipts can be validated or replayed. A run with a completed and registered
+frame can proceed to B and retains the frame's original bytes and identity.
+An unfinished A run remains available for inspection. A regression fixture
+from the prior revision exercises replay and rejection of a pending submission.
+
+**Acceptance ownership.** For each requirement the Contractor specifies the
+input, observable pass and failure conditions, and evidence in the linked
+acceptance record. The implementer translates these checks into executable
+tests and observes the expected failure before implementing the behavior
+change. The independent Verifier checks the actual package and whether the
+assertions accept the full range permitted by the contract. The adapter gives
+a worked example and cites the Superpowers planning and TDD procedures.
+[Contract procedure](../../.agents/skills/build-tool-pipeline/references/contract-adapter.md)
+
+**Live cloud check.** A prepared handoff entered B directly. Two different
+general-purpose agents served as Contractor (`/root/contractor`) and Verifier
+(`/root/verifier`). A worker (`/root/fixture`) wrote the packaged test while
+Root implemented the CLI and its documentation. The test rejected an extra LF
+and then passed with the allowed unterminated output. The Verifier executed
+the extracted CLI twice, ran its packaged tests and passed all six requirements.
+The verification gate, release gate and final run validation passed.
+
+| Registered evidence from the prepared handoff | SHA-256 |
+| --- | --- |
+| Product contract | `a0d664094acda49420b428a689185308cd0fdf20032b9368c3236a7f46fbc158` |
+| Candidate ZIP | `372f11a23a9562e864806608385bcf25b918a7028b44d688ee4f426391435153` |
+| Verification report | `d72c566020acc478688879a4c74b57e3ab37c69f276e6cb9a394673b27ebb902` |
+
+**Simulated inputs.** The Verifier separately exercised the packaged assertions
+with 256 simulated pairs of process results. All three matching allowed outputs
+with two zero exit statuses passed. The remaining 253 pairs failed.
+
+**Regression checks.** The full suite had 729 passes, seven skips and three
+failures. Main at `5a2dad7` had 702 passes, seven skips and the same three
+failures. Two distribution tests encounter links to historical Windows files
+outside their inventory. The third detects changes to a tree that carries the
+original public seed's provenance. All seven public-seed tests passed in a
+fresh source snapshot. Four smoke tests against its extracted bundle covered
+prepared B admission, historical A receipt replay and pending A rejection.
+
+## 2026-11-29 - ITP-20261129-B-DISPATCH - Audit explorers and bind Workflow B executors
+
+On base `5a2dad7`, starting a control 1.2 explorer without an artifact failed
+with `BOUNDARY_START` before the audit began. The same public CLI now returns a
+baseline and finishes with `PASS` after read-only inspection. A protected state
+edit produced `BOUNDARY_VIOLATION` and the audit restored the original bytes.
+Requesting a semantic artifact as explorer failed before allocation.
+
+A fresh 1.2 run selects host dispatch with `initialize_run.py --dispatch-root-id`.
+Root records all implementation participants and provides the host observations
+at assignment and return. Contractor and Verifier can each use the registered
+type or a general-purpose agent. The procedure, submission and receipt checks
+bind each verdict to the original contract and candidate. Root reads the live
+agent inventory before splitting work and retains responsibility for integration.
+[Invocation procedure](../../.agents/skills/build-tool-pipeline/references/invocation.md)
+
+**Live cloud execution.** A disposable direct-B run used distinct general-purpose
+instances. Root captured the dispatch identities from the host and matched each
+return to the unchanged bytes in the assigned file. A worker wrote the packaged
+test in isolation while Root implemented the CLI and documentation. Root integrated
+the test and ran it against the product. The Verifier passed all five requirements.
+The verification and release gates passed, followed by `validate-run`.
+
+| Live evidence | Identity |
+| --- | --- |
+| Contractor, invocation `contract` | `/root/contractor`, general-purpose |
+| Implementation and integration | `/root` implemented and integrated. `/root/fixture` implemented the packaged test. |
+| Registered `product-contract@1` SHA-256 | `51ee8a13c4db241bcfbe53136ebbf111491f4ea84abf5e5dfb443c363fcce872` |
+| Candidate ZIP SHA-256 | `97d5f19699085e2deb9d531ef07ee064ab6ff7168cd6ae648919da8062597a3f` |
+| Verifier, invocation `verdict` | `/root/verifier`, general-purpose |
+| Registered `verification-report@1` SHA-256 | `6992f1ac0b7eb7fe5f19e0e29450fc80859018dacd744d9f0ef848e6583ee192` |
+
+An earlier live fixture omitted its package inventory decision. The Contractor
+reported the supplied decisions and packaging rejected the missing approval.
+The completed run started from a fresh request with an explicit fixture inventory.
+
+**Fixture-simulated dispatch.** Direct and prepared entries, custom and mixed
+executor pairs, unavailable or ineligible verifiers, mismatched returns, product
+writes, and independent revalidation after repair have CLI regressions. The
+repair fixture records a failed verdict, rejects the old assignment on the
+repaired candidate, and passes verification with the new digest.
+
+**Compatibility.** Workflow A keeps its existing role selection. Existing runs
+keep their recorded protocol. A complete unmarked 1.2 fixture generated by
+`5a2dad7` passed the new `validate-run` with byte-identical evidence. Use the
+compatible installation for unfinished assignments whose procedure bytes have
+changed. The original public seed retains its historical provenance.
+
+**Checks.** The 29 focused admission, subject, explorer and procedure integration
+tests passed. The full suite had 726 passes, seven skips and three failures.
+On the fetched base it had 702 passes, seven skips and the same three failures.
+Two distribution checks encounter historical Windows delivery links outside the
+seed inventory. The public-seed rebuild check rejects modified source against
+the original provenance. All seven public-seed tests passed from a disposable
+fresh source snapshot with newly generated provenance.
+
 ## ITP-20261121-VERIFICATION-STATE - 2026-11-21 - Derive verification state from the active report
 
 - A recorded terminal state could conflict with the Verifier's report.

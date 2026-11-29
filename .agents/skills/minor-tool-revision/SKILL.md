@@ -15,7 +15,7 @@ Local delivery archives and their records belong in repository-root `deliverable
 tool-root `deliverables/` remains reserved for formal ITP releases.
 Shared `.agents/` and `.codex/` paths are relative to the Nexus_AI root.
 Run workflow command examples from the tool directory; use the root virtual environment.
-General research or standalone role use does not start Workflow A/B.
+General research and standalone role use stay outside governed delivery.
 
 
 Use this workflow for an authorized small revision or local delivery when the full `$build-tool-pipeline` would be disproportionate. The outcome is maintained product source and optional local packages with proportionate evidence. A local package is not a pipeline-verified release or a new eligible revision baseline. Read [local-delivery.md](references/local-delivery.md) when packaging, checking a delivery record, or carrying deliveries into B.

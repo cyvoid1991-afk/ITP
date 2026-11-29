@@ -16,10 +16,17 @@ import yaml
 
 from .io_utils import InputError, read_structured, repository_relative, sha256_bytes, sha256_file
 from .result import CommandResult, Diagnostic
+from .workflow import (
+    WORKFLOW_A_ARTIFACT,
+    WORKFLOW_A_ROLES,
+    retired_workflow_a,
+    workflow_b_intake_diagnostics,
+)
 
 
 REVISION = "1.2"
-REGISTRY_REVISION = "ITP-20261030-ARTIFACT-S5-D1"
+HISTORICAL_REGISTRY_REVISION = "ITP-20261030-ARTIFACT-S5-D1"
+REGISTRY_REVISION = "ITP-20261129-SHARED-ROLE-INSTRUCTIONS"
 PROTOCOL = "itp-procedure-assignment/1.0"
 TOOL_ROOT = Path(__file__).resolve().parents[1]
 REPOSITORY_ROOT = TOOL_ROOT.parents[1]
@@ -36,8 +43,10 @@ COMMON = (
     ("tool", "pipeline_control/validation.py"),
     ("tool", "pipeline_control/io_utils.py"),
 )
-# workflow, step, exact owner, ordered role-specific original procedures
-REGISTRY = {
+HOST_ASSETS = (("tool", "pipeline_control/dispatch.py"), ("tool", "pipeline_control/dispatch_subject.py"))
+
+# Preserve the exact workflow, step, owner and asset order of retained assignments.
+HISTORICAL_REGISTRY = {
     "problem_frame": ("A", "intent_realization", "intent_realizer", (
         ("agents", "skills/intent-realization/SKILL.md"),
         ("tool", "docs/contracts/templates/problem_frame.md"),
@@ -58,6 +67,22 @@ REGISTRY = {
         ("tool", "pipeline_control/continuation.py"),
     )),
 }
+ROLE_INSTRUCTIONS = {
+    "product_contract_agent": ("agents", "skills/author-product-contract/references/role-instructions.md"),
+    "independent_verifier": ("agents", "skills/independent-verification/references/role-instructions.md"),
+}
+REGISTRY = {
+    key: (workflow, step, role, (ROLE_INSTRUCTIONS[role], *assets))
+    for key, (workflow, step, role, assets) in HISTORICAL_REGISTRY.items()
+    if workflow == "B"
+}
+REGISTRIES = {HISTORICAL_REGISTRY_REVISION: HISTORICAL_REGISTRY, REGISTRY_REVISION: REGISTRY}
+ALLOWED_PROCEDURES = frozenset(COMMON + HOST_ASSETS).union(
+    asset
+    for registry in REGISTRIES.values()
+    for _, _, _, role_assets in registry.values()
+    for asset in role_assets
+)
 
 
 def selected(state: Any) -> bool:
@@ -73,34 +98,46 @@ def procedure_path(namespace: str, relative: str) -> Path:
     from .submissions import assert_plain_path
 
     roots = {"agents": REPOSITORY_ROOT / ".agents", "tool": TOOL_ROOT}
-    allowed = set(COMMON) | {item for record in REGISTRY.values() for item in record[3]}
-    if (namespace, relative) not in allowed or namespace not in roots:
+    if (namespace, relative) not in ALLOWED_PROCEDURES or namespace not in roots:
         raise InputError("procedure is not in the mandatory registry allowlist")
     root = roots[namespace]
     path = root / relative
-    assert_plain_path(REPOSITORY_ROOT, path, require_file=True)
+    try:
+        assert_plain_path(REPOSITORY_ROOT, path, require_file=True)
+    except InputError as exc:
+        raise InputError(f"required procedure {namespace}:{relative}: {exc}") from exc
     return path
 
 
-def _identity(root: Path, run: Path, state: dict, baseline: dict) -> tuple[dict, tuple]:
+def _identity(root: Path, run: Path, state: dict, baseline: dict, registry_revision: str) -> tuple[dict, tuple]:
     submission = baseline.get("submission")
     key = submission.get("artifact_key") if isinstance(submission, dict) else "round_review" if isinstance(baseline.get("round_review"), dict) else None
-    if key not in REGISTRY:
+    if key == WORKFLOW_A_ARTIFACT and registry_revision == REGISTRY_REVISION:
+        raise InputError(retired_workflow_a("artifact").message)
+    registry = REGISTRIES[registry_revision]
+    if key not in registry:
         raise InputError("procedure assignment requires a registered artifact or threshold review")
-    workflow, step, role, extra = REGISTRY[key]
+    workflow, step, role, extra = registry[key]
     if baseline.get("role") != role or selected(state) is False or baseline.get("control_revision") != REVISION:
         raise InputError("procedure assignment role/control differs from the workflow registry")
+    from .dispatch import enabled, validate_actor
+    dispatch = baseline.get("dispatch")
+    if enabled(state, role):
+        validate_actor(state, dispatch, role, baseline.get("invocation_ref"))
+    elif dispatch is not None:
+        raise InputError("unexpected host dispatch on an unmarked assignment")
     return {
-        "protocol": PROTOCOL, "registry_revision": REGISTRY_REVISION,
+        **({"dispatch": dispatch} if dispatch is not None else {}),
+        "protocol": PROTOCOL, "registry_revision": registry_revision,
         "workflow": workflow, "step": step, "artifact_key": key,
         "run_id": state.get("run", {}).get("run_id"),
         "run_dir": repository_relative(root, run), "role": role,
         "invocation_ref": baseline.get("invocation_ref"),
-    }, COMMON + extra
+    }, COMMON + extra + (HOST_ASSETS if dispatch is not None else ())
 
 
 def create_procedure_binding(root: Path, run: Path, state: dict, baseline: dict) -> dict:
-    identity, assets = _identity(root, run, state, baseline)
+    identity, assets = _identity(root, run, state, baseline, REGISTRY_REVISION)
     retained = []
     for namespace, relative in assets:
         payload = procedure_path(namespace, relative).read_bytes()
@@ -112,10 +149,17 @@ def create_procedure_binding(root: Path, run: Path, state: dict, baseline: dict)
 
 
 def validate_procedure_binding(root: Path, run: Path, state: dict, baseline: dict, *, current: bool) -> dict:
-    identity, assets = _identity(root, run, state, baseline)
     binding = baseline.get("procedure_binding")
-    if not isinstance(binding, dict) or set(binding) != set(identity) | {"assets"} or any(binding.get(k) != v for k, v in identity.items()):
+    registry_revision = binding.get("registry_revision") if isinstance(binding, dict) else None
+    if not isinstance(registry_revision, str) or registry_revision not in REGISTRIES:
+        raise InputError("procedure assignment registry revision mismatch")
+    identity, assets = _identity(root, run, state, baseline, registry_revision)
+    if current and identity["artifact_key"] == WORKFLOW_A_ARTIFACT:
+        raise InputError(retired_workflow_a("artifact").message)
+    if set(binding) != set(identity) | {"assets"} or any(binding.get(k) != v for k, v in identity.items()):
         raise InputError("procedure assignment protocol/registry/workflow/step/run/role/invocation mismatch")
+    if current and registry_revision != REGISTRY_REVISION:
+        raise InputError("procedure registry changed; issue a fresh assignment")
     records = binding.get("assets")
     if not isinstance(records, list) or len(records) != len(assets):
         raise InputError("procedure assignment mandatory asset count mismatch")
@@ -209,7 +253,8 @@ validate-run separately authenticates installed canonical bytes afterwards.
         if not isinstance(entry, dict):
             continue
         latest = state.get("control", {}).get("latest_verification_result")
-        current_for_entry = current
+        # B consumes a completed historical frame under its original binding.
+        current_for_entry = current and key != WORKFLOW_A_ARTIFACT
         pending_verification = any(s.get("id") == "verification" and s.get("status") == "IN_PROGRESS"
                                    for s in state.get("stages", []) if isinstance(s, dict))
         if current and key == "verification_report" and isinstance(latest, dict) and (
@@ -225,7 +270,9 @@ validate-run separately authenticates installed canonical bytes afterwards.
             baseline = validate_submission_assignment(root, run, state, role=entry["semantic_owner"],
                 invocation_ref=entry["source_invocation_ref"], baseline_sha256=receipt["baseline_sha256"],
                 artifact_key=key, source_path=source, artifact_version=entry["version"], check_live_inputs=False)
-            validate_procedure_binding(root, run, _original_state(baseline), baseline, current=current_for_entry)
+            # Submission validation already authenticated the retained binding.
+            if current_for_entry:
+                validate_procedure_binding(root, run, _original_state(baseline), baseline, current=True)
             expected = result_binding(baseline, receipt["baseline_sha256"])
             if receipt.get("procedure_binding") != expected or sha256_file(source) != receipt["content_sha256"]:
                 raise InputError("active receipt/submission procedure identity mismatch")
@@ -239,6 +286,10 @@ validate-run separately authenticates installed canonical bytes afterwards.
                 "baseline_sha256": receipt["baseline_sha256"], "status": "PASS",
             }.items()) or evidence.get("unauthorized_mutations") != []:
                 raise InputError("active procedure audit does not bind its retained assignment")
+            from .dispatch import check_return
+            if receipt.get("dispatch") != baseline.get("dispatch"):
+                raise InputError("receipt executor differs from the assignment")
+            check_return(baseline.get("dispatch"), evidence.get("host_return"), receipt["content_sha256"])
             if not any(isinstance(m, dict) and m.get("path") == baseline["submission"]["path"]
                        and isinstance(m.get("after"), dict) and m["after"].get("sha256") == receipt["content_sha256"]
                        for m in evidence.get("allowed_mutations", [])):
@@ -253,6 +304,9 @@ def load_role_assignment(root: Path, run: Path, *, role: str, invocation_ref: st
     from .submissions import submission_audit_id, validate_submission_assignment
 
     result = CommandResult(command="load-role-assignment")
+    if role in WORKFLOW_A_ROLES:
+        result.extend([retired_workflow_a("role")])
+        return result
     try:
         path = run / "30_execution/role_boundary/baselines" / f"{submission_audit_id(role, invocation_ref)}.json"
         if sha256_file(path) != baseline_sha256:
@@ -261,6 +315,9 @@ def load_role_assignment(root: Path, run: Path, *, role: str, invocation_ref: st
         state = read_structured(run / "30_execution/run_state.json")
         if not selected(state) or baseline.get("role") != role or baseline.get("invocation_ref") != invocation_ref or baseline.get("run_dir") != repository_relative(root, run):
             raise InputError("assignment run/role/invocation/control mismatch")
+        result.extend(workflow_b_intake_diagnostics(root, run, state))
+        if not result.ok:
+            return result
         binding = validate_procedure_binding(root, run, _original_state(baseline), baseline, current=True)
         assignment = baseline.get("submission") or baseline.get("round_review")
         if "submission" in baseline:
@@ -275,6 +332,8 @@ def load_role_assignment(root: Path, run: Path, *, role: str, invocation_ref: st
             if assignment.get("path") != expected_path or baseline.get("path_policy") != BoundaryPolicy(allowed_durable_files=(expected_path,)).as_dict():
                 raise InputError("review assignment must grant only its exact registered output")
             _current_inputs(root, run, state, assignment, invocation_ref)
+        from .dispatch import validate_subject
+        validate_subject(root, run, state, baseline.get("dispatch"))
         # Check every additional input as well as the derived mandatory set.
         from .submissions import assert_plain_path
         for record in assignment["inputs"]:
@@ -288,6 +347,7 @@ def load_role_assignment(root: Path, run: Path, *, role: str, invocation_ref: st
         result.data = {
             "baseline_path": repository_relative(root, path), "baseline_sha256": baseline_sha256,
             "procedure_binding": binding, "required_result_binding": result_binding(baseline, baseline_sha256),
+            **({"dispatch": baseline["dispatch"]} if "dispatch" in baseline else {}),
             "assignment": assignment, "inputs": assignment["inputs"],
             "permitted_outputs": baseline["path_policy"],
             "output_path": str(run / assignment["path"]),

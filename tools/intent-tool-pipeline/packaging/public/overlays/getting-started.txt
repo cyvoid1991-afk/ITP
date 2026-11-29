@@ -17,10 +17,16 @@ remains compatible and new legacy `1.0` requires `--control-revision 1.0`.
 Read [operating/recovery instructions](contracts/agent-rollout.md). This public
 candidate includes no existing runs and performs no automatic migration.
 
-Open a fresh Codex session at the repository root and verify exact live role
-discovery, effective instructions and model access. Configuration presence and
-CLI tests do not prove live dispatch. Missing dependencies/roles or stale
-instructions block affected governed work without ordinary-agent substitution.
+Open a fresh Codex session at the repository root and check live callable types,
+capacity, effective instructions and assigned-file permissions. For Workflow B, see the
+[Workflow B dispatch procedure](../../../.agents/skills/build-tool-pipeline/references/invocation.md#select-workflow-b-executors)
+for using a host's general-purpose type when a registered type is unavailable.
+Static configuration checks and CLI tests do not establish live dispatch.
+
+Start new delivery at `handoff.next_stage: contract`. For a prepared input,
+reference the existing material in `source_context`. Use `validate-run` to inspect
+retained Workflow A records. Existing runs with a valid completed frame can
+continue downstream in B. See [workflow selection](workflows.md).
 Run state belongs in `workspace/build_runs/`, product source in
 `codex_workspace/<tool_name>/` and governed archives in `deliverables/`.
 

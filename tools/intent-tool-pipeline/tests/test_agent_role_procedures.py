@@ -18,11 +18,53 @@ ROLES = {
     "product_contract_agent": ("# Product Contract Agent", "5faa4d56b27ee7a5190e1da932334b3fba6af2a6a34a361303b729bff4dd57ae"),
     "independent_verifier": ("# Independent Verifier", "4760be163e75ba52b4df3851f196fcb1ac276b6917781955cc9502e7c88d9174"),
 }
+SHARED_ROLE_SKILLS = {
+    "product_contract_agent": "author-product-contract",
+    "independent_verifier": "independent-verification",
+}
+
+
+def _role_config(role: str) -> dict:
+    role_dir = ".codex/retired" if role == "intent_realizer" else ".codex/agents"
+    return tomllib.loads((REPO_ROOT / role_dir / f"{role}.toml").read_text(encoding="utf-8"))
+
+
+def _shared_instructions_ref(role: str) -> Path:
+    return Path(".agents/skills") / SHARED_ROLE_SKILLS[role] / "references/role-instructions.md"
 
 
 def _instructions(role: str) -> str:
-    config = tomllib.loads((REPO_ROOT / ".codex/agents" / f"{role}.toml").read_text(encoding="utf-8"))
-    return config["developer_instructions"]
+    if role in SHARED_ROLE_SKILLS:
+        return (REPO_ROOT / _shared_instructions_ref(role)).read_text(encoding="utf-8")
+    return _role_config(role)["developer_instructions"]
+
+
+@pytest.mark.parametrize("role", SHARED_ROLE_SKILLS)
+def test_registered_role_loads_shared_instructions_before_work(role: str) -> None:
+    bootstrap = _role_config(role)["developer_instructions"]
+    reference = _shared_instructions_ref(role).as_posix()
+    normalized = " ".join(bootstrap.split())
+    assert (
+        f"Before doing any work in this role, read and apply the complete role instructions at {reference} "
+        "relative to the ITP installation root."
+    ) in normalized
+    assert "If you cannot read it, stop and report the missing instructions to the parent." in normalized
+
+    shared = _instructions(role)
+    paragraphs = [" ".join(paragraph.split()) for paragraph in shared.split("\n\n") if paragraph.strip()]
+    assert all(paragraph not in normalized for paragraph in paragraphs)
+    assert not re.search(r"^#{1,6} ", bootstrap, flags=re.MULTILINE)
+
+
+@pytest.mark.parametrize("role", SHARED_ROLE_SKILLS)
+def test_role_skill_requires_the_same_shared_instructions_before_work(role: str) -> None:
+    shared = REPO_ROOT / _shared_instructions_ref(role)
+    skill = shared.parent.parent / "SKILL.md"
+    intro = " ".join(skill.read_text(encoding="utf-8").split("## Repository integration", 1)[0].split())
+    relative = shared.relative_to(skill.parent).as_posix()
+    assert f"Read and apply the complete [role instructions]({relative}) before starting the assignment." in intro
+    assert "If they are unavailable, report the missing instructions to the parent." in intro
+    assert shared.is_file()
 
 
 def _section(text: str, heading: str) -> str:
@@ -143,19 +185,21 @@ def test_selected_gate_recipe_matches_runtime_assignment_and_expected_digest_int
         cells = [cell.strip() for cell in line.strip("|").split("|")]
         if len(cells) == 2 and cells[0] in SUBMISSION_FILES:
             rows[cells[0]] = cells[1]
-    assert rows == {key: f"30_execution/sub/<audit-id>/{filename}" for key, filename in SUBMISSION_FILES.items()}
+    assert rows == {key: f"30_execution/sub/<audit-id>/{filename}" for key, filename in SUBMISSION_FILES.items() if key != "problem_frame"}
     start = next(line for line in selected.splitlines() if "pipeline_ops.py" in line and "role-boundary start" in line)
     finalize = next(line for line in selected.splitlines() if "pipeline_ops.py" in line and "finalize-semantic-return" in line)
     assert all(flag in start for flag in ("--artifact", "--input-ref", "--invocation-ref"))
     assert all(flag in finalize for flag in ("--baseline-sha256", "--source <exact-start-result-submission-path>", "--expected-source-sha256"))
     normalized = " ".join(selected.split())
     assert "A TOML edit or earlier agent does not prove reload" in normalized
+    assert "same selected procedure for both executor types" in normalized
+    assert "`--dispatch-ref` at start and `--return-ref` at finalization" in normalized
     assert "actual registered brief, contract or report and original sources" in normalized
     assert "Historical replay may return is_current false; never reactivate old bytes" in normalized
 
 
-def test_selected_realizer_submission_preserves_original_source_reading_and_legacy_body() -> None:
-    text = (REPO_ROOT / ".agents/skills/intent-realization/SKILL.md").read_text(encoding="utf-8")
+def test_archived_realizer_procedure_preserves_original_submission_semantics() -> None:
+    text = (REPO_ROOT / ".agents/retired/intent-realization/SKILL.md").read_text(encoding="utf-8")
     invocation = " ".join(_subsection(text, "Invocation inputs and return ownership").split())
     assert 'control.semantic_role_boundary: "1.1"' in invocation
     assert "Legacy governed use returns the full body to Root" in invocation

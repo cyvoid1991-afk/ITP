@@ -51,16 +51,17 @@ Do not use a delivered outcome unless the release stage and gate passed. Do not 
 
 Name the run, active request version, contract version, target path, requested deliverables, included scope, and exclusions. State `NEW_PRODUCT` or `REVISION`. For a revision, report the exact baseline run/archive/contract/report references and SHA-256 values, `BOUNDED` scope classification, requested changes, explicit non-changes, feedback evidence, and whether baseline revalidation remained current. Never describe `SUPERSEDED_CONTEXT` as a `source_context.authority` value.
 
-State prepared A → B or direct B, the intake rationale and consumed source/delegation
-versions and hashes. Direct B need not instantiate the full delegation template.
+State the B intake rationale and record the consumed source, supplied handoff
+and delegation identities. If B continued after completed historical framing,
+identify the retained frame and its original owner.
 
 ### Delivered Artifacts
 
 List the product source, documentation, tests, examples, complete current frame and contract, build-run artifacts, and release archive. Use repository-relative paths and identify anything requested but not delivered. For a revision, identify `revision_control` and retained semantic history; do not present a delta fragment as the current frame or contract.
 
-The frame is applicable only to the prepared path. Direct B lists no frame and
-reports the unused framing stage/gate as PENDING with the bound route rationale.
-Do not fabricate a skipped/PASS state or Realizer invocation.
+New B runs report the compatibility framing stage and gate as `PENDING`.
+A continuing historical run lists any completed frame under its recorded
+identity and uses the actual historical stage status.
 
 ### Gate Results
 
@@ -68,18 +69,25 @@ Report every fixed stage, status, and primary evidence reference. Include each d
 
 ### Agent Invocations
 
-List the exact role, invocation reference, role-boundary baseline/result, input artifact versions, returned result, and `finalize-semantic-return` persisted output version for `intent_realizer`, `product_contract_agent`, and `independent_verifier`. Preserve the recorded legacy role in unmarked historical runs. Include a read-only explorer only when it materially contributed evidence. A harness attempt is deterministic evidence, not an agent invocation.
+List the governed role, invocation reference, boundary baseline and result,
+input versions, return and persisted output version for each semantic invocation.
+For dispatch-bound B, include the actual executor type and host-issued identity,
+dispatch and return evidence references, implementation participants, and
+the verifier receipt's contract and candidate digests. If verification remains
+pending, record why an eligible executor was unavailable. Preserve the recorded
+legacy role in historical runs. Include an explorer when it materially
+contributed evidence. If bounded implementation work was delegated, include
+its ownership and integrated result.
 
-List only roles actually invoked. Separate upstream A preparation from B activity,
-including repeated formatting/intake turns. Prepared handoff reuse is not a new invocation.
+List actual B invocations under the current run. Cite any historical framing
+invocation as retained evidence.
 
 ### Decisions and Escalations
 
 List user decisions, `AGENT_DECIDED` implementation choices, unresolved blockers, required approvals, waivers, and repair-limit escalation. Explain why each material user interruption was necessary.
 
-Include consequential realization conditions/defaults and whether the contractor
-accepted, rejected or deferred them, with brief reasons and original intent/evidence
-references. Summarize Root's answers to bounce-backs and their changed basis. Do
+Include consequential conditions and defaults Contractor accepted, rejected or
+deferred, with brief reasons and original intent or evidence references. Summarize Root's answers to bounce-backs and their changed basis. Do
 not conflate an agent proposal with user approval. These sections serve humans and
 AI readers; keep identifiers/paths attributable without adding a telemetry system.
 
@@ -95,7 +103,7 @@ Report attempt count out of `2`, failure references, root-cause classifications,
 
 ### Verification Evidence
 
-Report the verifier's overall result, requirement totals, all-applicable-requirement scope, deterministic test-plan result and canonical/immutable paths, and exact candidate identity. Report the verification-harness plan/attempt/summary paths and hashes, exact contract/manifest/inspection/archive binding, extraction count, command totals, cleanup path/status and retained-scratch flag, and its explicit `independent_verifier_judgment: NOT_PERFORMED`. Then list any additional verifier-owned probe locations separately. A harness PASS never substitutes for the independent report.
+Report the Verifier's overall result, requirement totals, all-applicable-requirement scope, deterministic test-plan result and canonical/immutable paths, and exact candidate identity. Identify the acceptance cases exercised, behavioral RED/GREEN results for changed executable behavior, and any case that already passed before edits. Report the verification-harness plan/attempt/summary paths and hashes, exact contract/manifest/inspection/archive binding, extraction count, command totals, cleanup path/status and retained-scratch flag, and its explicit `independent_verifier_judgment: NOT_PERFORMED`. Then list any additional verifier-owned probe locations separately. A harness PASS never substitutes for the independent report.
 
 ### Release Evidence
 

@@ -1,4 +1,4 @@
-"""Behavioral control fixtures; simulated semantic returns are not native verdicts."""
+"""Workflow B controls for direct intake and retained historical handoffs."""
 
 from __future__ import annotations
 
@@ -11,9 +11,9 @@ from pathlib import Path
 import pytest
 import yaml
 
-from pipeline_control.artifacts import finalize_semantic_return
+from pipeline_control.artifacts import finalize_semantic_return, persist_semantic_artifact
 from pipeline_control.boundary import start_role_boundary
-from pipeline_control.io_utils import sha256_file
+from pipeline_control.io_utils import atomic_write_json, sha256_file
 from pipeline_control.packaging import create_package, inspect_package
 from pipeline_control.revision import resolve_revision_baseline
 from pipeline_control.state import update_bounce_back, update_state
@@ -42,7 +42,34 @@ def _state(run: Path) -> dict:
     return json.loads((run / "30_execution/run_state.json").read_text(encoding="utf-8"))
 
 
-def _new(root: Path, *, direct: bool, source_snapshot: bool = False) -> Path:
+def _retain_frame(run: Path, body: str, *, version: int = 1, completion: str = "PASSED") -> None:
+    """Set up a retained legacy frame and its provenance for read and B tests."""
+    frame_ref = "10_framing/problem_frame.md"
+    frame = run / frame_ref
+    frame.write_text(body, encoding="utf-8")
+    invocation = f"retained-frame-{version}"
+    evidence_ref = f"30_execution/role_boundary/results/{invocation}.json"
+    atomic_write_json(run / evidence_ref, {
+        "artifact_type": "role-boundary-result", "status": "PASS",
+        "role": "intent_realizer", "invocation_ref": invocation,
+    })
+    state_path = run / "30_execution/run_state.json"
+    state = _state(run)
+    state["active_artifacts"]["problem_frame"] = {
+        "artifact_id": "problem-frame", "version": version, "path": frame_ref,
+        "content_sha256": sha256_file(frame), "semantic_owner": "intent_realizer",
+        "persistence_owner": "root_codex", "source_invocation_ref": invocation,
+        "boundary_evidence_ref": evidence_ref,
+    }
+    framing = next(stage for stage in state["stages"] if stage["id"] == "framing")
+    framing["status"] = completion
+    gate = next(gate for gate in state["gates"] if gate["id"] == framing["gate_id"])
+    gate.update(status=completion, evidence_refs=[f"problem-frame@{version}"],
+                rationale="The fixture retains the historical framing gate.")
+    atomic_write_json(state_path, state)
+
+
+def _new(root: Path, *, direct: bool, source_snapshot: bool = False, completed: bool = True) -> Path:
     request = _request(STAMP)
     request["project"]["project_id"] = "t"
     request["source_context"] = []
@@ -52,13 +79,32 @@ def _new(root: Path, *, direct: bool, source_snapshot: bool = False) -> Path:
         request["source_context"] = [{"source_id": "SRC-001", "type": "FILE", "path": "intent.md",
             "authority": "USER_PROVIDED", "description": "Original intent snapshot.", "content_sha256": sha256_file(source)}]
     request["target"] = {"repository_path": "source", "output_path": "deliverables/fixture_tool.zip"}
-    request["handoff"]["next_stage"] = "contract" if direct else "framing"
+    request["handoff"]["next_stage"] = "contract"
     path = root / "request.yaml"
     path.write_text(yaml.safe_dump(request), encoding="utf-8")
     # This suite exercises legacy complete-body transport and repair semantics.
     result = initializer.initialize(root, path, None, STAMP, control_revision="1.0")
     assert result["ok"], result
-    return root / "workspace/build_runs/t"
+    run = root / "workspace/build_runs/t"
+    if not direct:
+        # Materialize the historical record in this fixture without running Workflow A.
+        request["handoff"]["next_stage"] = "framing"
+        canonical = run / "00_intake/build_request.yaml"
+        canonical.write_text(yaml.safe_dump(request), encoding="utf-8")
+        state = _state(run)
+        state["active_artifacts"]["build_request"]["content_sha256"] = sha256_file(canonical)
+        state["run"]["current_stage"] = "framing"
+        next(stage for stage in state["stages"] if stage["id"] == "intake")["status"] = "PASSED"
+        next(gate for gate in state["gates"] if gate["id"] == "GATE-INTAKE").update(
+            status="PASSED", evidence_refs=["build-request@1"], rationale="Historical intake passed.",
+        )
+        if not completed:
+            next(stage for stage in state["stages"] if stage["id"] == "framing")["status"] = "IN_PROGRESS"
+            next(gate for gate in state["gates"] if gate["id"] == "GATE-FRAMING")["status"] = "IN_PROGRESS"
+        atomic_write_json(run / "30_execution/run_state.json", state)
+        if completed:
+            _retain_frame(run, _problem_frame(owner="intent_realizer"))
+    return run
 
 
 def _step(root: Path, run: Path, stage: str, status: str = "PASSED", **kwargs):
@@ -68,9 +114,7 @@ def _step(root: Path, run: Path, stage: str, status: str = "PASSED", **kwargs):
 
 
 def _activate(root: Path, run: Path, key: str, body: str, invocation: str):
-    role = "intent_realizer" if key == "problem_frame" else "product_contract_agent"
-    if key == "verification_report":
-        role = "independent_verifier"
+    role = {"product_contract": "product_contract_agent", "verification_report": "independent_verifier"}[key]
     start = start_role_boundary(root, run, role=role, invocation_ref=invocation)
     assert start.ok, start.as_dict()
     source = root / (invocation + (".yaml" if key == "product_contract" else ".md"))
@@ -94,17 +138,14 @@ def _current_contract(run: Path, *, version: int = 1) -> dict:
 def test_intake_paths_preserve_contract_gate_and_semantic_owner(tmp_path: Path, direct: bool) -> None:
     run = _new(tmp_path, direct=direct)
     assert _state(run)["active_artifacts"]["build_request"]["content_sha256"] == sha256_file(run / "00_intake/build_request.yaml")
-    rejected = _step(tmp_path, run, "contract", "IN_PROGRESS")
-    assert not rejected.ok
-    assert _step(tmp_path, run, "intake").ok
     if direct:
-        assert not _step(tmp_path, run, "framing", "IN_PROGRESS").ok
+        rejected = _step(tmp_path, run, "contract", "IN_PROGRESS")
+        assert not rejected.ok
+        assert _step(tmp_path, run, "intake").ok
     else:
-        assert not _step(tmp_path, run, "contract", "IN_PROGRESS").ok
-        assert _step(tmp_path, run, "framing", "IN_PROGRESS").ok
-        activated = _activate(tmp_path, run, "problem_frame", _problem_frame(owner="intent_realizer"), "a1")
-        assert activated.ok, activated.as_dict()
-        assert _step(tmp_path, run, "framing").ok
+        assert validate_run_directory(tmp_path, run).ok
+    frame = run / "10_framing/problem_frame.md"
+    retained = None if direct else frame.read_bytes()
     assert _step(tmp_path, run, "contract", "IN_PROGRESS").ok
     assert not _step(tmp_path, run, "contract").ok
     result = _activate(tmp_path, run, "product_contract", yaml.safe_dump(_current_contract(run)), "c1")
@@ -118,6 +159,83 @@ def test_intake_paths_preserve_contract_gate_and_semantic_owner(tmp_path: Path, 
     if direct:
         assert state["active_artifacts"]["problem_frame"] is None
         assert next(s for s in state["stages"] if s["id"] == "framing")["status"] == "PENDING"
+    else:
+        assert frame.read_bytes() == retained
+        assert state["active_artifacts"]["problem_frame"]["semantic_owner"] == "intent_realizer"
+
+
+@pytest.mark.parametrize("direct", [False, True], ids=["historical-incomplete", "direct"])
+def test_framing_cannot_start_or_resume_and_records_remain_readable(tmp_path: Path, direct: bool) -> None:
+    run = _new(tmp_path, direct=direct, completed=False)
+    source = tmp_path / "returned_frame.md"
+    source.write_text(_problem_frame(owner="intent_realizer"), encoding="utf-8")
+    before = {path: path.read_bytes() for path in run.rglob("*") if path.is_file()}
+    assert validate_run_directory(tmp_path, run).ok
+    rejections = (
+        start_role_boundary(tmp_path, run, role="intent_realizer", invocation_ref="retired"),
+        _step(tmp_path, run, "framing", "IN_PROGRESS"),
+        finalize_semantic_return(tmp_path, run, artifact_key="problem_frame", role="intent_realizer",
+                                 invocation_ref="retired", baseline_sha256="0" * 64, source_path=source),
+        persist_semantic_artifact(tmp_path, run, artifact_key="problem_frame", source_path=source,
+                                  source_invocation_ref="retired", boundary_evidence_ref="unused"),
+    )
+    for rejected in rejections:
+        assert not rejected.ok and "WORKFLOW_A_RETIRED" in {item.code for item in rejected.diagnostics}
+    if not direct:
+        event = {
+            "origin": {"role": "product_contract_agent", "invocation_ref": "contract",
+                       "result_artifact_ref": "product-contract@1", "result": "BLOCKED"},
+            "assigned_to": "root_codex", "classification": "EVIDENCE_GAP",
+            "summary": "Contract evidence is missing.", "affected_stages": ["contract"],
+            "affected_refs": ["product-contract@1"], "required_resolution": "Obtain the missing evidence.",
+            "retry": {"agent_role": "product_contract_agent", "prior_invocation_ref": "contract"},
+        }
+        attempts = (
+            start_role_boundary(tmp_path, run, role="product_contract_agent", invocation_ref="too-early"),
+            start_role_boundary(tmp_path, run, role="explorer", invocation_ref="too-early-explorer"),
+            finalize_semantic_return(tmp_path, run, artifact_key="product_contract", role="product_contract_agent",
+                                     invocation_ref="too-early", baseline_sha256="0" * 64, source_path=source,
+                                     timestamp="invalid"),
+            update_bounce_back(run, project_root=tmp_path, action="create", payload=event),
+            _step(tmp_path, run, "repair", "IN_PROGRESS", failure_ref="verification-report@1"),
+        )
+        for attempt in attempts:
+            assert not attempt.ok and "WORKFLOW_A_RETIRED" in {item.code for item in attempt.diagnostics}
+    assert {path: path.read_bytes() for path in run.rglob("*") if path.is_file()} == before
+
+
+def test_historical_bounce_back_cannot_authorize_an_a_retry(tmp_path: Path) -> None:
+    run = _new(tmp_path, direct=False, completed=False)
+    state_path = run / "30_execution/run_state.json"
+    event = {
+        "origin": {"role": "intent_realizer", "invocation_ref": "historical-framing",
+                   "result_artifact_ref": "problem-frame@1", "result": "BLOCKED"},
+        "assigned_to": "user", "classification": "MATERIAL_AMBIGUITY",
+        "summary": "A product decision is required.", "affected_stages": ["framing"],
+        "affected_refs": ["BLK-001"], "required_resolution": "Record the user's decision.",
+        "retry": {"agent_role": "intent_realizer", "prior_invocation_ref": "historical-framing"},
+    }
+    before = state_path.read_bytes()
+    creation = update_bounce_back(run, project_root=tmp_path, action="create", payload=event)
+    assert [item.code for item in creation.diagnostics] == ["WORKFLOW_A_RETIRED"]
+    assert state_path.read_bytes() == before
+
+    state = _state(run)
+    state["bounce_back_events"].append({
+        **event, "id": "BB-001", "created_at": STAMP, "status": "OPEN", "resolution": None,
+        "retry": {**event["retry"], "allowed": False, "change_basis": []},
+    })
+    atomic_write_json(state_path, state)
+    assert validate_run_directory(tmp_path, run).ok
+    before = state_path.read_bytes()
+    resolution = update_bounce_back(run, project_root=tmp_path, action="resolve", payload={
+        "event_id": "BB-001", "resolved_by": "user", "resolution_type": "USER_DECIDED",
+        "summary": "The user selected the behavior.", "changed_artifact_refs": [],
+        "decision_refs": ["USER-DECISION-001"], "evidence_refs": ["user-message-1"],
+        "retry": {"allowed": True, "change_basis": ["DECISION_CHANGED"]},
+    })
+    assert [item.code for item in resolution.diagnostics] == ["WORKFLOW_A_RETIRED"]
+    assert state_path.read_bytes() == before
 
 
 @pytest.mark.parametrize(
@@ -135,33 +253,20 @@ def test_framing_verdict_cannot_be_overridden_by_pass_text(
     tmp_path: Path, completion: str, valid: bool,
 ) -> None:
     run = _new(tmp_path, direct=False)
-    assert _step(tmp_path, run, "intake").ok
-    assert _step(tmp_path, run, "framing", "IN_PROGRESS").ok
-    state_path = run / "30_execution/run_state.json"
-    before = state_path.read_bytes()
     frame = _problem_frame(owner="intent_realizer").replace("PASS — ready for contract authoring.", completion)
-    registration = _activate(tmp_path, run, "problem_frame", frame, "a1")
-    assert registration.ok == valid, registration.as_dict()
-    if valid:
-        assert _step(tmp_path, run, "framing", "BLOCKED").ok
-    else:
-        assert "FRAME_READINESS" in {d.code for d in registration.diagnostics}
-        assert state_path.read_bytes() == before
-        assert _state(run)["active_artifacts"]["problem_frame"] is None
-
-    before = state_path.read_bytes()
-    passed = _step(tmp_path, run, "framing")
-    assert not passed.ok, passed.as_dict()
+    _retain_frame(run, frame, completion="BLOCKED")
+    before = (run / "30_execution/run_state.json").read_bytes()
+    validation = validate_run_directory(tmp_path, run)
+    assert validation.ok == valid, validation.as_dict()
+    if not valid:
+        assert "FRAME_READINESS" in {d.code for d in validation.diagnostics}
     assert not _step(tmp_path, run, "contract", "IN_PROGRESS").ok
-    assert state_path.read_bytes() == before
+    assert (run / "30_execution/run_state.json").read_bytes() == before
 
 
 def test_legacy_active_frame_is_checked_again_before_advancement(tmp_path: Path) -> None:
     run = _new(tmp_path, direct=False)
-    assert _step(tmp_path, run, "intake").ok
     frame = _problem_frame(owner="intent_realizer")
-    assert _activate(tmp_path, run, "problem_frame", frame, "a1").ok
-    assert _step(tmp_path, run, "framing").ok
 
     # Simulate bytes and a recorded identity that an older parser could accept.
     frame_path = run / "10_framing/problem_frame.md"
@@ -185,7 +290,7 @@ def test_legacy_active_frame_is_checked_again_before_advancement(tmp_path: Path)
 
 
 def test_route_tampering_and_fabricated_framing_fail_without_mutation(tmp_path: Path) -> None:
-    run = _new(tmp_path, direct=False)
+    run = _new(tmp_path, direct=False, completed=False)
     request_path = run / "00_intake/build_request.yaml"
     request = yaml.safe_load(request_path.read_text(encoding="utf-8"))
     request["handoff"]["next_stage"] = "contract"
@@ -220,13 +325,9 @@ def test_wrong_source_identity_cannot_activate(tmp_path: Path, version) -> None:
 
 def test_prepared_delta_blocks_progress_but_owner_can_revise_contract(tmp_path: Path) -> None:
     run = _new(tmp_path, direct=False)
-    assert _step(tmp_path, run, "intake").ok
-    assert _activate(tmp_path, run, "problem_frame", _problem_frame(owner="intent_realizer"), "a1").ok
-    assert _step(tmp_path, run, "framing").ok
     assert _activate(tmp_path, run, "product_contract", yaml.safe_dump(_current_contract(run)), "c1").ok
     assert _step(tmp_path, run, "contract").ok
-    changed = _activate(tmp_path, run, "problem_frame", _problem_frame(2, owner="intent_realizer"), "a2")
-    assert changed.ok, changed.as_dict()
+    _retain_frame(run, _problem_frame(2, owner="intent_realizer"), version=2)
     assert validate_run_directory(tmp_path, run).ok  # Repairable intermediate state.
     blocked = _step(tmp_path, run, "repository_analysis", "IN_PROGRESS")
     assert not blocked.ok and "CONTRACT_SOURCE_IDENTITY" in {d.code for d in blocked.diagnostics}
@@ -255,10 +356,8 @@ def test_declared_handoff_snapshot_drift_is_not_current(tmp_path: Path) -> None:
 
 def _at_implementation(root: Path, *, direct: bool, source_snapshot: bool = False) -> Path:
     run = _new(root, direct=direct, source_snapshot=source_snapshot)
-    assert _step(root, run, "intake").ok
-    if not direct:
-        assert _activate(root, run, "problem_frame", _problem_frame(owner="intent_realizer"), "a1").ok
-        assert _step(root, run, "framing").ok
+    if direct:
+        assert _step(root, run, "intake").ok
     contract = _package_contract()
     contract["source_artifacts"] = _current_contract(run)["source_artifacts"]
     contract["requirements"][0]["source_refs"] = ["build-request@1"]

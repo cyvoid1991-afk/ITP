@@ -97,9 +97,12 @@ def _write_run(project_root: Path) -> Path:
     run = project_root / "run"
     for directory in ("00_intake", "10_framing", "20_contract", "30_execution", "40_verification", "50_release"):
         (run / directory).mkdir(parents=True)
-    (run / "00_intake" / "build_request.yaml").write_text("fixture: true\n", encoding="utf-8")
+    request = run / "00_intake/build_request.yaml"
+    request.write_text("handoff:\n  next_stage: contract\n", encoding="utf-8")
     (run / "10_framing" / "protected.txt").write_text("protected baseline\n", encoding="utf-8")
-    (run / "30_execution" / "run_state.json").write_text(json.dumps(_state(), indent=2) + "\n", encoding="utf-8")
+    state = _state()
+    state["active_artifacts"]["build_request"]["content_sha256"] = sha256_file(request)
+    (run / "30_execution" / "run_state.json").write_text(json.dumps(state, indent=2) + "\n", encoding="utf-8")
     return run
 
 

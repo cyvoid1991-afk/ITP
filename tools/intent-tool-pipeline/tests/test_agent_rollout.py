@@ -20,7 +20,7 @@ import yaml
 from pipeline_control import procedures
 from pipeline_control.io_utils import sha256_file
 from pipeline_control.submissions import submission_audit_id
-from test_semantic_finalize import _build_request, _problem_frame, STARTED_AT, FINALIZED_AT
+from test_semantic_finalize import _build_request, _contract, STARTED_AT, FINALIZED_AT
 from test_procedure_binding import full_lifecycle  # noqa: F401
 import test_agent_rounds as rounds
 
@@ -28,7 +28,7 @@ import test_agent_rounds as rounds
 TOOL = Path(__file__).resolve().parents[1]
 REPO = TOOL.parents[1]
 INITIALIZER = Path(".agents/skills/build-tool-pipeline/scripts/initialize_run.py")
-ROLE = "intent_realizer"
+ROLE = "product_contract_agent"
 
 
 @pytest.fixture
@@ -75,7 +75,10 @@ def _compatible_copy(root):
     shutil.copy2(TOOL / "pipeline_ops.py", target / "pipeline_ops.py")
     shutil.copytree(TOOL / "pipeline_control", target / "pipeline_control",
                     ignore=shutil.ignore_patterns("__pycache__", "*.pyc"))
-    assets = set(procedures.COMMON) | {item for record in procedures.REGISTRY.values() for item in record[3]}
+    assets = set(procedures.COMMON + procedures.HOST_ASSETS)
+    for workflow, _, _, required in procedures.REGISTRY.values():
+        if workflow == "B":
+            assets.update(required)
     for namespace, relative in assets:
         source = procedures.procedure_path(namespace, relative)
         destination = (installed / ".agents" if namespace == "agents" else target) / relative
@@ -94,6 +97,7 @@ def _initialize(project, *, revision=None, installation=REPO):
     project.mkdir(exist_ok=True)
     request = _build_request()
     request["project"]["project_id"] = "s6"
+    request["handoff"]["next_stage"] = "contract"
     source = project / "request.yaml"
     source.write_text(yaml.safe_dump(request), encoding="utf-8")
     argv = [installation / INITIALIZER, "--project-root", project, "--request", source,
@@ -106,20 +110,28 @@ def _initialize(project, *, revision=None, installation=REPO):
     return run
 
 
+def _contract_body(run, version=1):
+    body = _contract(version)
+    request = _state(run)["active_artifacts"]["build_request"]
+    body["source_artifacts"] = [{k: request[k] for k in ("artifact_id", "version", "content_sha256")}]
+    body["requirements"][0]["source_refs"] = ["build-request@1"]
+    return body
+
+
 def _submission(project, run, revision, *, name="a", version=1, installation=REPO):
     result = _cli(installation, project, "role-boundary", "start", "--run-dir", run,
-                  "--role", ROLE, "--invocation-ref", name, "--artifact", "problem_frame",
+                  "--role", ROLE, "--invocation-ref", name, "--artifact", "product_contract",
                   "--timestamp", STARTED_AT)
     baseline = result["data"]["baseline_sha256"]
     source = project / result["data"]["submission_path"]
-    body = _problem_frame(version, owner=ROLE)
+    body = _contract_body(run, version)
     if revision == "1.2":
         loaded = _cli(installation, project, "load-role-assignment", "--run-dir", run,
                       "--role", ROLE, "--invocation-ref", name, "--baseline-sha256", baseline)
         assert Path(loaded["data"]["output_path"]) == source
-        body += "\n<!-- procedure-binding: " + json.dumps(loaded["data"]["required_result_binding"]) + " -->\n"
-    source.write_text(body, encoding="utf-8")
-    return {"artifact_key": "problem_frame", "role": ROLE, "invocation_ref": name,
+        body["procedure_binding"] = loaded["data"]["required_result_binding"]
+    source.write_text(yaml.safe_dump(body), encoding="utf-8")
+    return {"artifact_key": "product_contract", "role": ROLE, "invocation_ref": name,
             "baseline_sha256": baseline, "source_path": source, "expected_source_sha256": sha256_file(source)}
 
 
@@ -143,16 +155,16 @@ def test_frozen_route_retains_explicit_legacy_initialization_and_full_body(root)
     assert state["repair"]["maximum_attempts"] == 2
     assert "rounds" not in state["repair"] and "semantic_registrations" not in state["control"]
     # Legacy Root-held complete body transport, without selected artifact/digest.
-    source = project / "body.md"
-    source.write_text(_problem_frame(owner=ROLE), encoding="utf-8")
+    source = project / "body.yaml"
+    source.write_text(yaml.safe_dump(_contract_body(run)), encoding="utf-8")
     started = _cli(installed, project, "role-boundary", "start", "--run-dir", run,
                    "--role", ROLE, "--invocation-ref", "legacy", "--timestamp", STARTED_AT)
     admitted = _cli(installed, project, "finalize-semantic-return", "--run-dir", run,
-                    "--artifact", "problem_frame", "--role", ROLE, "--invocation-ref", "legacy",
+                    "--artifact", "product_contract", "--role", ROLE, "--invocation-ref", "legacy",
                     "--baseline-sha256", started["data"]["baseline_sha256"], "--source", source,
                     "--timestamp", FINALIZED_AT)
     assert admitted["data"]["content_sha256"] == sha256_file(source)
-    assert (run / "10_framing/problem_frame.md").read_bytes() == source.read_bytes()
+    assert (run / "20_contract/product_contract.yaml").read_bytes() == source.read_bytes()
     before = _snapshot(project)
     _cli(installed, project, "validate-run", "--run-dir", run)
     assert _snapshot(project) == before
@@ -176,7 +188,7 @@ def test_frozen_selected_historical_replay_uses_original_paths_and_bytes(root, r
     assert replay["data"]["receipt"] == receipt
     assert _snapshot(project) == before
     assert _state(run)["control"]["semantic_role_boundary"] == revision
-    assert (run / "10_framing/problem_frame.md").read_bytes() == second["source_path"].read_bytes()
+    assert (run / "20_contract/product_contract.yaml").read_bytes() == second["source_path"].read_bytes()
     assert not (installed / "tools/intent-tool-pipeline/workspace").exists()
 
 
@@ -209,7 +221,7 @@ def stop(path, payload):
 setattr(artifacts, attribute, stop)
 raise SystemExit(main(sys.argv[4:]))
 """
-    target = run / "10_framing/problem_frame.md" if point == "artifact" else state_path
+    target = run / "20_contract/product_contract.yaml" if point == "artifact" else state_path
     stopped = _process(["-c", script, TOOL, target, point, "--project-root", project,
                         "--format", "json", *_finalize_args(run, request)], cwd=project)
     assert stopped.returncode == 71, stopped.stdout + stopped.stderr
@@ -242,7 +254,7 @@ raise SystemExit(main(sys.argv[4:]))
         assert recovered["data"]["replayed"] and recovered["data"]["is_current"]
         assert final["status"] == "COMMITTED"
         assert state_path.read_bytes() == installed_state
-        assert (run / "10_framing/problem_frame.md").read_bytes() == source_bytes
+        assert (run / "20_contract/product_contract.yaml").read_bytes() == source_bytes
         assert recovered["data"]["receipt"] == prepared["attempts"][0]["receipt"]
         assert _state(run)["control"]["semantic_registrations"][audit] == recovered["data"]["receipt"]
         before_replay = _snapshot(project)

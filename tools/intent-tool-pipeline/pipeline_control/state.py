@@ -25,7 +25,14 @@ from .rounds import (
     evidence_recovery_event, modification_event, reserve_round,
 )
 from .mutation_guard import run_mutation_diagnostics, run_forward_diagnostics
-from .workflow import entry_context, validate_contract_sources, validate_run_state_context
+from .workflow import (
+    WORKFLOW_A_ROLES,
+    entry_context,
+    retired_workflow_a,
+    validate_contract_sources,
+    validate_run_state_context,
+    workflow_b_intake_diagnostics,
+)
 from .validation import (
     STAGE_IDS,
     STAGE_STATUSES,
@@ -38,8 +45,8 @@ from .validation import (
 
 
 ALLOWED_TRANSITIONS = {
-    "intake": {"intake", "framing"},
-    "framing": {"framing", "contract"},
+    "intake": {"intake"},
+    "framing": {"contract"},
     "contract": {"contract", "repository_analysis"},
     "repository_analysis": {"repository_analysis", "implementation"},
     "implementation": {"implementation", "verification"},
@@ -296,9 +303,11 @@ def update_bounce_back(
         result.add("STATE_TYPE", str(state_path), "run_state.json must contain an object")
         return result
     effective_root = (project_root or run_dir.parent).resolve()
-    existing_diagnostics = validate_run_state_context(effective_root, run_dir, raw)
-    if existing_diagnostics:
-        result.extend(existing_diagnostics)
+    result.extend(validate_run_state_context(effective_root, run_dir, raw))
+    if not result.ok:
+        return result
+    result.extend(workflow_b_intake_diagnostics(effective_root, run_dir, raw))
+    if not result.ok:
         return result
 
     effective_timestamp = timestamp or datetime.now(timezone.utc).isoformat(timespec="seconds")
@@ -317,6 +326,14 @@ def update_bounce_back(
         retry_fields = {"agent_role", "prior_invocation_ref"}
         retry_payload = _validate_payload_fields(result, retry, required=retry_fields)
         if retry_payload is None:
+            return result
+        affected = create_payload["affected_stages"]
+        if (
+            create_payload["assigned_to"] in WORKFLOW_A_ROLES
+            or retry_payload["agent_role"] in WORKFLOW_A_ROLES
+            or (isinstance(affected, list) and "framing" in affected)
+        ):
+            result.extend([retired_workflow_a("payload")])
             return result
         event_id = _next_bounce_back_id(events)
         events.append(
@@ -380,6 +397,12 @@ def update_bounce_back(
         retry_fields = {"allowed", "change_basis"}
         retry_payload = _validate_payload_fields(result, retry, required=retry_fields)
         if retry_payload is None:
+            return result
+        if retry_payload["allowed"] is True and (
+            event["retry"]["agent_role"] in WORKFLOW_A_ROLES or event["assigned_to"] in WORKFLOW_A_ROLES
+            or "framing" in event["affected_stages"]
+        ):
+            result.extend([retired_workflow_a("payload.retry")])
             return result
         proposed_resolution = {
             "resolved_at": event["resolution"]["resolved_at"] if replaying else effective_timestamp,
@@ -460,12 +483,16 @@ def update_state(
     from_verifier: bool = False,
 ) -> CommandResult:
     result = CommandResult(command="update-state")
+    if to_stage == "framing":
+        result.extend([retired_workflow_a("to_stage")])
+        return result
     if from_verifier and (to_stage != "verification" or stage_status is not None or gate_status is not None):
         result.add("VERIFIER_MODE", "from_verifier", "requires the verification stage and no explicit statuses")
         return result
     # Repair entry may reserve the round needed to replace stale owner work.
     # All normal transition/round checks below still apply before mutation.
-    if to_stage == "repair" and stage_status == gate_status == "IN_PROGRESS":
+    reserving_repair = to_stage == "repair" and stage_status == gate_status == "IN_PROGRESS"
+    if reserving_repair:
         result.extend(run_mutation_diagnostics(run_dir))
     else:
         result.extend(run_forward_diagnostics((project_root or run_dir.parent).resolve(), run_dir))
@@ -488,6 +515,10 @@ def update_state(
     if existing_diagnostics:
         result.extend(existing_diagnostics)
         return result
+    if reserving_repair:
+        result.extend(workflow_b_intake_diagnostics(effective_root, run_dir, raw))
+        if not result.ok:
+            return result
     if to_stage not in STAGE_IDS:
         result.add("STAGE_ID", "to_stage", f"must be one of {STAGE_IDS}")
     if not from_verifier and stage_status not in STAGE_STATUSES:
@@ -706,6 +737,16 @@ def update_state(
         if not tests_ok:
             result.add("TESTS_NOT_PASSING", "30_execution/test_results.json", tests_message)
 
+    if terminal_verification or to_stage == "release":
+        from .dispatch import VERIFIER, enabled, validate_subject
+        if enabled(raw, VERIFIER) and isinstance(raw["active_artifacts"].get("verification_report"), dict):
+            from .submissions import submission_audit_id
+            invocation = raw["active_artifacts"]["verification_report"]["source_invocation_ref"]
+            receipt = raw["control"]["semantic_registrations"][submission_audit_id(VERIFIER, invocation)]
+            try:
+                validate_subject(effective_root, run_dir, raw, receipt["dispatch"])
+            except (InputError, OSError, ValueError) as exc:
+                result.add("DISPATCH_CANDIDATE", "verification_report", str(exc))
     if to_stage == "release":
         result.extend(validate_verification_reconciliation(effective_root, run_dir, raw))
         verification = stages.get("verification", {})

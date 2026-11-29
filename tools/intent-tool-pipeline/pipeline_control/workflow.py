@@ -1,4 +1,4 @@
-"""Existing-artifact routing and consumed-input currency for the two workflows."""
+"""Workflow B intake, historical handoff validation, and input identity."""
 
 from __future__ import annotations
 
@@ -10,6 +10,17 @@ from .io_utils import InputError, normalize_repository_reference, parse_structur
 from .result import Diagnostic
 
 
+WORKFLOW_A_ROLES = ("intent_realizer", "problem_framer")
+WORKFLOW_A_ARTIFACT = "problem_frame"
+
+
+def retired_workflow_a(path: str) -> Diagnostic:
+    return Diagnostic(
+        "WORKFLOW_A_RETIRED", path,
+        "Workflow A is retired. Start Workflow B with handoff.next_stage set to contract and cite any prepared inputs in source_context.",
+    )
+
+
 def _mapping(value: Any) -> dict[str, Any]:
     return value if isinstance(value, dict) else {}
 
@@ -19,7 +30,7 @@ def _records(value: Any) -> list[dict[str, Any]]:
 
 
 def entry_context(project_root: Path, run_dir: Path, state: Any) -> tuple[bool, list[Diagnostic]]:
-    """Derive direct intake only from the canonical, identity-bound request."""
+    """Recognize B intake without an internal frame from the bound request."""
     diagnostics: list[Diagnostic] = []
     if not isinstance(state, dict):
         return False, diagnostics
@@ -67,6 +78,25 @@ def entry_context(project_root: Path, run_dir: Path, state: Any) -> tuple[bool, 
         ):
             diagnostics.append(Diagnostic("DIRECT_INTAKE_STATE", "stages.framing", "direct intake requires controlled provenance, unused PENDING framing and no active frame"))
     return direct, diagnostics
+
+
+def workflow_b_intake_diagnostics(project_root: Path, run_dir: Path, state: dict) -> list[Diagnostic]:
+    """Require B intake or a completed, still valid historical framing handoff."""
+    direct, diagnostics = entry_context(project_root, run_dir, state)
+    if diagnostics or direct:
+        return diagnostics
+    # Standalone evidence commands also accept partial fixtures. A canonical
+    # request or an explicit framing stage identifies a governed intake.
+    current_stage = _mapping(state.get("run")).get("current_stage")
+    if not (run_dir / "00_intake/build_request.yaml").exists() and current_stage != "framing":
+        return []
+    framing = next((s for s in _records(state.get("stages")) if s.get("id") == "framing"), {})
+    gate = next((g for g in _records(state.get("gates")) if g.get("id") == framing.get("gate_id")), {})
+    if framing.get("status") != "PASSED" or gate.get("status") != "PASSED":
+        return [retired_workflow_a("$.stages.framing")]
+    from .validation import validate_semantic_prerequisites
+
+    return validate_semantic_prerequisites(project_root, run_dir, state, ("intake", "framing"))
 
 
 def validate_run_state_context(project_root: Path, run_dir: Path, state: Any) -> list[Diagnostic]:

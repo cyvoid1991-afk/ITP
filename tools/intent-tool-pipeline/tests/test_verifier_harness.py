@@ -20,11 +20,9 @@ from pipeline_control.validation import validate_run_directory
 from pipeline_control.verifier_harness import prepare_verification
 from test_pipeline_control import (
     TIMESTAMP,
-    _contract,
-    _enable_boundary_control,
+    _direct_contract,
     _persist_fixture_artifact,
     _prepare_package_fixture,
-    _problem_frame,
     _verification_report,
     _write_package_fixture_assets,
     _write_run,
@@ -190,10 +188,8 @@ def test_pre_verifier_harness_rejects_malformed_nonnull_report_entry(tmp_path: P
 
 
 def test_public_fresh_sequence_prepares_before_report_then_passes_verification(tmp_path: Path) -> None:
-    run = _write_run(tmp_path, current_stage="intake", current_status="PASSED")
-    _enable_boundary_control(run)
+    run = _write_run(tmp_path, current_stage="intake", current_status="PASSED", direct=True)
     for relative in (
-        "10_framing/problem_frame.md",
         "20_contract/product_contract.yaml",
         "40_verification/verification_report.md",
     ):
@@ -218,19 +214,6 @@ def test_public_fresh_sequence_prepares_before_report_then_passes_verification(t
         )
         assert result.ok, result.as_dict()
 
-    transition("framing", "IN_PROGRESS")
-    frame = _persist_fixture_artifact(
-        tmp_path,
-        run,
-        artifact_key="problem_frame",
-        role="problem_framer",
-        invocation_ref="fresh-sequence-framer",
-        body=_problem_frame(),
-        suffix=".md",
-    )
-    assert frame.ok, frame.as_dict()
-    transition("framing", "PASSED", evidence=["problem-frame@1"])
-
     transition("contract", "IN_PROGRESS")
     contract = _persist_fixture_artifact(
         tmp_path,
@@ -238,7 +221,7 @@ def test_public_fresh_sequence_prepares_before_report_then_passes_verification(t
         artifact_key="product_contract",
         role="product_contract_agent",
         invocation_ref="fresh-sequence-contract",
-        body=yaml.safe_dump(_contract(), sort_keys=False),
+        body=yaml.safe_dump(_direct_contract(run), sort_keys=False),
         suffix=".yaml",
     )
     assert contract.ok, contract.as_dict()

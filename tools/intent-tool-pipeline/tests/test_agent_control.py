@@ -54,6 +54,24 @@ def test_explicit_initializer_preserves_each_control_revision(tmp_path, revision
     assert validate_run_directory(tmp_path, run).ok
 
 
+@pytest.mark.parametrize("revision", ["1.0", "1.1", "1.2"])
+@pytest.mark.parametrize("route", [None, "framing"], ids=["omitted", "framing"])
+def test_initializer_requires_explicit_workflow_b_route(tmp_path, revision, route):
+    source = _request_source(tmp_path)
+    body = yaml.safe_load(source.read_bytes())
+    if route is None:
+        body["handoff"].pop("next_stage")
+    else:
+        body["handoff"]["next_stage"] = route
+    source.write_text(yaml.safe_dump(body), encoding="utf-8")
+    before = source.read_bytes()
+    rejected = initializer.initialize(tmp_path, source, None, STAMP, control_revision=revision)
+    assert not rejected["ok"]
+    assert [item["code"] for item in rejected["diagnostics"]] == ["INTAKE_ROUTE"]
+    assert source.read_bytes() == before
+    assert not (tmp_path / "workspace").exists()
+
+
 def _initialize_default(root, entry):
     source = root / "request.yaml"
     if entry == "api":

@@ -23,9 +23,9 @@ authorized scope before deletion or moving. Keep source and required evidence
 out of disposable directories. Use the repository-root `.venv/`; follow the
 [engineering guide](docs/engineering.md) for path budgets and package checks.
 
-ITP is optional: framework maintenance, analysis and simple isolated fixes do
-not automatically start A/B. Read the selected skill and bound adapter for
-governed work. Do not bypass failed deterministic gates or migrate existing runs
+ITP is optional. Framework maintenance, analysis and simple isolated fixes stay
+outside governed delivery. Read the Workflow B skill and bound adapter for
+governed tool delivery. Do not bypass failed deterministic gates or migrate existing runs
 automatically. New governed runs default to `1.2`; explicit `1.1` is compatible,
 and new legacy `1.0` requires explicit selection.
 
