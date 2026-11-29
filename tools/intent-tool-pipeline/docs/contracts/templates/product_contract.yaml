@@ -13,10 +13,7 @@ source_artifacts:
     version: 1
     # New identity-bound runs: supply the exact active content_sha256.
     # content_sha256: replace-with-active-request-sha256
-  # Prepared path only; remove this record entirely for direct B.
-  - artifact_id: problem-frame
-    version: 1
-    # content_sha256: replace-with-active-brief-sha256
+  # Only a historical run with a registered frame includes its exact identity here.
 
 readiness:
   status: BLOCKED # PASS | PASS_WITH_ASSUMPTIONS | BLOCKED
@@ -73,7 +70,7 @@ requirements:
     title: Replace with a short requirement title.
     statement: Replace with one atomic, testable externally observable requirement.
     source_refs:
-      - problem-frame@1
+      - build-request@1
     acceptance_refs:
       - ACC-001
 
@@ -82,8 +79,8 @@ acceptance_methods:
     requirement_refs:
       - REQ-001
     evidence_method: TEST # TEST | INSPECTION | ANALYSIS | DEMONSTRATION
-    procedure: Replace with an objective procedure.
-    expected_result: Replace with the observable passing result.
+    procedure: Specify the input, public entry point and observation that exercise this requirement.
+    expected_result: Specify the accepted outcomes and a representative failure that the check must detect.
     evidence_required:
       - Replace with a command result, file, runtime observation, or review record.
     judgment_criteria: null # Required only when a linked REQ-* is listed under llm_judgment_requirements.
@@ -95,7 +92,6 @@ handoff:
   next_stage: repository_analysis
   required_artifacts:
     - build-request@1
-    - problem-frame@1
     - product-contract@1
   carried_assumptions: [] # ASM-* IDs only.
   open_blockers: [] # BLK-* IDs only; any open blocking item makes readiness BLOCKED.

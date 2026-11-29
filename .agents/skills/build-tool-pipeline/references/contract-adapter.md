@@ -29,8 +29,8 @@ for the exact output shape. It is a flat top-level mapping: `readiness`, `produc
 
 Execution contract:
 
-- Accepted primary inputs: the active `build_request.yaml`, original intent/delegation source snapshots and, on the prepared path, the adopted `problem_frame.md` explicitly named by the parent for one `workspace/build_runs/<pilot_id>/` run. The latter is the intent realization brief for marked runs. Direct B uses `handoff.next_stage: contract` and has no frame. Read original authorized sources to independently test consequential claims; do not rely only on Root's or Realizer's summary.
-- Consumed identity: for a SHA-256-bound request, list `build-request` version/content_sha256 in source_artifacts and the active `problem-frame` version/content_sha256 only when prepared. Use the actual supplied identities, never placeholders or fabricated provenance.
+- Read the active build request and its authorized original intent and handoff sources. For a historical run that completed framing, also read its registered brief.
+- For hash-bound intake, record the active build request version and SHA-256 in `source_artifacts`. Include the registered frame identity only when continuing the B portion of a historical run that consumed it.
 - Return boundary — correct omissions or misformalized obligations in the contract when supplied evidence settles them. Send outstanding questions and evidence needs to Root with the sources checked, affected scope, exact unresolved point, consequential differences between plausible answers, and a recommendation when supported. Compare individual and cumulative differences against original intent and prior decisions.
 - Approved baseline input: for a `REVISION` request, use only the exact resolved verified baseline explicitly named by the parent, including its run, release-archive, product-contract, and verification-report references and SHA-256 identities. Treat those identities and the prior `product_contract.yaml` as immutable baseline context, not as proof that the active run is accepted.
 - Required output: one complete product_contract.yaml body conforming to artifact contract 1.0. Under selected control.semantic_role_boundary `1.1` or `1.2`, write it at the exact role-boundary start submission_path, with the assigned version and existing canonical-path metadata. Otherwise return the complete body to Root.
@@ -66,29 +66,42 @@ contract-authoring semantics or ordinary role procedure.
 
 ## Workflow B intake and source binding
 
-In this repository's Workflow B, Root + Contractor own the first substantive
-intake. Read the original intent and existing delegation, then either the prepared
-A handoff and adopted Realizer brief or a sufficiently clear direct request.
-A is not mandatory for simple intent, and the complete delegation template is
-not mandatory for direct intake. Root's written delegation records existing
-authority; it cannot create it. Read the governing v0.3 instruction/procedure
-sections supplied by Root, without taking on Root's orchestration role.
+Root and Contractor start with the original intent, explicit decisions and any
+prepared material supplied through the build request's `source_context`.
+Both new intake paths select `handoff.next_stage: contract`. Root resolves
+questions using the authorized inputs and brings any remaining material
+user-reserved choice to the user. The Contractor cites the answer and
+reassesses readiness. When an older run already completed framing, preserve
+its registered frame and source identity as historical contract inputs.
 
-Check both the current change against the last valid basis and the cumulative
-result against original intent plus explicit user decisions. Root resolves
-outstanding questions first using original intent, prior decisions,
-implementation context and existing delegation. Root brings any remaining
-material user-reserved choice to the user. Incorporate the answer into the
-contract, cite the decision or evidence in its existing records, and reassess
-readiness. Preserve independent work and limit any return to A to the affected
-issue.
+## Design the acceptance checks
 
-For newly identity-bound build requests, `source_artifacts` must identify the
-active `build-request` version and `content_sha256`; include the active
-`problem-frame` version/hash only on the prepared path. Direct B has no frame.
-Use the exact template fields. Read original source snapshots, including declared
-identity and unresolved decisions, before determining readiness. Hashes identify
-consumed bytes; they do not prove semantic fidelity or grant approval.
+For each applicable `REQ`, the Contractor designs a check in its linked
+`ACC` before implementation. State the input or precondition, the public
+entry point or artifact to inspect, the observable passing results and the
+evidence that distinguishes them from a plausible failure. Where the intent
+permits several results, say which differences matter. Include boundary,
+error or compatibility cases when they change the acceptance decision. For a
+qualitative requirement, describe what a reviewer needs to observe and use
+the existing judgment criteria.
+
+For example, suppose a CLI must produce identical stdout twice; the agreed
+format permits an optional single line ending. Write the existing ACC fields
+as follows.
+
+| Contract field | Example for two successful CLI runs |
+| --- | --- |
+| `procedure` | Invoke the packaged CLI twice with the same input in separate processes. Capture each exit status and raw stdout. |
+| `expected_result` | Both processes exit zero. Their output bytes match and equal `b"ok"`, `b"ok\n"` or `b"ok\r\n"`. Two unterminated outputs pass. One unterminated and one LF-terminated output fail. An extra newline also fails. |
+| `evidence_required` | Preserve both stdout captures and exit statuses with the tested candidate identity. |
+
+Pass these examples to Root with their REQ and ACC identifiers. Root and the
+implementer select fixtures, commands and test files after repository analysis.
+The Verifier judges the registered candidate independently. This division
+adapts Superpowers' practice of identifying the test that proves each task
+and observing the intended failure before implementing a behavior change.
+[Writing plans](https://github.com/obra/superpowers/blob/22f0b463e7a5e579904dd6211a520321035526f7/skills/writing-plans/SKILL.md)
+and [test-driven development](https://github.com/obra/superpowers/blob/22f0b463e7a5e579904dd6211a520321035526f7/skills/test-driven-development/SKILL.md)
 
 ## Exact Bounded-Revision Control
 
@@ -126,5 +139,4 @@ documentation, packaging, and regression effects where they apply.
 If the baseline cannot be resolved exactly or the requested change is broad,
 incompatible, or materially ambiguous, do not author a delta contract. Return
 `FRESH_REQUIRED`/blocked instead of silently weakening revision control. In the
-build-tool-pipeline, return to Root for explicit fresh-request routing; use A only
-where the affected intent needs realization. Do not silently initialize a replacement run.
+build-tool-pipeline, return the unresolved questions to Root for a fresh B intake decision.

@@ -13,7 +13,6 @@ ROOT = Path(__file__).resolve().parents[1]
 REPO_ROOT = ROOT.parents[1]
 ADAPTER_ROOT = REPO_ROOT / '.agents' / 'skills' / 'build-tool-pipeline' / 'references'
 CUSTOM_AGENT_FILES = (
-    "intent_realizer.toml",
     "collaborative_intent_shaping_agent.toml",
     "product_contract_agent.toml",
     "independent_verifier.toml",
@@ -48,7 +47,6 @@ def test_root_is_enabled_and_semantic_roles_are_disabled() -> None:
 def test_custom_agents_use_gpt_6_2_and_high_reasoning() -> None:
     models = {
         "collaborative_intent_shaping_agent.toml": "gpt-6.2-astra",
-        "intent_realizer.toml": "gpt-6.2-astra",
         "product_intake_consultant.toml": "gpt-6.2-astra",
         "independent_verifier.toml": "gpt-6.2-sol",
         "product_contract_agent.toml": "gpt-6.2-sol",
@@ -111,11 +109,12 @@ def test_problem_framer_output_contract_matches_validator_heading_order() -> Non
     assert "Do not bold the metadata labels" in instructions
 
 
-def test_realizer_skill_owns_compatible_artifact_format() -> None:
-    config = _load_toml(REPO_ROOT / ".codex" / "agents" / "intent_realizer.toml")
+def test_archived_realizer_retains_its_artifact_format() -> None:
+    assert not (REPO_ROOT / ".codex/agents/intent_realizer.toml").exists()
+    config = _load_toml(REPO_ROOT / ".codex/retired/intent_realizer.toml")
     instructions = config["developer_instructions"]
     assert config["sandbox_mode"] == "read-only"
-    skill_ref = ".agents/skills/intent-realization/SKILL.md"
+    skill_ref = ".agents/retired/intent-realization/SKILL.md"
     assert skill_ref not in instructions
     skill = (REPO_ROOT / skill_ref).read_text(encoding="utf-8")
 
@@ -234,7 +233,7 @@ def test_governed_invocation_routes_are_loadable_and_explicit() -> None:
     assert all(target.is_file() for target in targets)
     dispatch = _normalized(body.split("## Select Workflow B executors")[1].split("## Select the governed transport")[0])
     for term in (
-        "direct or prepared B",
+        "B with direct intent or a supplied handoff",
         "select each role independently",
         "distinct host agent identities",
         "implemented, integrated or repaired",
@@ -251,7 +250,7 @@ def test_governed_invocation_routes_are_loadable_and_explicit() -> None:
         assert 'invocation.md' in (ADAPTER_ROOT / adapter).read_text(encoding='utf-8')
     pipeline = (ADAPTER_ROOT.parent / 'SKILL.md').read_text(encoding='utf-8')
     gate = (ADAPTER_ROOT / 'gate-map.md').read_text(encoding='utf-8')
-    realizer = (ADAPTER_ROOT.parent.parent / 'intent-realization' / 'SKILL.md').read_text(encoding='utf-8')
+    realizer = (REPO_ROOT / '.agents/retired/intent-realization/SKILL.md').read_text(encoding='utf-8')
     assert 'references/invocation.md' in pipeline
     assert 'invocation.md' in gate and 'invocation.md' in realizer
     assert 'references/contract-adapter.md' in pipeline

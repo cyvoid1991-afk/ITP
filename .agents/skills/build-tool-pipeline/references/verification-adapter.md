@@ -45,6 +45,17 @@ Execution contract:
   Root. The implementation team applies any repairs. Revalidate only the newly
   assigned candidate and its evidence.
 
+## Check the acceptance tests against the contract
+
+For each applicable REQ, read its linked ACC in the registered contract.
+Compare the assertions in the delivered tests with the allowed results and
+failure cases. An assertion can reject valid behavior or conceal a defect.
+For a raw-output requirement, for example, trimming whitespace before comparing
+two captures hides differences the contract may require the CLI to preserve.
+Use the actual package and its evidence. If a relevant case remains unresolved,
+run an isolated probe within the assigned boundary or record the missing evidence.
+Explain each finding in the existing report and return repairs to Root.
+
 ## Output transport
 
 Before finalizing, inspect filesystem changes attributable to this invocation and

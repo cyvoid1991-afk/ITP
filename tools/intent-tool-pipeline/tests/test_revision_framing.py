@@ -238,6 +238,7 @@ def _baseline(root: Path) -> tuple[Path, dict, dict]:
         "commands": [{"id": "baseline", "status": "PASS", "artifact_paths": []}],
     }), encoding="utf-8")
     revision = _build_request("revision-tool", "REVISION")
+    revision["handoff"]["next_stage"] = "contract"
     revision["revision_of"] = {
         "run_id": "baseline-release",
         "archive_sha256": archive_hash,
@@ -403,6 +404,7 @@ def test_revision_lineage_cycle_is_rejected_without_recursive_validation(tmp_pat
     run, request, _ = _baseline(tmp_path)
     baseline_request_path = run / "00_intake" / "build_request.yaml"
     baseline_request = deepcopy(request)
+    baseline_request["handoff"]["next_stage"] = "framing"  # Historical prepared baseline.
     baseline_request["project"]["project_id"] = "baseline-tool"
     baseline_request["revision_of"]["run_id"] = "baseline-release"
     baseline_request_path.write_text(yaml.safe_dump(baseline_request, sort_keys=False), encoding="utf-8")

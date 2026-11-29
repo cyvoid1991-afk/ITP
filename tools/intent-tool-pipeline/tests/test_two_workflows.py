@@ -182,8 +182,25 @@ def test_framing_cannot_start_or_resume_and_records_remain_readable(tmp_path: Pa
     for rejected in rejections:
         assert not rejected.ok and "WORKFLOW_A_RETIRED" in {item.code for item in rejected.diagnostics}
     if not direct:
-        contractor = start_role_boundary(tmp_path, run, role="product_contract_agent", invocation_ref="too-early")
-        assert not contractor.ok and "WORKFLOW_A_RETIRED" in {item.code for item in contractor.diagnostics}
+        event = {
+            "origin": {"role": "product_contract_agent", "invocation_ref": "contract",
+                       "result_artifact_ref": "product-contract@1", "result": "BLOCKED"},
+            "assigned_to": "root_codex", "classification": "EVIDENCE_GAP",
+            "summary": "Contract evidence is missing.", "affected_stages": ["contract"],
+            "affected_refs": ["product-contract@1"], "required_resolution": "Obtain the missing evidence.",
+            "retry": {"agent_role": "product_contract_agent", "prior_invocation_ref": "contract"},
+        }
+        attempts = (
+            start_role_boundary(tmp_path, run, role="product_contract_agent", invocation_ref="too-early"),
+            start_role_boundary(tmp_path, run, role="explorer", invocation_ref="too-early-explorer"),
+            finalize_semantic_return(tmp_path, run, artifact_key="product_contract", role="product_contract_agent",
+                                     invocation_ref="too-early", baseline_sha256="0" * 64, source_path=source,
+                                     timestamp="invalid"),
+            update_bounce_back(run, project_root=tmp_path, action="create", payload=event),
+            _step(tmp_path, run, "repair", "IN_PROGRESS", failure_ref="verification-report@1"),
+        )
+        for attempt in attempts:
+            assert [item.code for item in attempt.diagnostics] == ["WORKFLOW_A_RETIRED"]
     assert {path: path.read_bytes() for path in run.rglob("*") if path.is_file()} == before
 
 

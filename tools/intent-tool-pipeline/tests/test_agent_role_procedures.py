@@ -21,7 +21,8 @@ ROLES = {
 
 
 def _instructions(role: str) -> str:
-    config = tomllib.loads((REPO_ROOT / ".codex/agents" / f"{role}.toml").read_text(encoding="utf-8"))
+    role_dir = ".codex/retired" if role == "intent_realizer" else ".codex/agents"
+    config = tomllib.loads((REPO_ROOT / role_dir / f"{role}.toml").read_text(encoding="utf-8"))
     return config["developer_instructions"]
 
 
@@ -143,7 +144,7 @@ def test_selected_gate_recipe_matches_runtime_assignment_and_expected_digest_int
         cells = [cell.strip() for cell in line.strip("|").split("|")]
         if len(cells) == 2 and cells[0] in SUBMISSION_FILES:
             rows[cells[0]] = cells[1]
-    assert rows == {key: f"30_execution/sub/<audit-id>/{filename}" for key, filename in SUBMISSION_FILES.items()}
+    assert rows == {key: f"30_execution/sub/<audit-id>/{filename}" for key, filename in SUBMISSION_FILES.items() if key != "problem_frame"}
     start = next(line for line in selected.splitlines() if "pipeline_ops.py" in line and "role-boundary start" in line)
     finalize = next(line for line in selected.splitlines() if "pipeline_ops.py" in line and "finalize-semantic-return" in line)
     assert all(flag in start for flag in ("--artifact", "--input-ref", "--invocation-ref"))
@@ -156,8 +157,8 @@ def test_selected_gate_recipe_matches_runtime_assignment_and_expected_digest_int
     assert "Historical replay may return is_current false; never reactivate old bytes" in normalized
 
 
-def test_selected_realizer_submission_preserves_original_source_reading_and_legacy_body() -> None:
-    text = (REPO_ROOT / ".agents/skills/intent-realization/SKILL.md").read_text(encoding="utf-8")
+def test_archived_realizer_procedure_preserves_original_submission_semantics() -> None:
+    text = (REPO_ROOT / ".agents/retired/intent-realization/SKILL.md").read_text(encoding="utf-8")
     invocation = " ".join(_subsection(text, "Invocation inputs and return ownership").split())
     assert 'control.semantic_role_boundary: "1.1"' in invocation
     assert "Legacy governed use returns the full body to Root" in invocation

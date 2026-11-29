@@ -2,6 +2,18 @@
   "format": "itp-document-policy-1",
   "unbundled_references": [
     {
+      "source": ".agents/retired/intent-realization/SKILL.md",
+      "target": ".agents/retired/build-tool-pipeline/references/assignment-entry.md",
+      "reason": "The archived skill preserves original bytes. This relative reference resolves at its former location under .agents/skills/.",
+      "kind": "source-only"
+    },
+    {
+      "source": ".agents/retired/intent-realization/SKILL.md",
+      "target": ".agents/retired/build-tool-pipeline/references/invocation.md",
+      "reason": "The archived skill preserves original bytes. This relative reference resolves at its former location under .agents/skills/.",
+      "kind": "source-only"
+    },
+    {
       "source": ".agents/skills/apply-harness/setup/AGENTS.full.md",
       "target": ".agents/skills/apply-harness/setup/.agents/skills/apply-harness/SKILL.md",
       "reason": "Portable setup template link resolves after merging its text into the target repository root AGENTS.md, not from this template location.",
