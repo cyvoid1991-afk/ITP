@@ -15,7 +15,7 @@ from pipeline_control.io_utils import sha256_file
 from test_agent_rounds import load, request_change, resolve
 from test_agent_rollout import REPO, INITIALIZER, _cli as _pipeline_cli, _json_process
 from test_pipeline_control import _contract, _verification_report, _write_package_fixture_assets
-from test_procedure_binding import snapshot
+from test_procedure_binding import CONTRACTOR_INSTRUCTIONS, VERIFIER_INSTRUCTIONS, assert_role_instructions, snapshot
 from test_semantic_finalize import FINALIZED_AT, STARTED_AT, _build_request
 from test_verifier_harness import _commands, _write_plan
 
@@ -330,10 +330,30 @@ def test_unmarked_custom_role_receipts_keep_the_existing_protocol(project):
     evidence = _advance_to_verification(project, run, participants=())
     verifier = _start_assignment(project, run, "verification_report", "verdict")
     receipt = _submit(project, run, verifier, _verdict(evidence))["data"]["receipt"]
+    assert_role_instructions(verifier, VERIFIER_INSTRUCTIONS)
     assert all("dispatch" not in value for value in (contract, receipt))
     assert all("procedure_binding" in value for value in (contract, receipt))
     _transition(project, run, "verification", None)
     _cli(project, run, "validate-run")
+
+
+def test_custom_and_generic_executors_load_identical_role_instructions(project):
+    run = _new_run(project)
+    contractor = _start_assignment(project, run, "product_contract", "custom-contract", executor_type=CONTRACTOR,
+                                   agent_id="custom-contractor")
+    generic_contractor = _start_assignment(project, run, "product_contract", "generic-contract", executor_type=GENERIC,
+                                           agent_id="generic-contractor")
+    assert_role_instructions(contractor, CONTRACTOR_INSTRUCTIONS)
+    assert generic_contractor["procedures"] == contractor["procedures"]
+    _submit(project, run, generic_contractor, _contract_body(run))
+
+    _advance_to_verification(project, run)
+    verifier = _start_assignment(project, run, "verification_report", "custom-verdict", executor_type=VERIFIER,
+                                 agent_id="custom-verifier")
+    generic_verifier = _start_assignment(project, run, "verification_report", "generic-verdict", executor_type=GENERIC,
+                                         agent_id="generic-verifier")
+    assert_role_instructions(verifier, VERIFIER_INSTRUCTIONS)
+    assert generic_verifier["procedures"] == verifier["procedures"]
 
 
 def test_packaged_acceptance_and_verifier_distinguish_raw_cli_outputs(project):

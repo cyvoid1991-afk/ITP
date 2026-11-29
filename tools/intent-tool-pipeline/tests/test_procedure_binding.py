@@ -24,6 +24,10 @@ from test_agent_finalize import _call, _contract_submission, _selected, _unverif
 from test_semantic_finalize import CONTRACT_PATH
 
 
+CONTRACTOR_INSTRUCTIONS = "skills/author-product-contract/references/role-instructions.md"
+VERIFIER_INSTRUCTIONS = "skills/independent-verification/references/role-instructions.md"
+
+
 @pytest.fixture
 def root(tmp_path_factory):
     # Avoid per-test descriptive names exceeding the real Windows path budget.
@@ -68,6 +72,20 @@ def loader(root, run, request):
                                            baseline_sha256=request["baseline_sha256"])
 
 
+def assert_role_instructions(loaded, relative):
+    """Check the actual loader result and the matching required asset."""
+    path = procedures.REPOSITORY_ROOT / ".agents" / relative
+    role_bodies = [item for item in loaded["procedures"] if Path(item["path"]).name == "role-instructions.md"]
+    assert role_bodies == [{
+        "namespace": "agents", "path": str(path), "content_sha256": sha256_file(path),
+        "body": path.read_bytes().decode("utf-8"),
+    }]
+    bindings = [item for item in loaded["procedure_binding"]["assets"] if item["path"].endswith("/role-instructions.md")]
+    assert [(item["namespace"], item["path"], item["content_sha256"]) for item in bindings] == [
+        ("agents", relative, role_bodies[0]["content_sha256"]),
+    ]
+
+
 def test_registry_loader_is_read_only_and_uses_installed_roots(root):
     run = selected(root)
     request = submitted(root, run)
@@ -78,6 +96,8 @@ def test_registry_loader_is_read_only_and_uses_installed_roots(root):
 
     assert loaded.data["assignment"]["artifact_key"] == "product_contract"
     assert loaded.data["procedure_binding"]["workflow"] == "B"
+    assert loaded.data["procedure_binding"]["registry_revision"] == "ITP-20261129-SHARED-ROLE-INSTRUCTIONS"
+    assert_role_instructions(loaded.data, CONTRACTOR_INSTRUCTIONS)
     assert loaded.data["required_result_binding"]["assignment_sha256"] == request["baseline_sha256"]
     assert loaded.data["output_path"] == str(request["source_path"])
     for item in loaded.data["procedures"]:
@@ -183,7 +203,7 @@ def test_assignment_identity_and_registry_reject_substitution(root, field):
         procedures.validate_procedure_binding(root, run, procedures._original_state(baseline), baseline, current=False)
 
 
-@pytest.mark.parametrize("change", ["order", "omit", "replace", "bytes", "duplicate"])
+@pytest.mark.parametrize("change", ["order", "omit", "omit_role_instructions", "replace", "bytes", "duplicate"])
 def test_mandatory_procedure_membership_order_and_retained_bytes(root, change):
     run = selected(root)
     request = submitted(root, run)
@@ -193,6 +213,8 @@ def test_mandatory_procedure_membership_order_and_retained_bytes(root, change):
         assets.reverse()
     elif change == "omit":
         assets.pop()
+    elif change == "omit_role_instructions":
+        assets.remove(next(asset for asset in assets if asset["path"] == CONTRACTOR_INSTRUCTIONS))
     elif change == "duplicate":
         assets[-1] = assets[0]
     elif change == "replace":
@@ -227,9 +249,9 @@ def test_current_drift_blocks_admission_and_forward_writers_but_allows_historica
     assert admitted.ok, admitted.as_dict()
     # Substitute one same-path current procedure read with drift; never edit source.
     changed = root / "changed.md"
-    changed.write_text("changed current mandatory procedure", encoding="utf-8")
+    changed.write_text("changed current role instructions", encoding="utf-8")
     original = procedures.procedure_path
-    monkeypatch.setattr(procedures, "procedure_path", lambda ns, path: changed if path == procedures.ENTRY else original(ns, path))
+    monkeypatch.setattr(procedures, "procedure_path", lambda ns, path: changed if path == CONTRACTOR_INSTRUCTIONS else original(ns, path))
     assert not loader(root, run, request).ok
     state = read_structured(run / "30_execution/run_state.json")
     assert not validate_run_state_context(root, run, state)  # Retained provenance is readable.
@@ -242,6 +264,49 @@ def test_current_drift_blocks_admission_and_forward_writers_but_allows_historica
     replacement = submitted(root, run, "fresh", 2)
     assert _call(root, run, replacement).ok
     assert not run_forward_diagnostics(root, run)
+
+
+def test_retained_registry_receipt_replays_and_pending_assignment_requires_current_registry(root, monkeypatch):
+    run = selected(root)
+    # Create receipts under the exact previous registry to exercise the same
+    # run before and after installing the expanded procedure membership.
+    with monkeypatch.context() as previous:
+        previous.setattr(procedures, "REGISTRY_REVISION", "ITP-20261030-ARTIFACT-S5-D1")
+        registered = submitted(root, run, "historic")
+        original = _call(root, run, registered)
+        assert original.ok, original.as_dict()
+        pending = submitted(root, run, "pending", 2)
+
+    assert validate_run_directory(root, run).ok
+    assert any("registry changed" in item.message for item in run_forward_diagnostics(root, run))
+    before = snapshot(run)
+    replay = _call(root, run, registered)
+    assert replay.ok and replay.data["replayed"] and replay.data["receipt"] == original.data["receipt"]
+    assert snapshot(run) == before
+
+    load_result = loader(root, run, pending)
+    assert not load_result.ok and any("fresh assignment" in item.message for item in load_result.diagnostics)
+    rejected = _call(root, run, pending)
+    assert not rejected.ok and any("fresh assignment" in item.message for item in rejected.diagnostics)
+    assert (run / CONTRACT_PATH).read_bytes() == registered["source_path"].read_bytes()
+
+    replacement = submitted(root, run, "replacement", 2)
+    fresh = loader(root, run, replacement)
+    assert fresh.ok, fresh.as_dict()
+    assert_role_instructions(fresh.data, CONTRACTOR_INSTRUCTIONS)
+    assert _call(root, run, replacement).ok
+    assert not run_forward_diagnostics(root, run)
+
+
+def test_historical_registry_rejects_current_membership(root):
+    run = selected(root)
+    request = submitted(root, run)
+    loaded = loader(root, run, request)
+    assert loaded.ok, loaded.as_dict()
+    baseline = read_structured(root / loaded.data["baseline_path"])
+    baseline["procedure_binding"]["registry_revision"] = "ITP-20261030-ARTIFACT-S5-D1"
+    with pytest.raises(InputError, match="mandatory asset count mismatch"):
+        procedures.validate_procedure_binding(root, run, procedures._original_state(baseline), baseline, current=False)
 
 
 def test_uncommitted_admission_requires_current_procedures(root, monkeypatch):
@@ -362,6 +427,7 @@ def test_bound_four_round_threshold_review(root, full_lifecycle):
     assert loaded.ok, loaded.as_dict()
     assert loaded.data["procedure_binding"]["step"] == "iteration_threshold_review"
     assert loaded.data["assignment"]["event_id"] == event["id"]
+    assert_role_instructions(loaded.data, VERIFIER_INSTRUCTIONS)
     assert validate_run_directory(root, run).ok
 
 
