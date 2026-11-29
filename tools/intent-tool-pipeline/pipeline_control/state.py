@@ -31,6 +31,7 @@ from .workflow import (
     retired_workflow_a,
     validate_contract_sources,
     validate_run_state_context,
+    workflow_b_intake_diagnostics,
 )
 from .validation import (
     STAGE_IDS,
@@ -302,9 +303,11 @@ def update_bounce_back(
         result.add("STATE_TYPE", str(state_path), "run_state.json must contain an object")
         return result
     effective_root = (project_root or run_dir.parent).resolve()
-    existing_diagnostics = validate_run_state_context(effective_root, run_dir, raw)
-    if existing_diagnostics:
-        result.extend(existing_diagnostics)
+    result.extend(validate_run_state_context(effective_root, run_dir, raw))
+    if not result.ok:
+        return result
+    result.extend(workflow_b_intake_diagnostics(effective_root, run_dir, raw))
+    if not result.ok:
         return result
 
     effective_timestamp = timestamp or datetime.now(timezone.utc).isoformat(timespec="seconds")
@@ -488,7 +491,8 @@ def update_state(
         return result
     # Repair entry may reserve the round needed to replace stale owner work.
     # All normal transition/round checks below still apply before mutation.
-    if to_stage == "repair" and stage_status == gate_status == "IN_PROGRESS":
+    reserving_repair = to_stage == "repair" and stage_status == gate_status == "IN_PROGRESS"
+    if reserving_repair:
         result.extend(run_mutation_diagnostics(run_dir))
     else:
         result.extend(run_forward_diagnostics((project_root or run_dir.parent).resolve(), run_dir))
@@ -511,6 +515,10 @@ def update_state(
     if existing_diagnostics:
         result.extend(existing_diagnostics)
         return result
+    if reserving_repair:
+        result.extend(workflow_b_intake_diagnostics(effective_root, run_dir, raw))
+        if not result.ok:
+            return result
     if to_stage not in STAGE_IDS:
         result.add("STAGE_ID", "to_stage", f"must be one of {STAGE_IDS}")
     if not from_verifier and stage_status not in STAGE_STATUSES:

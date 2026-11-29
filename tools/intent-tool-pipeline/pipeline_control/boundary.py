@@ -487,10 +487,9 @@ def start_role_boundary(
     if not selected and (artifact_key is not None or review_event_id is not None or input_refs):
         result.add("SUBMISSION_CONTROL", "artifact", "submission assignments require boundary control revision 1.1")
         return result
-    if role != "explorer":
-        result.extend(workflow_b_intake_diagnostics(project_root, run_dir, state))
-        if not result.ok:
-            return result
+    result.extend(workflow_b_intake_diagnostics(project_root, run_dir, state))
+    if not result.ok:
+        return result
     audit_id = _audit_id(role, invocation_ref)
     baseline_path, final_path, _ = _boundary_paths(run_dir, audit_id)
     if baseline_path.exists() or final_path.exists():
