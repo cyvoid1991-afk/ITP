@@ -321,15 +321,42 @@ def _state(current_stage: str = "release", current_status: str = "PASSED") -> di
     }
 
 
-def _write_run(project_root: Path, *, current_stage: str = "release", current_status: str = "PASSED") -> Path:
+def _direct_contract(run: Path) -> dict:
+    contract = _contract()
+    contract["source_artifacts"] = [{
+        "artifact_id": "build-request", "version": 1,
+        "content_sha256": sha256_file(run / "00_intake/build_request.yaml"),
+    }]
+    contract["requirements"][0]["source_refs"] = ["build-request@1"]
+    return contract
+
+
+def _write_run(
+    project_root: Path, *, current_stage: str = "release", current_status: str = "PASSED", direct: bool = False,
+) -> Path:
     run = project_root / "run"
     for directory in ("00_intake", "10_framing", "20_contract", "30_execution", "40_verification", "50_release"):
         (run / directory).mkdir(parents=True, exist_ok=True)
-    (run / "00_intake" / "build_request.yaml").write_text(yaml.safe_dump(_build_request(), sort_keys=False), encoding="utf-8")
-    (run / "10_framing" / "problem_frame.md").write_text(_problem_frame(), encoding="utf-8")
-    (run / "20_contract" / "product_contract.yaml").write_text(yaml.safe_dump(_contract(), sort_keys=False), encoding="utf-8")
+    request = _build_request()
+    if direct:
+        request["handoff"]["next_stage"] = "contract"
+    request_path = run / "00_intake/build_request.yaml"
+    request_path.write_text(yaml.safe_dump(request, sort_keys=False), encoding="utf-8")
+    if not direct:
+        (run / "10_framing/problem_frame.md").write_text(_problem_frame(), encoding="utf-8")
+    contract = _direct_contract(run) if direct else _contract()
+    (run / "20_contract/product_contract.yaml").write_text(yaml.safe_dump(contract, sort_keys=False), encoding="utf-8")
     (run / "40_verification" / "verification_report.md").write_text(_verification_report(), encoding="utf-8")
     (run / "30_execution" / "run_state.json").write_text(json.dumps(_state(current_stage, current_status), indent=2) + "\n", encoding="utf-8")
+    if direct:
+        state = _enable_boundary_control(run)
+        state["active_artifacts"]["build_request"]["content_sha256"] = sha256_file(request_path)
+        state["active_artifacts"]["problem_frame"] = None
+        if current_stage == "contract" and current_status == "IN_PROGRESS":
+            state["active_artifacts"]["product_contract"] = None
+        next(stage for stage in state["stages"] if stage["id"] == "framing")["status"] = "PENDING"
+        state["gates"] = [gate for gate in state["gates"] if gate["id"] != "GATE-FRAMING"]
+        (run / "30_execution/run_state.json").write_text(json.dumps(state, indent=2), encoding="utf-8")
     return run
 
 
@@ -481,7 +508,7 @@ def test_validate_run_accepts_complete_fixture_and_rejects_missing_stage_directo
 @pytest.mark.parametrize(
     ("role", "relative_path"),
     [
-        ("problem_framer", "10_framing/problem_frame.md"),
+        ("explorer", "00_intake/build_request.yaml"),
         ("product_contract_agent", "20_contract/product_contract.yaml"),
     ],
 )
@@ -490,7 +517,7 @@ def test_read_only_semantic_role_canonical_mutation_is_boundary_violation(
     role: str,
     relative_path: str,
 ) -> None:
-    run = _write_run(tmp_path, current_stage="intake", current_status="PASSED")
+    run = _write_run(tmp_path, current_stage="intake", current_status="PASSED", direct=True)
     _enable_boundary_control(run)
     invocation_ref = f"{role}-direct-write"
     started = start_role_boundary(tmp_path, run, role=role, invocation_ref=invocation_ref, timestamp=TIMESTAMP)
@@ -514,7 +541,7 @@ def test_read_only_semantic_role_canonical_mutation_is_boundary_violation(
 
 
 def test_verifier_probe_write_is_allowed_and_canonical_report_write_is_rejected(tmp_path: Path) -> None:
-    run = _write_run(tmp_path, current_stage="intake", current_status="PASSED")
+    run = _write_run(tmp_path, current_stage="intake", current_status="PASSED", direct=True)
     _enable_boundary_control(run)
 
     allowed_start = start_role_boundary(
@@ -564,26 +591,26 @@ def test_verifier_probe_write_is_allowed_and_canonical_report_write_is_rejected(
 
 @pytest.mark.parametrize("operation", ["delete", "rename"])
 def test_boundary_detects_unauthorized_delete_and_rename(tmp_path: Path, operation: str) -> None:
-    run = _write_run(tmp_path, current_stage="intake", current_status="PASSED")
+    run = _write_run(tmp_path, current_stage="intake", current_status="PASSED", direct=True)
     _enable_boundary_control(run)
-    invocation_ref = f"framer-{operation}"
+    invocation_ref = f"explorer-{operation}"
     started = start_role_boundary(
         tmp_path,
         run,
-        role="problem_framer",
+        role="explorer",
         invocation_ref=invocation_ref,
         timestamp=TIMESTAMP,
     )
     assert started.ok
-    source = run / "10_framing" / "problem_frame.md"
+    source = run / "00_intake/build_request.yaml"
     if operation == "delete":
         source.unlink()
     else:
-        source.rename(source.with_name("problem_frame_moved.md"))
+        source.rename(source.with_name("build_request_moved.yaml"))
     finished = finish_role_boundary(
         tmp_path,
         run,
-        role="problem_framer",
+        role="explorer",
         invocation_ref=invocation_ref,
         baseline_sha256=started.data["baseline_sha256"],
         timestamp="2026-08-15T12:01:00+09:00",
@@ -595,17 +622,17 @@ def test_boundary_detects_unauthorized_delete_and_rename(tmp_path: Path, operati
 
 @pytest.mark.parametrize("operation", ["truncate", "overwrite"])
 def test_boundary_detects_unauthorized_truncate_and_overwrite(tmp_path: Path, operation: str) -> None:
-    run = _write_run(tmp_path, current_stage="intake", current_status="PASSED")
+    run = _write_run(tmp_path, current_stage="intake", current_status="PASSED", direct=True)
     _enable_boundary_control(run)
     started = start_role_boundary(
         tmp_path,
         run,
-        role="problem_framer",
-        invocation_ref=f"framer-{operation}",
+        role="explorer",
+        invocation_ref=f"explorer-{operation}",
         timestamp=TIMESTAMP,
     )
     assert started.ok
-    target = run / "10_framing" / "problem_frame.md"
+    target = run / "00_intake/build_request.yaml"
     if operation == "truncate":
         target.write_bytes(b"")
     else:
@@ -614,8 +641,8 @@ def test_boundary_detects_unauthorized_truncate_and_overwrite(tmp_path: Path, op
     finished = finish_role_boundary(
         tmp_path,
         run,
-        role="problem_framer",
-        invocation_ref=f"framer-{operation}",
+        role="explorer",
+        invocation_ref=f"explorer-{operation}",
         baseline_sha256=started.data["baseline_sha256"],
         timestamp="2026-08-15T12:01:00+09:00",
     )
@@ -625,31 +652,31 @@ def test_boundary_detects_unauthorized_truncate_and_overwrite(tmp_path: Path, op
 
 
 def test_boundary_failure_restores_run_state_and_blocks_progression(tmp_path: Path) -> None:
-    run = _write_run(tmp_path, current_stage="intake", current_status="PASSED")
+    run = _write_run(tmp_path, current_stage="intake", current_status="PASSED", direct=True)
     original = _enable_boundary_control(run)
     state_path = run / "30_execution" / "run_state.json"
     started = start_role_boundary(
         tmp_path,
         run,
-        role="problem_framer",
-        invocation_ref="framer-mutates-state",
+        role="product_contract_agent",
+        invocation_ref="contractor-mutates-state",
         timestamp=TIMESTAMP,
     )
     assert started.ok
     mutated = json.loads(state_path.read_text(encoding="utf-8"))
-    mutated["active_artifacts"]["problem_frame"] = {
-        "artifact_id": "problem-frame",
+    mutated["active_artifacts"]["product_contract"] = {
+        "artifact_id": "product-contract",
         "version": 1,
-        "path": "10_framing/problem_frame.md",
+        "path": "20_contract/product_contract.yaml",
     }
-    mutated["stages"][1]["status"] = "PASSED"
+    next(stage for stage in mutated["stages"] if stage["id"] == "contract")["status"] = "PASSED"
     state_path.write_text(json.dumps(mutated, indent=2) + "\n", encoding="utf-8")
 
     finished = finish_role_boundary(
         tmp_path,
         run,
-        role="problem_framer",
-        invocation_ref="framer-mutates-state",
+        role="product_contract_agent",
+        invocation_ref="contractor-mutates-state",
         baseline_sha256=started.data["baseline_sha256"],
         timestamp="2026-08-15T12:01:00+09:00",
     )
@@ -660,14 +687,14 @@ def test_boundary_failure_restores_run_state_and_blocks_progression(tmp_path: Pa
     assert restored["stages"] == original["stages"]
     assert restored["gates"] == original["gates"]
 
-    returned_body = tmp_path / "violated_problem_frame.md"
-    returned_body.write_text(_problem_frame(), encoding="utf-8")
+    returned_body = tmp_path / "violated_contract.yaml"
+    returned_body.write_text(yaml.safe_dump(_direct_contract(run)), encoding="utf-8")
     rejected_persistence = persist_semantic_artifact(
         tmp_path,
         run,
-        artifact_key="problem_frame",
+        artifact_key="product_contract",
         source_path=returned_body,
-        source_invocation_ref="framer-mutates-state",
+        source_invocation_ref="contractor-mutates-state",
         boundary_evidence_ref=finished.data["evidence_ref"],
         timestamp="2026-08-15T12:02:00+09:00",
     )
@@ -679,7 +706,7 @@ def test_boundary_failure_restores_run_state_and_blocks_progression(tmp_path: Pa
     transition = update_state(
         run,
         project_root=tmp_path,
-        to_stage="framing",
+        to_stage="contract",
         stage_status="IN_PROGRESS",
         gate_status="IN_PROGRESS",
         evidence_refs=[],
@@ -692,30 +719,30 @@ def test_boundary_failure_restores_run_state_and_blocks_progression(tmp_path: Pa
 
 
 def test_root_persistence_records_hash_provenance_and_only_then_activates(tmp_path: Path) -> None:
-    run = _write_run(tmp_path, current_stage="intake", current_status="PASSED")
+    run = _write_run(tmp_path, current_stage="intake", current_status="PASSED", direct=True)
     state_before = _enable_boundary_control(run)
-    assert state_before["active_artifacts"]["problem_frame"] is None
+    assert state_before["active_artifacts"]["product_contract"] is None
     persisted = _persist_fixture_artifact(
         tmp_path,
         run,
-        artifact_key="problem_frame",
-        role="problem_framer",
-        invocation_ref="framer-return-1",
-        body=_problem_frame(),
-        suffix=".md",
+        artifact_key="product_contract",
+        role="product_contract_agent",
+        invocation_ref="contractor-return-1",
+        body=yaml.safe_dump(_direct_contract(run), sort_keys=False),
+        suffix=".yaml",
     )
     assert persisted.ok, persisted.as_dict()
     state = json.loads((run / "30_execution" / "run_state.json").read_text(encoding="utf-8"))
-    entry = state["active_artifacts"]["problem_frame"]
-    target = run / "10_framing" / "problem_frame.md"
+    entry = state["active_artifacts"]["product_contract"]
+    target = run / "20_contract/product_contract.yaml"
     assert entry == {
-        "artifact_id": "problem-frame",
+        "artifact_id": "product-contract",
         "version": 1,
-        "path": "10_framing/problem_frame.md",
+        "path": "20_contract/product_contract.yaml",
         "content_sha256": sha256_file(target),
-        "semantic_owner": "problem_framer",
+        "semantic_owner": "product_contract_agent",
         "persistence_owner": "root_codex",
-        "source_invocation_ref": "framer-return-1",
+        "source_invocation_ref": "contractor-return-1",
         "boundary_evidence_ref": persisted.data["boundary_evidence_ref"],
     }
     assert state["artifact"]["version"] == state_before["artifact"]["version"] + 1
@@ -796,19 +823,18 @@ def test_terminal_verification_transition_without_report_is_atomic(tmp_path: Pat
     )
 
 
-def test_problem_frame_registers_during_in_progress_framing(tmp_path: Path) -> None:
-    run = _write_run(tmp_path, current_stage="intake", current_status="PASSED")
-    _enable_boundary_control(run)
-    (run / "10_framing" / "problem_frame.md").unlink()
+def test_contract_registers_during_in_progress_contract_stage(tmp_path: Path) -> None:
+    run = _write_run(tmp_path, current_stage="intake", current_status="PASSED", direct=True)
+    (run / "20_contract/product_contract.yaml").unlink()
     entered = update_state(
         run,
         project_root=tmp_path,
-        to_stage="framing",
+        to_stage="contract",
         stage_status="IN_PROGRESS",
         gate_status="IN_PROGRESS",
         evidence_refs=[],
-        rationale="Framing started before its document is registered.",
-        next_action="Register the audited problem frame.",
+        rationale="Contract authoring started before its document is registered.",
+        next_action="Register the audited product contract.",
         timestamp="2026-08-15T12:00:30+09:00",
     )
     assert entered.ok, entered.as_dict()
@@ -817,15 +843,15 @@ def test_problem_frame_registers_during_in_progress_framing(tmp_path: Path) -> N
     persisted = _persist_fixture_artifact(
         tmp_path,
         run,
-        artifact_key="problem_frame",
-        role="problem_framer",
-        invocation_ref="framer-in-progress-registration",
-        body=_problem_frame(),
-        suffix=".md",
+        artifact_key="product_contract",
+        role="product_contract_agent",
+        invocation_ref="contractor-in-progress-registration",
+        body=yaml.safe_dump(_direct_contract(run), sort_keys=False),
+        suffix=".yaml",
     )
 
     assert persisted.ok, persisted.as_dict()
-    assert persisted.data["artifact_ref"] == "problem-frame@1"
+    assert persisted.data["artifact_ref"] == "product-contract@1"
     assert validate_run_directory(tmp_path, run).ok
 
 
@@ -851,7 +877,7 @@ def test_role_boundary_and_persistence_cli_round_trip(
     tmp_path: Path,
     capsys: pytest.CaptureFixture[str],
 ) -> None:
-    run = _write_run(tmp_path, current_stage="intake", current_status="PASSED")
+    run = _write_run(tmp_path, current_stage="intake", current_status="PASSED", direct=True)
     _enable_boundary_control(run)
     common = ["--project-root", str(tmp_path), "--format", "json"]
     assert main(
@@ -862,9 +888,9 @@ def test_role_boundary_and_persistence_cli_round_trip(
             "--run-dir",
             "run",
             "--role",
-            "problem_framer",
+            "product_contract_agent",
             "--invocation-ref",
-            "cli-framer-return",
+            "cli-contractor-return",
             "--timestamp",
             TIMESTAMP,
         ]
@@ -878,9 +904,9 @@ def test_role_boundary_and_persistence_cli_round_trip(
             "--run-dir",
             "run",
             "--role",
-            "problem_framer",
+            "product_contract_agent",
             "--invocation-ref",
-            "cli-framer-return",
+            "cli-contractor-return",
             "--baseline-sha256",
             started["data"]["baseline_sha256"],
             "--timestamp",
@@ -888,8 +914,8 @@ def test_role_boundary_and_persistence_cli_round_trip(
         ]
     ) == 0
     finished = json.loads(capsys.readouterr().out)
-    source = tmp_path / "cli_problem_frame.md"
-    source.write_text(_problem_frame(), encoding="utf-8")
+    source = tmp_path / "cli_product_contract.yaml"
+    source.write_text(yaml.safe_dump(_direct_contract(run), sort_keys=False), encoding="utf-8")
     assert main(
         common
         + [
@@ -897,11 +923,11 @@ def test_role_boundary_and_persistence_cli_round_trip(
             "--run-dir",
             "run",
             "--artifact",
-            "problem_frame",
+            "product_contract",
             "--source",
             source.name,
             "--source-invocation-ref",
-            "cli-framer-return",
+            "cli-contractor-return",
             "--boundary-evidence-ref",
             finished["data"]["evidence_ref"],
             "--timestamp",
@@ -910,28 +936,18 @@ def test_role_boundary_and_persistence_cli_round_trip(
     ) == 0
     persisted = json.loads(capsys.readouterr().out)
     assert persisted["ok"] is True
-    assert persisted["data"]["artifact_ref"] == "problem-frame@1"
+    assert persisted["data"]["artifact_ref"] == "product-contract@1"
 
 
 def test_release_is_blocked_when_active_verification_hash_changes_after_validation(tmp_path: Path) -> None:
-    run = _write_run(tmp_path, current_stage="intake", current_status="PASSED")
-    _enable_boundary_control(run)
-    assert _persist_fixture_artifact(
-        tmp_path,
-        run,
-        artifact_key="problem_frame",
-        role="problem_framer",
-        invocation_ref="framer-return-release",
-        body=_problem_frame(),
-        suffix=".md",
-    ).ok
+    run = _write_run(tmp_path, current_stage="intake", current_status="PASSED", direct=True)
     assert _persist_fixture_artifact(
         tmp_path,
         run,
         artifact_key="product_contract",
         role="product_contract_agent",
         invocation_ref="contract-return-release",
-        body=yaml.safe_dump(_contract(), sort_keys=False),
+        body=yaml.safe_dump(_direct_contract(run), sort_keys=False),
         suffix=".yaml",
     ).ok
     report_persist = _persist_fixture_artifact(
@@ -948,7 +964,7 @@ def test_release_is_blocked_when_active_verification_hash_changes_after_validati
     state_path = run / "30_execution" / "run_state.json"
     state = json.loads(state_path.read_text(encoding="utf-8"))
     for stage in state["stages"]:
-        stage["status"] = "PASSED" if stage["id"] in {"intake", "framing", "contract", "repository_analysis", "implementation"} else "PENDING"
+        stage["status"] = "PASSED" if stage["id"] in {"intake", "contract", "repository_analysis", "implementation"} else "PENDING"
     state["run"]["current_stage"] = "implementation"
     state["run"]["next_allowed_action"] = "Record the audited verification result."
     state["gates"] = [
@@ -1004,7 +1020,7 @@ def test_legacy_completed_run_remains_read_compatible_without_boundary_metadata(
 
 
 def test_verifier_allowed_path_symlink_escape_is_rejected_when_supported(tmp_path: Path) -> None:
-    run = _write_run(tmp_path, current_stage="intake", current_status="PASSED")
+    run = _write_run(tmp_path, current_stage="intake", current_status="PASSED", direct=True)
     _enable_boundary_control(run)
     started = start_role_boundary(
         tmp_path,
@@ -1036,21 +1052,21 @@ def test_verifier_allowed_path_symlink_escape_is_rejected_when_supported(tmp_pat
 
 
 def test_update_state_applies_allowed_transition_atomically_and_rejects_jump(tmp_path: Path) -> None:
-    run = _write_run(tmp_path, current_stage="intake", current_status="PASSED")
+    run = _write_run(tmp_path, current_stage="intake", current_status="PASSED", direct=True)
     result = update_state(
         run,
-        to_stage="framing",
+        to_stage="contract",
         stage_status="IN_PROGRESS",
         gate_status="IN_PROGRESS",
         evidence_refs=[],
-        rationale="Framing started.",
-        next_action="Produce problem_frame.md.",
+        rationale="Contract authoring started.",
+        next_action="Produce product_contract.yaml.",
         timestamp="2026-08-15T13:00:00+09:00",
     )
     assert result.ok, result.as_dict()
     state_path = run / "30_execution" / "run_state.json"
     updated = json.loads(state_path.read_text(encoding="utf-8"))
-    assert updated["run"]["current_stage"] == "framing"
+    assert updated["run"]["current_stage"] == "contract"
     assert updated["artifact"]["version"] == 2
     assert updated["active_artifacts"]["run_state"]["version"] == 2
 
@@ -1069,25 +1085,25 @@ def test_update_state_applies_allowed_transition_atomically_and_rejects_jump(tmp
 
 
 def test_update_bounce_back_creates_and_resolves_only_in_event_namespace(tmp_path: Path) -> None:
-    run = _write_run(tmp_path, current_stage="framing", current_status="IN_PROGRESS")
+    run = _write_run(tmp_path, current_stage="contract", current_status="IN_PROGRESS", direct=True)
     state_path = run / "30_execution" / "run_state.json"
     original = json.loads(state_path.read_text(encoding="utf-8"))
     create_payload = {
         "origin": {
-            "role": "problem_framer",
-            "invocation_ref": "framing-attempt-1",
-            "result_artifact_ref": "problem-frame@1",
+            "role": "product_contract_agent",
+            "invocation_ref": "contract-attempt-1",
+            "result_artifact_ref": "product-contract@1",
             "result": "BLOCKED",
         },
         "assigned_to": "user",
         "classification": "MATERIAL_AMBIGUITY",
         "summary": "A product decision is required.",
-        "affected_stages": ["framing", "contract"],
+        "affected_stages": ["contract", "repository_analysis"],
         "affected_refs": ["BLK-001"],
         "required_resolution": "Record the user's decision.",
         "retry": {
-            "agent_role": "problem_framer",
-            "prior_invocation_ref": "framing-attempt-1",
+            "agent_role": "product_contract_agent",
+            "prior_invocation_ref": "contract-attempt-1",
         },
     }
 
@@ -1110,7 +1126,7 @@ def test_update_bounce_back_creates_and_resolves_only_in_event_namespace(tmp_pat
         "resolved_by": "user",
         "resolution_type": "USER_DECIDED",
         "summary": "The user selected the behavior.",
-        "changed_artifact_refs": ["problem-frame@2"],
+        "changed_artifact_refs": ["product-contract@2"],
         "decision_refs": ["USER-DECISION-001"],
         "evidence_refs": ["user-message-1"],
         "retry": {"allowed": True, "change_basis": ["DECISION_CHANGED"]},
@@ -1130,33 +1146,33 @@ def test_update_bounce_back_creates_and_resolves_only_in_event_namespace(tmp_pat
     assert event["status"] == "RESOLVED"
     assert event["resolution"]["resolved_at"] == "2026-08-15T12:05:00+09:00"
     assert event["retry"] == {
-        "agent_role": "problem_framer",
+        "agent_role": "product_contract_agent",
         "allowed": True,
         "change_basis": ["DECISION_CHANGED"],
-        "prior_invocation_ref": "framing-attempt-1",
+        "prior_invocation_ref": "contract-attempt-1",
     }
 
 
 def test_update_bounce_back_rejects_invalid_candidate_without_changing_state(tmp_path: Path) -> None:
-    run = _write_run(tmp_path, current_stage="framing", current_status="IN_PROGRESS")
+    run = _write_run(tmp_path, current_stage="contract", current_status="IN_PROGRESS", direct=True)
     state_path = run / "30_execution" / "run_state.json"
     before = state_path.read_bytes()
     invalid_payload = {
         "origin": {
-            "role": "problem_framer",
-            "invocation_ref": "framing-attempt-1",
-            "result_artifact_ref": "problem-frame@1",
+            "role": "product_contract_agent",
+            "invocation_ref": "contract-attempt-1",
+            "result_artifact_ref": "product-contract@1",
             "result": "BLOCKED",
         },
         "assigned_to": "user",
         "classification": "NOT_A_CLASSIFICATION",
         "summary": "This candidate must not be persisted.",
-        "affected_stages": ["framing"],
+        "affected_stages": ["contract"],
         "affected_refs": ["BLK-001"],
         "required_resolution": "Reject this payload.",
         "retry": {
-            "agent_role": "problem_framer",
-            "prior_invocation_ref": "framing-attempt-1",
+            "agent_role": "product_contract_agent",
+            "prior_invocation_ref": "contract-attempt-1",
         },
     }
 
@@ -1170,26 +1186,26 @@ def test_update_bounce_back_cli_reads_payload_and_reports_created_event(
     tmp_path: Path,
     capsys: pytest.CaptureFixture[str],
 ) -> None:
-    run = _write_run(tmp_path, current_stage="framing", current_status="IN_PROGRESS")
+    run = _write_run(tmp_path, current_stage="contract", current_status="IN_PROGRESS", direct=True)
     payload_path = tmp_path / "create_bounce_back.yaml"
     payload_path.write_text(
         yaml.safe_dump(
             {
                 "origin": {
-                    "role": "problem_framer",
-                    "invocation_ref": "framing-attempt-1",
-                    "result_artifact_ref": "problem-frame@1",
+                    "role": "product_contract_agent",
+                    "invocation_ref": "contract-attempt-1",
+                    "result_artifact_ref": "product-contract@1",
                     "result": "BLOCKED",
                 },
                 "assigned_to": "user",
                 "classification": "MATERIAL_AMBIGUITY",
                 "summary": "A product decision is required.",
-                "affected_stages": ["framing"],
+                "affected_stages": ["contract"],
                 "affected_refs": ["BLK-001"],
                 "required_resolution": "Record the user's decision.",
                 "retry": {
-                    "agent_role": "problem_framer",
-                    "prior_invocation_ref": "framing-attempt-1",
+                    "agent_role": "product_contract_agent",
+                    "prior_invocation_ref": "contract-attempt-1",
                 },
             },
             sort_keys=False,

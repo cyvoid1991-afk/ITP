@@ -7,7 +7,7 @@ import pytest
 
 from pipeline_control.io_utils import InputError, atomic_write_json, read_structured
 from pipeline_control.submissions import assert_plain_path
-from test_agent_finalize import _selected, _submission, _call
+from test_agent_finalize import _selected, _contract_submission, _call
 from test_procedure_binding import bind
 
 
@@ -35,7 +35,7 @@ def test_junction_submission_rejected_without_canonical_mutation(tmp_path_factor
         state = read_structured(state_path)
         state["control"]["semantic_role_boundary"] = revision
         atomic_write_json(state_path, state)
-    request = _submission(project, run)
+    request = _contract_submission(project, run)
     if revision == "1.2":
         request = bind(project, run, request)
     source = request["source_path"]
@@ -55,7 +55,7 @@ def test_junction_submission_rejected_without_canonical_mutation(tmp_path_factor
         rejected = _call(project, run, request)
         assert not rejected.ok, rejected.as_dict()
         assert state_path.read_bytes() == before_state
-        assert not (run / "10_framing/problem_frame.md").exists()
+        assert not (run / "20_contract/product_contract.yaml").exists()
         assert protected.read_bytes() == saved
     finally:
         os.rmdir(source.parent)  # Unlink the junction, never recurse into target.

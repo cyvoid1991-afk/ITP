@@ -19,7 +19,7 @@ from pipeline_control.rounds import assert_current_subject, validate_round_conte
 from pipeline_control.state import update_bounce_back, update_state
 from pipeline_control.test_runner import run_test_plan
 from pipeline_control.validation import validate_run_directory
-from test_agent_finalize import _selected, _call, _submission, _contract_submission
+from test_agent_finalize import _selected, _call, _contract_submission
 from test_pipeline_control import _verification_report, _write_test_plan
 from test_semantic_finalize import STARTED_AT, FINALIZED_AT
 
@@ -89,9 +89,8 @@ def report(root: Path, run: Path, status: str = "FAILED") -> None:
 
 def at_verification(root: Path, *, candidate: bool = True) -> Path:
     run = _selected(root)
-    assert _call(root, run, _submission(root, run, "brief")).ok
     assert _call(root, run, _contract_submission(root, run)).ok
-    for stage in ("framing", "contract", "repository_analysis"):
+    for stage in ("contract", "repository_analysis"):
         result = transition(root, run, stage, "PASSED")
         assert result.ok, result.as_dict()
     assert transition(root, run, "implementation").ok

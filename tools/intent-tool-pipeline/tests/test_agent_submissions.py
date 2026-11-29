@@ -5,14 +5,20 @@ import os
 from pathlib import Path
 
 import pytest
+import yaml
 
 import pipeline_control.boundary as boundary
+from pipeline_control.artifacts import finalize_semantic_return
 from pipeline_control.boundary import BoundaryPolicy, finish_role_boundary, start_role_boundary
-from pipeline_control.io_utils import InputError, sha256_file
+from pipeline_control.io_utils import InputError, read_structured, sha256_file
+from pipeline_control.procedures import load_role_assignment
 from pipeline_control.submissions import (
-    collect_submission_inputs, create_submission_assignment, submission_audit_id, validate_submission_assignment,
+    collect_submission_inputs, submission_audit_id, validate_submission_assignment,
 )
+from pipeline_control.validation import validate_run_directory
+from test_agent_finalize import historical_run
 from test_boundary_optimization import TIMESTAMP, _state
+from test_two_workflows import _current_contract
 
 
 @pytest.fixture
@@ -21,13 +27,13 @@ def project(tmp_path_factory) -> Path:
     return tmp_path_factory.mktemp("s2")
 
 
-def selected_run(project: Path, *, direct: bool = True) -> tuple[Path, dict]:
+def selected_run(project: Path) -> tuple[Path, dict]:
     run = project / "r"
     for directory in ("00_intake", "10_framing", "20_contract", "30_execution", "40_verification", "50_release"):
         (run / directory).mkdir(parents=True)
     request_path = run / "00_intake/build_request.yaml"
     request_path.write_text(json.dumps({
-        "handoff": {"next_stage": "contract" if direct else "framing"},
+        "handoff": {"next_stage": "contract"},
         "source_context": [], "target": {"output_path": "deliverables/tool.zip"},
     }))
     state = _state()
@@ -175,22 +181,38 @@ def test_missing_artifact_and_legacy_submission_flags_reject(project: Path) -> N
     assert BoundaryPolicy.from_dict(old_policy).allowed_durable_files == ()
 
 
-def test_realizer_and_prepared_contractor_capture_request_and_brief(project: Path) -> None:
-    run, state = selected_run(project, direct=False)
-    realized = create_submission_assignment(project, run, state, role="intent_realizer", invocation_ref="ir",
-                                            artifact_key="problem_frame")
-    assert realized["path"].endswith("/brief.md")
+def test_prepared_contractor_consumes_retained_request_and_brief(project: Path) -> None:
+    run = historical_run(project)
+    state = read_structured(run / "30_execution/run_state.json")
     frame = run / "10_framing/problem_frame.md"
-    frame.write_text("registered brief")
-    state["active_artifacts"]["problem_frame"] = {
-        "artifact_id": "problem-frame", "version": 3, "path": "10_framing/problem_frame.md",
-        "content_sha256": sha256_file(frame),
+    prior = frame.read_bytes()
+    framing = next(stage for stage in state["stages"] if stage["id"] == "framing")
+    framing["status"] = "PASSED"
+    state["run"]["current_stage"] = "framing"
+    state["gates"] = [gate for gate in state["gates"] if gate["id"] != framing["gate_id"]]
+    state["gates"].append({"id": framing["gate_id"], "status": "PASSED",
+                           "evidence_refs": ["problem-frame@2"], "rationale": "Historical framing passed."})
+    save_state(run, state)
+    assert validate_run_directory(project, run).ok
+    started = start(project, run)
+    assert started.ok, started.as_dict()
+    assert {(item["artifact_id"], item["version"]) for item in started.data["submission"]["inputs"]} == {
+        ("build-request", 1), ("problem-frame", 2),
     }
-    assignment = create_submission_assignment(project, run, state, role="product_contract_agent", invocation_ref="pc",
-                                             artifact_key="product_contract")
-    assert {(item["artifact_id"], item["version"]) for item in assignment["inputs"]} == {
-        ("build-request", 1), ("problem-frame", 3),
-    }
+    identity = {key: started.data[key] for key in ("role", "invocation_ref", "baseline_sha256")}
+    loaded = load_role_assignment(project, run, **identity)
+    assert loaded.ok, loaded.as_dict()
+    body = _current_contract(run)
+    body["procedure_binding"] = loaded.data["required_result_binding"]
+    source = project / started.data["submission_path"]
+    source.write_text(yaml.safe_dump(body), encoding="utf-8")
+    registered = finalize_semantic_return(
+        project, run, artifact_key="product_contract", source_path=source,
+        expected_source_sha256=sha256_file(source), **identity,
+    )
+    assert registered.ok, registered.as_dict()
+    assert validate_run_directory(project, run).ok
+    assert frame.read_bytes() == prior
 
 
 def test_verifier_captures_current_missing_evidence(project: Path) -> None:
