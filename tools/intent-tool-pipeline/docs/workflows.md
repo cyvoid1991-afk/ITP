@@ -6,16 +6,27 @@ The [router skill](../../../.agents/skills/intent-tool-pipeline/SKILL.md) select
 
 | Request | Path | Completion boundary |
 | --- | --- | --- |
-| Realize supplied intent and prepare a handoff | Workflow A, `$intent-realization` | Audited brief and handoff; stop if only preparation was authorized. |
 | Build a new tool or make a material behavioral revision | Workflow B, `$build-tool-pipeline` | Contract, implementation, tests, independent verification, inspected release candidate. |
-| Continue an audited A handoff | Existing run, then B | Validate and resume the same run; no duplicate A or synthetic frame. |
+| Build from existing prepared intent | Workflow B with the supplied material in `source_context` | Same delivery gates as a direct request. |
+| Continue an existing run with a valid completed frame | Resume in Workflow B | Validate the retained frame, sources and gates before advancing. |
+| Inspect retained Workflow A records | `validate-run` | Read-only validation. |
 | Resume an in-progress B run | B resume | Validate current state, active artifacts, role capacity, and gates before advancing. |
 | Small compatible change to one existing authoritative tool, or package-only local delivery | `$minor-tool-revision`, if every qualification holds | Source evidence and optional local patch/full package with distinct package checks, history and carry-forward record; no eligible pipeline baseline. |
 | Improve an existing product's operator documentation | `$rework-product-docs` | Evidence-based documentation changes and review, within authorized scope. |
 
-Direct B is allowed when intent is sufficiently clear for Root and Contractor intake. It uses the existing `handoff.next_stage: contract` route and leaves the framing stage pending. Prepared A to B consumes the active Realizer handoff. Workflow A and B are separate choices; performing A does not itself authorize B. A later material return follows the existing delegation and bounce-back procedure rather than a fabricated state.
+Root and Contractor begin all new runs at `handoff.next_stage: contract`. Add
+existing prepared material to `source_context` with its authority and, for local
+snapshots, its path and SHA-256. New runs leave the framing stage pending and the
+active problem frame null. Follow the delegation and bounce-back procedure if a
+material decision remains open. Workflow A is retired.
 
-For a governed A/B entry or resume, read the tool-local authority, delegation, and contract template documents named by `AGENTS.md`; follow [the invocation adapter](../../../.agents/skills/build-tool-pipeline/references/invocation.md). The control plane in `pipeline_ops.py` validates stage transitions and release evidence. A nonzero result stops the affected gate. From the tool directory, run `../../.venv/Scripts/python.exe pipeline_ops.py -h` for command syntax and use the selected skill's gate map; do not guess artifact fields or mark a failed gate passed.
+When starting or resuming Workflow B, read the authority, delegation and contract
+documents named in the tool’s [instructions](../AGENTS.md). For role assignments
+and gates, follow the [invocation procedure](../../../.agents/skills/build-tool-pipeline/references/invocation.md).
+The `pipeline_ops.py` CLI validates stage transitions and release evidence. A
+nonzero result stops the affected gate. On Windows, run
+`../../.venv/Scripts/python.exe pipeline_ops.py -h` from the tool directory for
+command syntax.
 
 A `REVISION` needs the build skill's exact eligible baseline. A minor revision after that baseline must be carried forward into the next request and current contract. If baseline proof fails, follow the build skill's `FRESH_REQUIRED` outcome without editing historical evidence. Documentation adequacy is assessed after implementation and before packaging; [optional documentation guidance](../../../.agents/skills/intent-tool-pipeline/references/optional-workflows.md) explains when to rework it.
 

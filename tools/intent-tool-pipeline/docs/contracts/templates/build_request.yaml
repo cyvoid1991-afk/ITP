@@ -1,4 +1,4 @@
-# Minimal build intake. Replace every example placeholder before activation.
+# Minimal Workflow B intake. Replace placeholders before activation.
 schema_version: "1.0" # Supported Phase 2 artifact-contract schema.
 artifact:
   artifact_id: build-request # Stable within this run.
@@ -45,9 +45,11 @@ source_context:
   # Authority: USER_APPROVED | USER_PROVIDED | APPROVED_ARTIFACT | REFERENCE_ONLY
   - source_id: SRC-001
     type: DISCUSSION # DISCUSSION | HANDOFF | FILE | REPOSITORY | ISSUE
-    path: null # Repository-relative path when the source is a local artifact.
+    path: null # Path from the pipeline project root for a local artifact.
     authority: USER_PROVIDED
     description: Replace with what this source contributes.
+  # For existing prepared material, add a HANDOFF or FILE entry. Use its actual
+  # authority and, for a local snapshot, its path and exact content_sha256.
 
 build_profile:
   profile_id: default_tool_profile
@@ -82,16 +84,16 @@ assumptions: []
 blockers: []
 # Example item:
 # - id: BLK-001
-#   statement: A material condition preventing framing.
+#   statement: A material condition preventing contract intake.
 #   owner: user
-#   affected_stage: framing
+#   affected_stage: contract
 #   blocking: true
 #   status: OPEN # OPEN | RESOLVED | ACCEPTED | DEFERRED
 #   resolution_needed: The decision, permission, or evidence required.
 
 handoff:
   readiness: PASS # PASS | PASS_WITH_ASSUMPTIONS | BLOCKED
-  next_stage: framing # A preparation; use contract for sufficiently clear direct B.
+  next_stage: contract # Required for both direct and prepared Workflow B intake.
   required_inputs:
     - build-request
   rationale: Replace with why the selected entry is ready and its authority is sufficient.

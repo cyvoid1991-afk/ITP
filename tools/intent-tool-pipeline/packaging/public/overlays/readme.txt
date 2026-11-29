@@ -1,6 +1,6 @@
 # ITP — Intent-to-Tool Pipeline
 
-**ITP supports local tool development through intent preparation, contracts,
+**ITP governs local tool delivery from intake and contract through
 implementation, deterministic checks, independent verification and release.**
 This public seed is candidate **0.3.0-rc.1**, assembled from explicitly inventoried
 Nexus_AI working-tree source. Repository: [cyvoid1991-afk/ITP](https://github.com/cyvoid1991-afk/ITP).
@@ -74,22 +74,22 @@ into a personal agent directory as an installation step. See the
 [role loading guide](.codex/agents/README.md).
 
 Check the host's callable types, available capacity, effective instructions
-and assigned-file permissions. Workflow A requires its registered Realizer type.
-Direct or prepared Workflow B can use registered types or, on a dispatch-bound
-run, a general-purpose executor for a role whose registered type is unavailable.
+and assigned-file permissions. Workflow B can use registered types or, on a
+dispatch-bound run, a general-purpose executor for a role whose registered
+type is unavailable.
 Follow the [Workflow B dispatch procedure](.agents/skills/build-tool-pipeline/references/invocation.md#select-workflow-b-executors).
 Static configuration checks and CLI tests do not establish live dispatch.
 
 Trigger the workflow in that Codex session:
 
 ```text
-Use $intent-tool-pipeline to prepare and deliver <the tool you want>.
+Use $intent-tool-pipeline to build and verify <the tool you want>.
 ```
 
-For clear direct implementation intake, use `$build-tool-pipeline` with Direct B.
-For intent preparation only, use `$intent-realization` and request stopping before
-Workflow B. Include inputs, outputs, constraints and authority boundaries. More
-examples are in the [trigger guide](tools/intent-tool-pipeline/BUILD_TOOL_PIPELINE_TRIGGER.md).
+Use `$build-tool-pipeline` to start Workflow B directly. Include the intended
+behavior, inputs, outputs, constraints and authority boundaries. If you already
+have prepared intent material, supply it as intake evidence. Both paths start
+at contract. See the [trigger guide](tools/intent-tool-pipeline/BUILD_TOOL_PIPELINE_TRIGGER.md).
 Simple fixes and general analysis do not automatically require the full workflow.
 
 New governed runs default to **control `1.2`**, including workflow-owned procedure
@@ -98,8 +98,9 @@ initializer option `--control-revision 1.0`; see the initializer `--help` and
 [rollout/recovery procedure](tools/intent-tool-pipeline/docs/contracts/agent-rollout.md).
 The public version `0.3.0-rc.1` is a bundle identity, not control revision `1.2`.
 The seed contains no live runs and performs **no automatic existing-run migration**.
-Retain compatible prior installations and historical selectors/receipts when
-handling an existing run; migration needs separate authorization and evidence.
+Workflow A is retired. Incomplete A work is available for read-only validation.
+An existing run with a valid, previously completed frame can continue downstream
+in Workflow B. Preserve historical selectors, receipts and artifacts.
 
 The CLI defaults to `tools/intent-tool-pipeline/` regardless of the caller's
 working directory. Product source belongs in its `codex_workspace/<tool_name>/`,

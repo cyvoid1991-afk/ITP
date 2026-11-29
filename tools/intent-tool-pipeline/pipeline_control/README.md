@@ -119,30 +119,25 @@ No existing-run migration, framework/product release, baseline promotion or
 additional-round permission follows from S7 or the default override. Existing
 legacy runs keep `1.0`; new runs default to `1.2`.
 
-## Intent realization compatibility (2026-09-09)
+## Workflow B intake and historical framing
 
-New initialized runs record `control.intent_realization: "1.0"`. The owner of
-`problem_frame` is then `intent_realizer`; unmarked legacy runs keep
-`problem_framer`. Unsupported or null markers fail validation. The `framing`
-stage, artifact ID, headings and `10_framing/problem_frame.md` path are unchanged.
-Role-boundary start, persistence/finalization and active-identity validation use
-the run-selected owner. Under legacy boundary control both roles are read-only;
-selected `1.1`/`1.2` grants only the current Realizer's assigned submission file.
-The roles are not interchangeable.
-Historical examples below keep their original owner; use `--role intent_realizer`
-for this artifact in newly initialized runs. Do not relabel completed evidence.
+New runs require `build_request.handoff.next_stage: contract`. Include existing
+prepared material in the request's `source_context`. New runs leave framing
+`PENDING` and the active `problem_frame` null. The initializer still records
+`control.intent_realization: "1.0"` for compatibility.
 
-The new role discovers missing realization conditions; contractor separately
-challenges those proposals and authors requirements/acceptance. Root coordinates
-decisions and writes source. This is not a new observability/reproduction system;
-existing deterministic release safeguards remain in place. The original
-2026-09-09 revision record was already absent before the two-workflow revision;
-its preserved deletion, completed checks and limits are documented in
-[the two-workflow review (source history)](../docs/provenance.md).
+Workflow A is retired. `validate-run` checks historical framing records using
+their original owner, hashes and provenance. A valid, previously completed frame
+can serve as fixed input for downstream Workflow B on the same run. Preserve
+the recorded route, owner and frame identity. See the
+[archived realization procedure](../../../.agents/retired/intent-realization/SKILL.md)
+for historical reference.
 
 ## Entry Point and Requirements
 
 ### Two-workflow control revision — TW-20260913, 2026-09-13
+
+Historical revision account. Use the current intake rules above.
 
 S7 compatibility annotation (2026-11-01): this retained revision account describes
 the legacy two-attempt repair path. Selected `1.1`/`1.2` instead uses the
@@ -241,7 +236,7 @@ Test attempts, boundary/finalize records, harness attempts, cleanup records, and
 
 ## Revision Initialization
 
-The build-tool initializer accepts ordinary fresh requests unchanged. A bounded revision instead uses `project.request_kind: REVISION` and must provide `revision_of` with the baseline run, archive, active contract, and active verification-report references/hashes plus `delta_request` with `scope_classification: BOUNDED`, `DELTA-*` changes, `NONCHANGE-*` claims, and `FEEDBACK-*` evidence.
+Fresh requests start at contract. A bounded revision also uses `project.request_kind: REVISION` and must provide `revision_of` with the baseline run, archive, active contract, and active verification-report references/hashes plus `delta_request` with `scope_classification: BOUNDED`, `DELTA-*` changes, `NONCHANGE-*` claims, and `FEEDBACK-*` evidence.
 
 Before it creates a run directory, the initializer resolves exactly one completed run and requires release and verification gates `PASSED`, a `READY` report with every requirement `PASS`, the same target repository, and a complete verification-time contract/manifest/inspection/archive binding. A broad, incompatible, ambiguous, missing, unverified, or hash-drifted request returns `FRESH_REQUIRED`; callers must author an explicit fresh non-revision request rather than silently changing modes. Revision state records only the immediate immutable baseline identity, not recursive lineage.
 
@@ -256,7 +251,7 @@ Before it creates a run directory, the initializer resolves exactly one complete
 
 Checks the six fixed stage directories, required artifacts for the recorded stage, common metadata, supported schema major version, active artifact ID/version/path/hash/provenance agreement (including the run-state artifact's self-version), matching role-boundary PASS evidence, Markdown heading order, run-state namespaces, gate evidence, bounce-back provenance, repair limits, blocker/approval consistency, contract traceability, verification coverage, release reconciliation, and false READY/release claims. For `REVISION` runs it also re-resolves the exact completed baseline and rejects missing or hash-drifted contract, report, manifest, inspection, or archive evidence. Once a revision contract is active, it verifies exact unchanged requirement bundles and complete, disjoint baseline/current impact coverage.
 
-An early-stage run may leave downstream active artifact references null. `IN_PROGRESS` is the normal registration window for framing, contract, and verification: the owning artifact may be null before `finalize-semantic-return` and active afterward. Terminal `PASSED`, `FAILED`, or `BLOCKED` semantic stages require their corresponding active artifact. Release consumes the already registered verification report and therefore requires it as soon as release is non-pending.
+An early-stage run may leave downstream active artifact references null. At contract and verification, `IN_PROGRESS` allows the owning artifact to be null before `finalize-semantic-return` registers it. Terminal `PASSED`, `FAILED`, or `BLOCKED` semantic stages require their corresponding active artifact. The same validation rule applies to recorded historical framing stages. Release requires the registered verification report as soon as release is non-pending.
 
 ### `validate-contract`
 
@@ -274,22 +269,22 @@ This is structural validation. It cannot decide whether prose captures the user'
 ```powershell
 ..\..\.venv\Scripts\python.exe pipeline_ops.py update-state `
   --run-dir workspace/build_runs/<run_id> `
-  --to-stage framing `
+  --to-stage contract `
   --stage-status IN_PROGRESS `
   --gate-status IN_PROGRESS `
-  --rationale "Framing started from the active request." `
-  --next-action "Produce and validate problem_frame.md."
+  --rationale "Intake passed for the active request." `
+  --next-action "Assign contract authoring and validate the returned contract."
 ```
 
 The command validates the existing state, checks the transition, updates the target stage and gate, increments the run-state artifact version, sets `updated_at`, and atomically replaces `run_state.json`. If any check fails, the state file is unchanged.
 
 For a registered verifier report, use `--to-stage verification --from-verifier` with the regular run, rationale, next action and evidence arguments. Omit both explicit status flags. The shared transition checks map READY with complete all-PASS coverage to PASSED, NOT_READY to FAILED, and UNVERIFIED to BLOCKED. An explicit terminal request must match the same verdict. Selected-control replay uses the existing round and receipt rules. A historical snapshot that disagrees with its report remains readable. A terminal replay of that conflict is rejected and leaves the snapshot untouched.
 
-Normal progression is:
+New Workflow B runs follow this sequence:
 
 ```text
-intake -> framing -> contract -> repository_analysis -> implementation -> verification -> release
-                                                               verification -> repair -> verification
+intake -> contract -> repository_analysis -> implementation -> verification -> release
+                                                    verification -> repair -> verification
 ```
 
 Important controls:
@@ -386,7 +381,7 @@ Retain `data.baseline_sha256`, invoke the role serially, and finish with the sam
   --baseline-sha256 <start-result-sha256>
 ```
 
-Policies are derived from role and selected invocation and classified as `PROTECTED`, `ALLOWED_DURABLE`, `ALLOWED_EPHEMERAL`, or `EXCLUDED_BY_POLICY`. Under legacy control, `problem_framer`, `product_contract_agent`, and `explorer` have no run write allowance; `independent_verifier` may write only ephemeral `40_verification/probes/**`. Selected control adds only the assigned noncanonical file and the Verifier's exact invocation probe scope; process review permits only its exact review file. Protected files retain SHA-256/size/mode, while allowed roots retain root and reparse identity without recursively hashing ordinary descendants. The diff still detects protected create, content modification/overwrite, truncation, delete, and rename. A reparse path under an allowed root must resolve inside that root, and protected disappearance or unreadability fails the audit. Ephemeral descendant churn is permitted. Legacy baselines without the explicit path-policy block remain finish-compatible.
+Policies are derived from role and selected invocation and classified as `PROTECTED`, `ALLOWED_DURABLE`, `ALLOWED_EPHEMERAL`, or `EXCLUDED_BY_POLICY`. Under legacy control, `product_contract_agent` and `explorer` have no run write allowance, and `independent_verifier` may write only ephemeral `40_verification/probes/**`. Selected control adds only the assigned noncanonical file and the Verifier's exact invocation probe scope; process review permits only its exact review file. Protected files retain SHA-256/size/mode, while allowed roots retain root and reparse identity without recursively hashing ordinary descendants. The diff still detects protected create, content modification/overwrite, truncation, delete, and rename. A reparse path under an allowed root must resolve inside that root, and protected disappearance or unreadability fails the audit. Ephemeral descendant churn is permitted. Legacy baselines without the explicit path-policy block remain finish-compatible.
 
 `finish` writes immutable per-invocation evidence plus a latest-result index. Unauthorized mutation returns `BOUNDARY_VIOLATION`, and if the invocation changed/deleted `run_state.json`, the command restores its exact baseline bytes before returning. `update-state` refuses PASS or advancement while any role's latest result is a violation. Contain the filesystem changes and run a new audited invocation with a new reference; a later PASS supersedes that role's latest status without deleting the original violation evidence.
 
@@ -423,7 +418,7 @@ For legacy control only, after a matching boundary PASS, Root stores the semanti
   --boundary-evidence-ref workspace/build_runs/<run_id>/30_execution/role_boundary/results/<audit-id>.json
 ```
 
-Supported artifact keys are `problem_frame`, `product_contract`, and `verification_report`. The source must not be the canonical active path. The command requires a new boundary-control run, a latest matching boundary PASS, the expected artifact ID, complete structural validity, and exact next version. It archives an existing active version, writes a same-directory temporary payload, verifies SHA-256, atomically replaces the canonical file, then atomically activates version/path/hash/semantic owner/Root persistence owner/source invocation/boundary evidence in `run_state.json`. If state activation or post-validation fails, it attempts bounded restoration of the prior state and canonical bytes.
+Workflow B supports `product_contract` and `verification_report`. The source must not be the canonical active path. The command requires a new boundary-control run, a latest matching boundary PASS, the expected artifact ID, complete structural validity, and exact next version. It archives an existing active version, writes a same-directory temporary payload, verifies SHA-256, atomically replaces the canonical file, then atomically activates version/path/hash/semantic owner/Root persistence owner/source invocation/boundary evidence in `run_state.json`. If state activation or post-validation fails, it attempts bounded restoration of the prior state and canonical bytes.
 
 Registration is a normal semantic-stage lifecycle transition, not a validation exception. Before registration, an owning stage may be `IN_PROGRESS` with a null active reference. The command validates that pre-state, constructs the complete registered candidate state, validates it under the same run invariants, and only then commits the canonical bytes and active reference. A terminal semantic stage can never rely on an unregistered document.
 
@@ -508,7 +503,7 @@ Run this after `package` and a passing fixed-path `inspect-package`, before invo
 
 The shell-free plan binds the active contract, release manifest, package inspection, and exact archive by path and SHA-256. The harness rejects unsafe or mismatched ZIPs, explicit command arguments that depend on repository paths outside the extracted package or its isolated temp/output roots, repository-valued inherited environment entries, and an explicit repository-root literal in the package-local entrypoint that will actually execute. Recognized Python commands additionally receive a per-command CPython filesystem audit guard; disabled or missing activation, or a guarded external read, fails closed and is recorded in `python_audit_status`. The harness extracts once into a bounded short scratch namespace, runs every declared scenario and complete-suite repetition against that same extraction with isolated temp/environment directories, and compares the complete canonical source tree plus the active semantic/state/package identities before and after each command. Package or protected-input mutation fails the attempt. Immutable attempt evidence is promoted before scratch removal, and cleanup/latest evidence is still written if promotion or cleanup fails. Cached output never counts as a repeatability execution.
 
-Before the independent verifier is invoked, a null current verification report is expected and does not block `prepare-verification`. The active build request, problem frame, product contract, run state, canonical source, manifest, inspection, and archive remain mandatory protected inputs. If an already active verification report exists during a later preparation attempt, the harness protects its exact identity; malformed non-null report entries and report mutations fail closed.
+Before the independent verifier is invoked, a null current verification report is expected and does not block `prepare-verification`. The active build request, product contract, run state, canonical source, manifest, inspection, and archive remain mandatory protected inputs. For a run continuing from a valid completed frame, the retained frame is also protected. If an already active verification report exists during a later preparation attempt, the harness protects its exact identity; malformed non-null report entries and report mutations fail closed.
 
 Harness success is deterministic evidence only: every result declares `independent_verifier_judgment: NOT_PERFORMED`. The independent verifier must still inspect the exact candidate and may reject the supplied evidence. Additional probes are confined to legacy `40_verification/probes/**` or, for selected control, only its assigned `40_verification/probes/<audit-id>/` directory.
 

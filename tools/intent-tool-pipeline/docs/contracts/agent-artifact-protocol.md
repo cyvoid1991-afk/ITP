@@ -14,7 +14,8 @@ new-run initializer default; explicit `1.1` remains compatible and new legacy
 `1.0` requires explicit selection. Existing runs retain their actual selectors.
 The original S1 status was implementation contract, not implemented or activated;
 that describes the design checkpoint, not current operation. The D1-D7 decisions
-and staged proof obligations below retain that design context. Models, reasoning,
+and staged proof obligations below retain that design context. Workflow A is
+retired. Its assignments, submissions and receipts remain historical evidence. Models, reasoning,
 role independence and delegation boundaries are unchanged. S7 grants no migration,
 release or additional-round permission; preserve all historical evidence.
 
@@ -48,13 +49,13 @@ All updated run-mutating entry points must check supported control and unfinishe
 
 ## D2: assignment, inputs and exact write scope
 
-Extend `role-boundary start` with `--artifact KEY` and repeatable `--input-ref FILE`; corresponding Python keyword arguments are `artifact_key=None` and `input_refs=()`. Selected artifact-producing invocations require one of the three existing semantic keys. Derive the next version from active state; do not add a caller-owned version counter.
+Extend `role-boundary start` with `--artifact KEY` and repeatable `--input-ref FILE`; corresponding Python keyword arguments are `artifact_key=None` and `input_refs=()`. A selected Workflow B invocation uses `product_contract` or `verification_report`. Derive the next version from active state.
 
 Reuse the existing 24-character audit ID derived from role and invocation. A collision with different full identities is rejected. Root/control creates the parent before taking the snapshot and returns the assigned path:
 
 | Artifact key | Exact run-relative submission |
 | --- | --- |
-| `problem_frame` | `30_execution/sub/<audit-id>/brief.md` |
+| `problem_frame` (historical) | `30_execution/sub/<audit-id>/brief.md` |
 | `product_contract` | `30_execution/sub/<audit-id>/contract.yaml` |
 | `verification_report` | `30_execution/sub/<audit-id>/report.md` |
 
@@ -79,8 +80,7 @@ Each present input is `{path, content_sha256}` plus `artifact_id, version` for s
 
 Mandatory inputs are collected from existing state and fixed evidence interfaces, not omitted by leaving `--input-ref` empty:
 
-- Realizer: active request and its locally bound original-intent/source-context files.
-- Contractor: those request inputs and the registered brief on prepared A-to-B; no synthetic brief on Direct B.
+- Contractor: the active request and locally bound source-context files, including any existing prepared material. For an existing run with a valid completed frame, include the registered frame.
 - Verifier: active contract, its bound request/brief sources, current candidate manifest/inspection/archive and harness attempt/cleanup references. Capture what is actually supplied, not the previous verification-PASS candidate. Explicit missing/unusable evidence permits an attributable UNVERIFIED report, never a passing gate.
 - `--input-ref` adds other local files supplied to the role. Non-local context remains attributed in the semantic artifact and cannot be claimed as locally hash-verified.
 

@@ -28,7 +28,9 @@ The product project root still bounds ordinary input references. The registry
 uses governed roles for procedure selection. On dispatch-bound Workflow B this
 selection applies to both the registered custom and general-purpose executor.
 A read-only explorer uses the existing start/finish audit with no semantic
-artifact, procedure assignment or submission grant.
+artifact, procedure assignment or submission grant. Workflow A bindings are
+retained for historical validation. A valid completed frame can serve as fixed
+input for a new Workflow B assignment on the existing run.
 
 `role-boundary start` retains `procedure_binding` in the existing baseline,
 including mandatory asset identities and original bytes. The baseline hash binds
@@ -75,7 +77,7 @@ Copy the loader's `required_result_binding` exactly into the single assigned fil
 ```
 
 - Product contract YAML: one top-level `procedure_binding` mapping.
-- Brief/report Markdown: one `<!-- procedure-binding: {JSON} -->` comment.
+- Verification report Markdown: one `<!-- procedure-binding: {JSON} -->` comment. Historical framing briefs retain the same binding format.
 - Threshold review JSON: one top-level `procedure_binding` mapping.
 
 This is transport metadata, not another semantic contract. Duplicate structured
@@ -87,8 +89,9 @@ admission requirements; this does not prevent raw spawning on the host.
 
 Root registers unchanged bytes and the receipt retains the binding. Consumers
 read actual registered artifacts. State validation checks retained provenance;
-forward mutations also require current procedures. Fresh owner assignment and
-replacement are the route after procedure drift, with no silent old-record edit.
+forward Workflow B mutations also require current procedures for B-owned artifacts.
+When those procedures change, issue a fresh B assignment and register its result.
+Continue to validate the completed frame against its retained binding.
 Retain the complete compatible installation and original procedure assets before
 updating procedure bytes; use its reader/recovery against the original project
 and run paths to resolve interrupted work before new binding and forward use.

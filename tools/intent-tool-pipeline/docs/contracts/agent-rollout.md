@@ -49,7 +49,7 @@ Initializer JSON reports `operational_status: PROCEDURE_BOUND` for `1.2`,
 transport; they do not assert semantic readiness, release or round approval.
 
 Selected runs also require `control.intent_realization: "1.0"`; this is a
-different selector with its existing meaning. Run-state `schema_version` remains
+compatibility selector. It does not start a framing stage. Run-state `schema_version` remains
 `"1.1"`; semantic artifact schemas remain `"1.0"`. The initializer's selector
 and default affect **new runs only**. It refuses an existing project directory.
 `--run-id` changes identity metadata, not the `workspace/build_runs/<project-id>`
@@ -87,9 +87,10 @@ $run = '<absolute-original-run-directory>'
 
 Before starting, verify the installed inventory, declared environment, live
 callable types and effective assigned-file permissions. Reuse actual-role
-evidence only where executor, permissions and procedure match. Workflow A
-requires its registered type. Direct B starts with Contractor. Prepared
-A-to-B also consumes the registered realization brief and original sources.
+evidence only where executor, permissions and procedure match. Start new
+Workflow B work with Contractor at `handoff.next_stage: contract`. For prepared
+intake, include existing material in `source_context`. For an existing run with
+a valid completed frame, Contractor reads the retained frame and original sources.
 
 A fresh direct or prepared `1.2` run can select dispatch binding at initialization
 with `--dispatch-root-id <host-root-id>`. See the
@@ -100,10 +101,10 @@ to finalization or threshold boundary finish.
 
 Root starts the boundary for the governed role and passes the returned
 baseline digest, original project/run paths and assigned submission path to it.
-Use `intent_realizer`/`problem_frame`, `product_contract_agent`/`product_contract`
-or `independent_verifier`/`verification_report` as the corresponding pair. The
-paths remain `30_execution/sub/<audit-id>/{brief.md,contract.yaml,report.md}`
-inside the original run. Additional local sources use repeatable `--input-ref`.
+Use `product_contract_agent`/`product_contract` or
+`independent_verifier`/`verification_report`. The paths are
+`30_execution/sub/<audit-id>/{contract.yaml,report.md}` inside the original run.
+Additional local sources use repeatable `--input-ref`.
 
 ```powershell
 & $py $ops --project-root $project --format json role-boundary start --run-dir $run --role product_contract_agent --invocation-ref '<invocation>' --artifact product_contract
@@ -141,6 +142,9 @@ and explicit user approval. See the
 [round clarification](round-recovery-clarification.md) for the exact route.
 
 ## Freeze and side-by-side recovery
+
+Use this recovery procedure for Workflow B transactions. Inspect retained
+Workflow A records with read-only validation.
 
 **Retain the complete compatible installation before changing bound procedure
 bytes, including an S7 guidance update, or reverting operational code.** Such a
@@ -203,9 +207,9 @@ Legacy retries keep their original complete-body procedure. Digest checking is
 optional on legacy finalization and enforced when supplied. There is no selected
 receipt replay guarantee for legacy calls: inspect current active version and
 boundary/finalization evidence after a lost reply rather than blindly submitting
-the same body again. Fresh corrections use the next permitted version and a new
-invocation. Missing historical retired-role dependencies remain blocked under
-the existing policy; a new explicitly selected `1.0` run uses `intent_realizer` normally.
+the same body again. Fresh Workflow B corrections use the next permitted version and a new
+invocation. Workflow A records are available for read-only validation. A valid
+completed frame can serve as fixed input for downstream B work.
 
 ## Installation and activation record
 
@@ -215,8 +219,8 @@ the existing policy; a new explicitly selected `1.0` run uses `intent_realizer` 
 2. Verify the installed inventory, original registry assets, documentation links
    and declared environment. Prove the documented CLI from an extracted/copy
    installation against the original project/run paths.
-3. Reload/discover the exact three custom roles in the effective host/session;
-   preserve their models, reasoning, independence and conditional write scope.
+3. Discover eligible Contractor and Verifier executors in the live host.
+   Apply the dispatch procedure and each role’s write scope.
    Use the retained S5 actual-role evidence for what it establishes; repeat live
    checks if installation/procedure/permission changes invalidate that evidence.
 4. Use this new-run operating guidance and retain the explicit S7 decision and

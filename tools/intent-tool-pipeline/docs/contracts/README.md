@@ -2,7 +2,9 @@
 
 ## Purpose
 
-This contract defines the smallest Phase 2 interface that can transfer a product-delivery run between roles without reconstructing the source conversation. It defines five artifacts, their ownership, their minimum content, their status namespaces, and the checks required before a downstream stage relies on them.
+This contract defines the artifacts Workflow B roles use to transfer work and
+evidence. It covers ownership, minimum content, status values and downstream
+checks. It also documents the retained framing artifact for historical runs.
 
 This is the documentation and interface contract. The companion `pipeline_control/` package implements deterministic validation, state transitions, packaging, boundary controls, semantic finalize, verifier preparation, and revision-baseline checks; it still does not make semantic judgments or user decisions.
 
@@ -49,53 +51,50 @@ workspace/build_runs/<project_id>/
   50_release/
 ```
 
-The templates and Phase 2 example remain under `docs/contracts/`. A later manual pipeline may copy or instantiate them under `workspace/build_runs/<project_id>/`.
+Use the [build request template](templates/build_request.yaml) for new intake.
+The [historical example](#historical-example) retains all five Phase 2 artifacts.
 
-## Artifact Ownership
+## Intake routes and source identity
 
-### 2026-09-13 two-workflow intake
+Both new Workflow B paths set `build_request.handoff.next_stage: contract`.
+Root and Contractor review the direct request or the supplied prepared material.
+The framing stage and gate stay `PENDING`, and `active_artifacts.problem_frame`
+stays null.
 
-Workflow A prepares realized intent and existing delegation; B begins with Root
-and Contractor. Prepared B resumes A's run and audited brief. Direct B sets
-existing `build_request.handoff.next_stage: contract` before initialization;
-framing/gate remain PENDING and `problem_frame` stays null. Missing/framing route
-retains the prepared/legacy sequence. All other gates and semantic owners remain.
+Workflow A is retired. Validate historical runs using their recorded route,
+owners, artifact versions, hashes and receipts. An existing run with a valid
+completed frame can advance through Workflow B. Contractor consumes the
+registered frame as fixed input. A new request that references an old brief in
+`source_context` uses the same contract entry as any other new run.
 
-New initialization binds request bytes with the existing active-reference
-`content_sha256`. New contracts identify the active build-request version/hash
-and, only for prepared intake, the active problem-frame version/hash in
-`source_artifacts`. Local original-intent and delegation snapshots may declare
-repository-relative `path` and `content_sha256` in `source_context`; declaration
-requires those exact bytes at adoption and advancement. Hashes live in external
-records, never self-referentially inside the artifact whose identity they express.
-Unbound historical requests remain readable without retrofitted source identities.
+Initialization binds the request bytes in its active reference. A new contract's
+`source_artifacts` identifies the active build request by version and SHA-256.
+For an existing run with a valid completed frame, the contract also identifies
+that active frame. In a new run, prepared material is a source of the build
+request, so the contract cites its `source_id` where applicable. New runs still
+record `control.intent_realization: "1.0"` for compatibility. Historical frames
+retain their recorded owners, `intent_realizer` on marked runs and
+`problem_framer` on unmarked runs.
+
+A local intent or delegation snapshot can declare its path and exact SHA-256
+in `source_context`. When a digest is declared, adoption and advancement verify
+the referenced bytes. Store digests in the consuming record. Unbound historical
+requests stay readable under their original interface.
 
 Bound input changes stop downstream progression until the affected owners update
 the consumed contract. Structurally valid intermediate states remain repairable.
 For prior verification PASS before completed release, a recorded exact-report
 bounce-back may reopen verification IN_PROGRESS. The old candidate identity remains
-the review basis until a new PASS or formal repair; it cannot authorize release
-while verification is in progress. Contract/candidate changes cannot bypass the
-selected round limit or legacy two-attempt bound. See the [gate map](../../../../.agents/skills/build-tool-pipeline/references/gate-map.md).
+the review basis until a new PASS or formal repair. Release requires the new PASS.
+Contract or candidate changes remain subject to the selected round limit or
+legacy two-attempt bound. See the [gate map](../../../../.agents/skills/build-tool-pipeline/references/gate-map.md).
 
-This additive use of existing fields/statuses keeps semantic schema 1.0 and state
-1.1. Completed checks, reasons and limits are in the
-[two-workflow review (source history)](../provenance.md).
-
-### 2026-09-09 additive intent-realization routing
-
-New runs have `control.intent_realization: "1.0"`; their `problem_frame` semantic
-owner is `intent_realizer`. Missing marker retains legacy `problem_framer`.
-Explicit null/unknown marker values are invalid. The `framing` stage,
-`10_framing/problem_frame.md`, `problem-frame` ID and existing headings remain
-compatibility interfaces. Their content is now a realization brief, not a second
-initial problem-discussion exercise. Do not rewrite historical run owners/hashes.
-The existing templates/examples are legacy examples, not a new-run owner override.
+## Artifact ownership
 
 | Artifact | Semantic owner | Persistence owner | Primary consumers | Owner may change content? |
 | --- | --- | --- | --- | --- |
-| `build_request.yaml` | User for requested behavior; Root Codex for faithful intake structure | Root Codex | Intent Realizer, Contract Agent, Root | Root may normalize structure but may not alter user intent. |
-| `problem_frame.md` | Intent Realizer for marked runs; Problem Framer for legacy runs | Root Codex | Product Contract Agent, Root | The owner completes the body through the bound transport; Root registers it. |
+| `build_request.yaml` | User for requested behavior; Root Codex for faithful intake structure | Root Codex | Contractor, Root | Root preserves user intent when normalizing the request. |
+| `problem_frame.md` (historical) | Recorded owner | Root Codex | Contractor, Root | Preserve the registered artifact and its provenance. |
 | `product_contract.yaml` | Product Contract Agent | Root Codex | Implementer, Independent Verifier, Root | Contract owner may formalize intent but may not silently redesign approved behavior. |
 | `run_state.json` | Root Codex; Phase 4 deterministic control plane for approved transitions | Root Codex/control plane | Every stage | Only the orchestration owner or approved control plane changes state. |
 | `verification_report.md` | Independent Verifier | Root Codex | Root, repair owner, user | Verifier owns conclusions; Root may persist but may not convert failed or unverified results to passing. |
@@ -137,7 +136,7 @@ Markdown artifacts express the same information in their `Contract Metadata` sec
 
 ### Run-state 1.1 boundary-control extension
 
-New runs retain the five-artifact semantic interface while adding deterministic persistence provenance to active references for `problem_frame`, `product_contract`, and `verification_report`:
+Run-state 1.1 records deterministic persistence provenance for active `product_contract` and `verification_report` references and retains it for historical `problem_frame` references:
 
 - artifact version and canonical path;
 - SHA-256 of the exact Root-persisted bytes;
@@ -145,14 +144,11 @@ New runs retain the five-artifact semantic interface while adding deterministic 
 - source invocation reference;
 - matching role-boundary PASS evidence reference.
 
-Canonical-file existence alone is not activation. Root normally uses `finalize-semantic-return` to finish the semantic invocation's mutation audit, validate a complete supplied body, archive history, atomically write and activate it, post-validate the run, and restore exact prior bytes on failure. The older `role-boundary finish` plus `persist-artifact` composition remains available only for legacy compatibility. Under legacy control, `problem_framer`, `product_contract_agent`, and read-only `explorer` invocations allow no run writes; `independent_verifier` may write only `40_verification/probes/**`. Selected control instead uses the exact assigned submission and invocation-scoped Verifier probes; process review permits only its exact review file.
+Canonical-file existence alone is not activation. Root normally uses `finalize-semantic-return` to finish the semantic invocation's mutation audit, validate a complete supplied body, archive history, atomically write and activate it, post-validate the run, and restore exact prior bytes on failure. The older `role-boundary finish` plus `persist-artifact` composition remains available only for legacy compatibility. Under legacy control, `product_contract_agent` and read-only `explorer` invocations allow no run writes, and `independent_verifier` may write only `40_verification/probes/**`. Selected control instead uses the exact assigned submission and invocation-scoped Verifier probes; process review permits only its exact review file.
 
-Under legacy control, `intent_realizer` has the same no-write boundary. Activation validates the exact
-run-selected owner in the returned body, active reference and boundary evidence;
-the new and legacy roles are not interchangeable. Realization conditions and
-source-linked proposals go inside the existing Constraints/Decisions/Assumptions/
-Validation Needs sections. Contractor dispositions go in existing contract
-decisions, assumptions and blockers. No additional semantic artifact is introduced.
+Historical frame validation uses the recorded owner in the artifact, active
+reference and boundary evidence. Contractor dispositions go in contract
+decisions, assumptions and blockers.
 
 The `control.verification_validation_identity` record is null until verification passes. At PASS it captures artifact ID/version/path/hash and validation time. When candidate inspection is complete it also records exact contract, manifest, inspection, and archive path/SHA-256 values as `candidate_binding`. Release entry and completion reconcile the current report bytes against this identity. Existing completed run-state `1.0` records remain valid for read validation without the new fields and are not implicitly migrated.
 
@@ -166,7 +162,7 @@ Status values are namespace-specific. Consumers must not infer one namespace fro
 - `ACTIVE`: current authoritative version for the run.
 - `SUPERSEDED`: retained for history but not the current version.
 
-### Framing and contract readiness
+### Intake and contract readiness
 
 - `PASS`: ready for the next stage without behavior-changing assumptions.
 - `PASS_WITH_ASSUMPTIONS`: ready only if listed non-blocking assumptions are carried forward.
@@ -287,9 +283,40 @@ Required content:
 - target repository and output path
 - selected build profile
 - user decisions, assumptions, blockers, and constraints known at intake
-- handoff readiness for framing
+- handoff readiness and `handoff.next_stage: contract`
 
-User-editable values are documented inline in the YAML template. Paths are repository-relative unless explicitly marked otherwise.
+The YAML template documents the editable fields. Local paths are relative to the
+pipeline project root unless marked otherwise.
+
+This example selects contract entry and records the source of a direct request.
+
+```yaml
+source_context:
+  - source_id: SRC-001
+    type: DISCUSSION
+    path: null
+    authority: USER_PROVIDED
+    description: The user's request specifies the required behavior and constraints.
+handoff:
+  readiness: PASS
+  next_stage: contract
+  required_inputs: [build-request]
+  rationale: The supplied request gives Contractor enough information to define acceptance.
+```
+
+For a prepared input, keep the same `handoff.next_stage` and include the supplied
+material. Use its actual authority and replace the example digest with the
+SHA-256 of the exact local file.
+
+```yaml
+source_context:
+  - source_id: SRC-001
+    type: HANDOFF
+    path: intent_deliver/filename-normalizer.md
+    content_sha256: "<lowercase SHA-256>"
+    authority: USER_PROVIDED
+    description: The supplied requirements and decisions for filename normalization.
+```
 
 A bounded delta request sets `project.request_kind: REVISION` and supplies both of these mappings:
 
@@ -308,11 +335,11 @@ delta_request:
   feedback_evidence: [{id: FEEDBACK-001, source_ref: ..., summary: ...}]
 ```
 
-The two mappings are required together and forbidden for other request kinds. Initialization re-resolves one release-passed, independently verified candidate with an exact contract/report/manifest/inspection/archive binding and the same target repository. An ineligible, broad, incompatible, ambiguous, missing, or hash-drifted baseline returns `FRESH_REQUIRED` before creating a run; it is never silently converted to fresh framing.
+The two mappings are required together and forbidden for other request kinds. Initialization re-resolves one release-passed, independently verified candidate with an exact contract/report/manifest/inspection/archive binding and the same target repository. An ineligible, broad, incompatible, ambiguous, missing, or hash-drifted baseline returns `FRESH_REQUIRED` before creating a run. Start an explicitly authorized non-revision request at contract if fresh intake is needed.
 
-### `problem_frame.md`
+### `problem_frame.md` (historical)
 
-Required sections:
+Required sections for historical validation:
 
 - Contract Metadata
 - Completion Status
@@ -331,11 +358,14 @@ Required sections:
 - Validation Needs
 - Handoff Readiness
 
-In Completion Status, put exactly one declaration on the first nonempty line. Use PASS, PASS_WITH_ASSUMPTIONS, or BLOCKED, optionally wrapped in backticks. A rationale may follow an em dash, en dash, spaced hyphen, or colon and a space, or appear in the following prose. Declare the status once in a single section.
+Validation expects one `PASS`, `PASS_WITH_ASSUMPTIONS`, or `BLOCKED` declaration
+on the first nonempty line of Completion Status. Backticks are optional. A
+rationale can follow a spaced dash or a colon and space, or appear on its own
+line.
 
 Structural presence does not establish semantic sufficiency. The readiness result must agree with the recorded assumptions and blockers.
 
-A revision frame is a complete current frame, not a delta note. It preserves exact baseline behavior where unchanged and explicitly consolidates requested changes, non-change claims, affected interfaces, migration impact, adjacent regression scope, and the evidence needed for all applicable requirements.
+A historical revision frame records the complete intended behavior, including exact baseline behavior where unchanged, requested changes, non-change claims, affected interfaces, migration impact, adjacent regression scope and evidence needs.
 
 ### `product_contract.yaml`
 
@@ -392,7 +422,7 @@ repair
 release
 ```
 
-An allowed transition normally moves to the next stage. `verification` may transition to `repair`, and a successful repair returns to `verification`. The maximum automatic repair attempts remains `2`. Phase 4 implements this enforcement through `pipeline_ops.py update-state`.
+New runs proceed from intake to contract, leaving the retained framing stage pending. `verification` may transition to `repair`, which returns to `verification`. Control `1.0` permits two attempts. Selected controls use the [selected round procedure](agent-rollout.md). The `pipeline_ops.py update-state` command enforces these transitions.
 
 `validate-run` re-resolves a recorded revision baseline on every check. Removing a baseline run or changing any bound bytes deterministically blocks the revision. The record imports only the immediate verified candidate identity, never recursive lineage.
 
@@ -402,7 +432,7 @@ Every returned result that pauses or redirects a stage, requires Root or user ac
 
 The semantic detail remains in the originating artifact:
 
-- framing gaps and product ambiguity in `problem_frame.md`;
+- historical framing gaps and product ambiguity in the retained `problem_frame.md`;
 - contract contradictions, assumptions, blockers, and decisions in `product_contract.yaml`;
 - failed requirements, missing evidence, risks, and repair requests in `verification_report.md`.
 
@@ -516,9 +546,9 @@ Phase 2 validation checks:
 
 The maintained deterministic CLI commands live in `pipeline_ops.py`. Boundary control, semantic finalize, immutable attempts, verifier preparation, and verified-baseline revisions do not change the five-artifact semantic interface or semantic conclusions. Their complete command and evidence contract is documented in `pipeline_control/README.md`. The control plane rejects progression when readiness, mutation boundary, active-byte identity, baseline provenance, or release reconciliation fails. Artifact contract major version `1` remains unchanged.
 
-## Representative Example
+## Historical Example
 
-`examples/filename_normalizer/` instantiates all five artifacts from the approved Phase 1 controlled case. It represents a snapshot ready to enter implementation:
+`examples/filename_normalizer/` retains all five artifacts from the approved Phase 1 case. Its snapshot shows the handoff to repository analysis:
 
 - intake and framing have passed;
 - the product contract is active and maps requirements to acceptance methods;
@@ -527,7 +557,7 @@ The maintained deterministic CLI commands live in `pipeline_ops.py`. Boundary co
 - `BB-001` assigns the resulting evidence-acquisition bounce-back to Root and prevents an unchanged verifier retry;
 - release is therefore not allowed.
 
-This snapshot demonstrates both transcript-independent handoff and protection against false completion.
+The snapshot documents the prior artifact interface and the evidence needed to enter release. For a new request, use the [Workflow B examples](#build_requestyaml).
 
 ## Limitations and Deferred Work
 
@@ -546,5 +576,5 @@ This snapshot demonstrates both transcript-independent handoff and protection ag
 - `SUPERSEDED_CONTEXT` is not a `source_context.authority` enum. Use `REFERENCE_ONLY` unless the user or another approved artifact gives the source stronger authority.
 - Create a new fixed-layout run and reference the old material from its build request. Do not copy a root-level legacy state or ad hoc frame into active state.
 - Completed run-state `1.0` and `1.1` files remain read-compatible and are not auto-upgraded. Legacy boundary baselines without `path_policy` may finish in compatibility mode.
-- Existing `role-boundary finish` and `persist-artifact` commands remain available. Old test results are not retroactively given immutable attempt history.
+- Workflow B retains legacy `role-boundary finish` and `persist-artifact` compatibility where applicable. Old test results retain their recorded attempt history.
 - A historical release without full `candidate_binding` is delta-ineligible and returns `FRESH_REQUIRED`. To proceed, author an explicit non-revision request; never reinterpret an incomplete `REVISION` request silently.
