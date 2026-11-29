@@ -1,5 +1,15 @@
 # Changelog
 
+## 2026-11-29 - ITP-20261129-SHARED-ROLE-INSTRUCTIONS - Bind the original role instructions
+
+The Contractor and Verifier skills each hold the full role instructions formerly
+embedded in that role's TOML. A registered agent reads this document on entry.
+For control 1.2, the assignment loader returns the same document and SHA-256
+to registered and general-purpose executors. Threshold review uses the Verifier
+document. Each executor still receives its assigned procedure, inputs and output
+path. Previous assignments and receipts retain their recorded registry revision
+for validation and replay. [Binding and recovery](docs/contracts/procedure-binding.md)
+
 ## 2026-11-29 - ITP-20261129-B-ONLY - Retire Workflow A and assign acceptance design to the Contractor
 
 **Entry and compatibility.** New runs on control 1.0, 1.1 and 1.2 start at

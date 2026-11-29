@@ -5,6 +5,8 @@ description: Create, finalize, or revise a behavioral and acceptance contract fr
 
 # Product Contract Authoring
 
+Read and apply the complete [role instructions](references/role-instructions.md) before starting the assignment. If they are unavailable, report the missing instructions to the parent.
+
 ## Repository integration
 
 For pipeline work, first read [the tool rules](../../../tools/intent-tool-pipeline/AGENTS.md).

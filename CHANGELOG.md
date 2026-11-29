@@ -1,5 +1,12 @@
 # ITP public seed history
 
+## 2026-11-29 - ITP-20261129-SHARED-ROLE-INSTRUCTIONS - Share role instructions across executors
+
+Contractors and Verifiers now read the same role-specific instructions whether
+the host starts a registered role or a general-purpose agent. Each skill owns
+its role document. Control 1.2 includes its text and digest in the assignment.
+[Pipeline history](tools/intent-tool-pipeline/CHANGELOG.md)
+
 ## 2026-11-29 - ITP-20261129-B-ONLY - Retire Workflow A and move test design into the contract
 
 Workflow B is the sole governed workflow for new deliveries. Direct requests

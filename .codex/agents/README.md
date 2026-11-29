@@ -28,8 +28,14 @@ they do not establish adversarial operating-system isolation.
 
 ## Reusable semantics and scoped output
 
-The Contractor and Verifier retain their reusable semantic reasoning and
-no-delegation rules. An explicitly bound procedure may assign one exact
+The Contractor and Verifier each have one document that defines their judgment,
+authority and write limits. Their TOML files configure the host and direct the
+agent to read the document before starting work. A governed general-purpose
+executor receives the same document through its assignment. See the
+[Contractor instructions](../../.agents/skills/author-product-contract/references/role-instructions.md)
+and [Verifier instructions](../../.agents/skills/independent-verification/references/role-instructions.md).
+
+An explicitly bound procedure may assign one exact
 noncanonical output file. Ordinary Contractor calls are read-only, and
 Verifier evidence stays within its authorized isolated boundary.
 File transport does not change semantic ownership, acceptance meaning or

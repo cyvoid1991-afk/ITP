@@ -33,7 +33,10 @@ The [Workflow A archive](../../../retired/intent-realization/SKILL.md) and
 procedure identities for validation of historical records.
 
 Root names the required procedure and adapter in each invocation or follow-up.
-The agent reads the relevant documents before producing its governed return.
+Each role skill points to its shared role instructions. A registered agent reads
+those instructions on entry, including for an ordinary assignment. On control
+1.2 the loader returns the full text for the assigned role to either executor.
+The agent applies the role instructions and adapter before producing its return.
 Loading one role's adapter does not require loading the other roles' adapters.
 An unavailable required adapter blocks affected governed work; do not substitute
 ordinary output or a different role. Existing artifact schemas and templates

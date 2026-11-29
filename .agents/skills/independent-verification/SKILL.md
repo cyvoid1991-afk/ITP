@@ -5,6 +5,8 @@ description: Verify or reverify an implementation or delivered artifact against 
 
 # Independent Verification
 
+Read and apply the complete [role instructions](references/role-instructions.md) before starting the assignment. If they are unavailable, report the missing instructions to the parent.
+
 ## Repository integration
 
 For pipeline work, first read [the tool rules](../../../tools/intent-tool-pipeline/AGENTS.md).

@@ -27,6 +27,12 @@ assets from the installed framework and its repository/bundle `.agents` tree.
 The product project root still bounds ordinary input references. The registry
 uses governed roles for procedure selection. On dispatch-bound Workflow B this
 selection applies to both the registered custom and general-purpose executor.
+Registry `ITP-20261129-SHARED-ROLE-INSTRUCTIONS` includes the complete Contractor
+or Verifier instructions in the bound assets. Threshold reviewers receive the
+Verifier instructions. The loader returns their original text and digest.
+Archived assignments and receipts under `ITP-20261030-ARTIFACT-S5-D1` validate
+against their recorded asset list. Issue a fresh assignment for work that
+requires current instructions.
 A read-only explorer uses the existing start/finish audit with no semantic
 artifact, procedure assignment or submission grant. Workflow A bindings are
 retained for historical validation. A valid completed frame can serve as fixed
