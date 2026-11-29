@@ -200,7 +200,7 @@ def test_framing_cannot_start_or_resume_and_records_remain_readable(tmp_path: Pa
             _step(tmp_path, run, "repair", "IN_PROGRESS", failure_ref="verification-report@1"),
         )
         for attempt in attempts:
-            assert [item.code for item in attempt.diagnostics] == ["WORKFLOW_A_RETIRED"]
+            assert not attempt.ok and "WORKFLOW_A_RETIRED" in {item.code for item in attempt.diagnostics}
     assert {path: path.read_bytes() for path in run.rglob("*") if path.is_file()} == before
 
 
