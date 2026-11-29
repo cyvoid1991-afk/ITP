@@ -363,6 +363,10 @@ def _recover_selected_transaction(
             from .procedures import result_binding
 
             expected_receipt["procedure_binding"] = result_binding(baseline, request["baseline_sha256"])
+        from .dispatch import check_return
+        if "dispatch" in baseline:
+            expected_receipt["dispatch"] = baseline["dispatch"]
+        check_return(baseline.get("dispatch"), evidence.get("host_return"), request["source_sha256"])
         if receipt != expected_receipt:
             raise InputError("registration receipt does not match retained assignment")
         history = attempt["history"]
@@ -449,6 +453,7 @@ def finalize_semantic_return(
     baseline_sha256: str,
     source_path: Path,
     expected_source_sha256: str | None = None,
+    return_ref: str | None = None,
     timestamp: str | None = None,
 ) -> CommandResult:
     """Finish an audit and activate its semantic return as one guarded transaction."""
@@ -576,6 +581,12 @@ def finalize_semantic_return(
             retained_boundary = run_dir / "30_execution/role_boundary/results" / tx_path.name
             if sha256_file(retained_boundary) != last_attempt["boundary_sha256"]:
                 raise InputError("retained transaction boundary provenance is missing or altered")
+            if return_ref is not None:
+                from .dispatch import return_observation
+                retained = read_structured(retained_boundary)
+                baseline = read_structured(project_root / retained["baseline_path"])
+                if return_observation(project_root, run_dir, baseline, return_ref) != retained.get("host_return"):
+                    raise InputError("host return conflicts with retained transaction")
             if transaction["status"] in {"PREPARED", "COMMITTED"}:
                 return _recover_selected_transaction(project_root, run_dir, tx_path, transaction, source_path if source_path.is_absolute() else project_root / source_path)
         # A different PREPARED journal, or an unsupported selector, must block
@@ -669,6 +680,7 @@ def finalize_semantic_return(
             role=role,
             invocation_ref=invocation_ref,
             baseline_sha256=baseline_sha256,
+            return_ref=return_ref,
             timestamp=timestamp,
         )
     except Exception as exc:
@@ -817,6 +829,8 @@ def finalize_semantic_return(
             from .procedures import result_binding
 
             receipt["procedure_binding"] = result_binding(assignment, baseline_sha256)
+        if "dispatch" in assignment:
+            receipt["dispatch"] = assignment["dispatch"]
         registrations = candidate["control"]["semantic_registrations"]
         if tx_path.stem in registrations:
             result.add("SEMANTIC_REGISTRATION_CONFLICT", tx_path.stem, "immutable registration already exists")

@@ -295,6 +295,9 @@ def validate_submission_assignment(
         if require_result:
             validate_result_binding(assigned.read_bytes(), assigned, result_binding(baseline, baseline_sha256))
     if check_live_inputs:
+        from .dispatch import enabled, validate_actor
+        if enabled(state, role):
+            validate_actor(state, baseline.get("dispatch"), role, invocation_ref)
         _require_subject_modification_round(state, artifact_key)
         if semantic_artifact_owner(state, artifact_key) != role:
             raise InputError("submission semantic owner changed")

@@ -146,9 +146,11 @@ def _state(
     return state
 
 
-def initialize(project_root: Path, request_path: Path, run_id: str | None, timestamp: str, *, control_revision: str = "1.2") -> dict[str, Any]:
+def initialize(project_root: Path, request_path: Path, run_id: str | None, timestamp: str, *, control_revision: str = "1.2", dispatch_root_id: str | None = None) -> dict[str, Any]:
     if control_revision not in SUPPORTED_BOUNDARY_REVISIONS:
         return {"ok": False, "diagnostics": [{"code": "CONTROL_REVISION", "path": "control_revision", "message": "supported revisions are '1.0', '1.1' and '1.2'"}], "data": {}}
+    if dispatch_root_id is not None and (control_revision != "1.2" or not dispatch_root_id.strip() or dispatch_root_id != dispatch_root_id.strip()):
+        return {"ok": False, "diagnostics": [{"code": "HOST_DISPATCH", "path": "--dispatch-root-id", "message": "host dispatch requires control 1.2 and a nonempty host identity"}], "data": {}}
     request = read_structured(request_path)
     request_diagnostics = validate_build_request_data(request)
     if request_diagnostics:
@@ -234,6 +236,9 @@ def initialize(project_root: Path, request_path: Path, run_id: str | None, times
         if local_delivery_intake is not None:
             atomic_write_json(staging / "00_intake" / "minor_delivery_intake.json", local_delivery_intake)
         state = _state(project_id, effective_run_id, timestamp, revision_baseline, control_revision)
+        if dispatch_root_id is not None:
+            from pipeline_control.dispatch import PROTOCOL
+            state["control"]["host_dispatch"] = {"protocol": PROTOCOL, "root_id": dispatch_root_id, "participants": {}}
         state["active_artifacts"]["build_request"]["content_sha256"] = sha256_file(request_destination)
         atomic_write_json(staging / "30_execution" / "run_state.json", state)
         validation = validate_run_directory(project_root, staging)
@@ -281,6 +286,7 @@ def build_parser() -> argparse.ArgumentParser:
     )
     parser.add_argument("--request", required=True, help="Active artifact-contract 1.0 build request under the project root.")
     parser.add_argument("--run-id", help="Optional run ID; defaults to project.project_id.")
+    parser.add_argument("--dispatch-root-id", help="Opt new Workflow B assignments into host identity checks using this host-issued Root identity.")
     parser.add_argument("--control-revision", choices=SUPPORTED_BOUNDARY_REVISIONS, default="1.2", help="Boundary control revision: default 1.2 procedure-bound submissions; explicitly select 1.0 for legacy control, or 1.1 for earlier submission control. New runs only; existing runs are never migrated.")
     parser.add_argument("--timestamp", help="Timezone-aware ISO 8601 initialization timestamp; defaults to current UTC.")
     parser.add_argument("--format", choices=("human", "json"), default="human", help="Output format.")
@@ -306,7 +312,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         if not project_root.is_dir():
             raise InputError("--project-root must identify an existing directory")
         request_path = resolve_within(project_root, args.request, must_exist=True)
-        result = initialize(project_root, request_path, args.run_id, _timestamp(args.timestamp), control_revision=args.control_revision)
+        result = initialize(project_root, request_path, args.run_id, _timestamp(args.timestamp), control_revision=args.control_revision, dispatch_root_id=args.dispatch_root_id)
     except (InputError, OSError) as exc:
         result = {
             "ok": False,

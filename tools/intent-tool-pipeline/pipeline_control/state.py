@@ -706,6 +706,16 @@ def update_state(
         if not tests_ok:
             result.add("TESTS_NOT_PASSING", "30_execution/test_results.json", tests_message)
 
+    if terminal_verification or to_stage == "release":
+        from .dispatch import VERIFIER, enabled, validate_subject
+        if enabled(raw, VERIFIER) and isinstance(raw["active_artifacts"].get("verification_report"), dict):
+            from .submissions import submission_audit_id
+            invocation = raw["active_artifacts"]["verification_report"]["source_invocation_ref"]
+            receipt = raw["control"]["semantic_registrations"][submission_audit_id(VERIFIER, invocation)]
+            try:
+                validate_subject(effective_root, run_dir, raw, receipt["dispatch"])
+            except (InputError, OSError, ValueError) as exc:
+                result.add("DISPATCH_CANDIDATE", "verification_report", str(exc))
     if to_stage == "release":
         result.extend(validate_verification_reconciliation(effective_root, run_dir, raw))
         verification = stages.get("verification", {})

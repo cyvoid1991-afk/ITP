@@ -292,6 +292,8 @@ def prepare_continuation(root: Path, run: Path, state: dict[str, Any], event: di
         from .procedures import _original_state, result_binding, validate_procedure_binding, validate_result_binding
 
         validate_procedure_binding(root, run, _original_state(baseline), baseline, current=not historical)
+        from .dispatch import check_return
+        check_return(baseline.get("dispatch"), evidence.get("host_return"), continuation["review_sha256"])
         validate_result_binding(review_path.read_bytes(), review_path, result_binding(baseline, evidence["baseline_sha256"]))
     from .boundary import BoundaryPolicy
 

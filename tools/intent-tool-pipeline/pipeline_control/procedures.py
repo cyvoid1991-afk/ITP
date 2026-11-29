@@ -90,7 +90,14 @@ def _identity(root: Path, run: Path, state: dict, baseline: dict) -> tuple[dict,
     workflow, step, role, extra = REGISTRY[key]
     if baseline.get("role") != role or selected(state) is False or baseline.get("control_revision") != REVISION:
         raise InputError("procedure assignment role/control differs from the workflow registry")
+    from .dispatch import enabled, validate_actor
+    dispatch = baseline.get("dispatch")
+    if enabled(state, role):
+        validate_actor(state, dispatch, role, baseline.get("invocation_ref"))
+    elif dispatch is not None:
+        raise InputError("unexpected host dispatch on an unmarked assignment")
     return {
+        **({"dispatch": dispatch} if dispatch is not None else {}),
         "protocol": PROTOCOL, "registry_revision": REGISTRY_REVISION,
         "workflow": workflow, "step": step, "artifact_key": key,
         "run_id": state.get("run", {}).get("run_id"),
@@ -239,6 +246,10 @@ validate-run separately authenticates installed canonical bytes afterwards.
                 "baseline_sha256": receipt["baseline_sha256"], "status": "PASS",
             }.items()) or evidence.get("unauthorized_mutations") != []:
                 raise InputError("active procedure audit does not bind its retained assignment")
+            from .dispatch import check_return
+            if receipt.get("dispatch") != baseline.get("dispatch"):
+                raise InputError("receipt executor differs from the assignment")
+            check_return(baseline.get("dispatch"), evidence.get("host_return"), receipt["content_sha256"])
             if not any(isinstance(m, dict) and m.get("path") == baseline["submission"]["path"]
                        and isinstance(m.get("after"), dict) and m["after"].get("sha256") == receipt["content_sha256"]
                        for m in evidence.get("allowed_mutations", [])):
@@ -275,6 +286,8 @@ def load_role_assignment(root: Path, run: Path, *, role: str, invocation_ref: st
             if assignment.get("path") != expected_path or baseline.get("path_policy") != BoundaryPolicy(allowed_durable_files=(expected_path,)).as_dict():
                 raise InputError("review assignment must grant only its exact registered output")
             _current_inputs(root, run, state, assignment, invocation_ref)
+        from .dispatch import validate_subject
+        validate_subject(root, run, state, baseline.get("dispatch"))
         # Check every additional input as well as the derived mandatory set.
         from .submissions import assert_plain_path
         for record in assignment["inputs"]:
@@ -288,6 +301,7 @@ def load_role_assignment(root: Path, run: Path, *, role: str, invocation_ref: st
         result.data = {
             "baseline_path": repository_relative(root, path), "baseline_sha256": baseline_sha256,
             "procedure_binding": binding, "required_result_binding": result_binding(baseline, baseline_sha256),
+            **({"dispatch": baseline["dispatch"]} if "dispatch" in baseline else {}),
             "assignment": assignment, "inputs": assignment["inputs"],
             "permitted_outputs": baseline["path_policy"],
             "output_path": str(run / assignment["path"]),

@@ -447,6 +447,7 @@ def start_role_boundary(
     artifact_key: str | None = None,
     review_event_id: str | None = None,
     input_refs: tuple[str | Path, ...] = (),
+    dispatch_ref: str | None = None,
     timestamp: str | None = None,
 ) -> CommandResult:
     result = CommandResult(command="role-boundary start")
@@ -487,6 +488,8 @@ def start_role_boundary(
         result.add("BOUNDARY_EXISTS", audit_id, "invocation_ref has already been audited; use a unique reference")
         return result
     try:
+        from .dispatch import start_dispatch
+        dispatch = start_dispatch(project_root, run_dir, state, role, invocation_ref, dispatch_ref)
         started_at = _timestamp(timestamp)
         policy = _policy_for_role(role)
         submission = None
@@ -498,6 +501,7 @@ def start_role_boundary(
             # Resolve and retain mandatory procedures before any allocation.
             procedure_binding = create_procedure_binding(project_root, run_dir, state, {
                 "control_revision": "1.2", "role": role, "invocation_ref": invocation_ref,
+                **({"dispatch": dispatch} if dispatch is not None else {}),
                 **({"round_review": {}} if review_event_id is not None else {"submission": {"artifact_key": artifact_key}}),
             })
         if selected:
@@ -559,6 +563,8 @@ def start_role_boundary(
             payload["submission"] = submission
         if round_review is not None:
             payload["round_review"] = round_review
+        if dispatch is not None:
+            payload["dispatch"] = dispatch
         if procedure_binding is not None:
             payload["procedure_binding"] = procedure_binding
         atomic_write_json(baseline_path, payload)
@@ -578,6 +584,8 @@ def start_role_boundary(
     if submission is not None:
         result.data["submission"] = submission
         result.data["submission_path"] = repository_relative(project_root, run_dir / submission["path"])
+    if dispatch is not None:
+        result.data["dispatch"] = dispatch
     if round_review is not None:
         result.data["round_review"] = round_review
         result.data["review_path"] = repository_relative(project_root, run_dir / round_review["path"])
@@ -607,6 +615,7 @@ def finish_role_boundary(
     role: str,
     invocation_ref: str,
     baseline_sha256: str,
+    return_ref: str | None = None,
     timestamp: str | None = None,
 ) -> CommandResult:
     result = CommandResult(command="role-boundary finish")
@@ -659,6 +668,7 @@ def finish_role_boundary(
         before = baseline.get("snapshot")
         if not isinstance(before, dict):
             raise InputError("boundary baseline lacks a snapshot")
+        from .dispatch import return_observation, validate_subject
         if final_path.exists():
             existing = read_structured(final_path)
             if (
@@ -671,6 +681,7 @@ def finish_role_boundary(
                 or existing.get("status") not in {"PASS", "BOUNDARY_VIOLATION"}
             ):
                 raise InputError("existing boundary result does not match the finish request")
+            return_observation(project_root, run_dir, baseline, return_ref, existing.get("host_return"))
             evidence_ref = repository_relative(project_root, final_path)
             record = {
                 "audit_id": audit_id,
@@ -733,6 +744,11 @@ def finish_role_boundary(
                     raise InputError("assigned submission must be a regular file")
             except (InputError, OSError) as exc:
                 unauthorized.append({"operation": "submission_alias", "path": relative, "reason": str(exc)})
+        observation = return_observation(project_root, run_dir, baseline, return_ref)
+        try:
+            validate_subject(project_root, run_dir, initial_state, baseline.get("dispatch"))
+        except (InputError, OSError, ValueError) as exc:
+            unauthorized.append({"operation": "product_change", "reason": str(exc)})
         status = "PASS" if not unauthorized else "BOUNDARY_VIOLATION"
 
         state_path = run_dir / "30_execution" / "run_state.json"
@@ -760,6 +776,8 @@ def finish_role_boundary(
             "unauthorized_mutations": unauthorized,
             "run_state_restored": run_state_restored,
         }
+        if observation is not None:
+            payload["host_return"] = observation
         atomic_write_json(final_path, payload)
         evidence_ref = repository_relative(project_root, final_path)
         result.data = {
