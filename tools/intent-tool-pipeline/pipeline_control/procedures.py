@@ -25,7 +25,8 @@ from .workflow import (
 
 
 REVISION = "1.2"
-REGISTRY_REVISION = "ITP-20261030-ARTIFACT-S5-D1"
+HISTORICAL_REGISTRY_REVISION = "ITP-20261030-ARTIFACT-S5-D1"
+REGISTRY_REVISION = "ITP-20261129-SHARED-ROLE-INSTRUCTIONS"
 PROTOCOL = "itp-procedure-assignment/1.0"
 TOOL_ROOT = Path(__file__).resolve().parents[1]
 REPOSITORY_ROOT = TOOL_ROOT.parents[1]
@@ -44,8 +45,8 @@ COMMON = (
 )
 HOST_ASSETS = (("tool", "pipeline_control/dispatch.py"), ("tool", "pipeline_control/dispatch_subject.py"))
 
-# workflow, step, exact owner, ordered role-specific original procedures
-REGISTRY = {
+# Preserve the exact workflow, step, owner and asset order of retained assignments.
+HISTORICAL_REGISTRY = {
     "problem_frame": ("A", "intent_realization", "intent_realizer", (
         ("agents", "skills/intent-realization/SKILL.md"),
         ("tool", "docs/contracts/templates/problem_frame.md"),
@@ -66,6 +67,16 @@ REGISTRY = {
         ("tool", "pipeline_control/continuation.py"),
     )),
 }
+ROLE_INSTRUCTIONS = {
+    "product_contract_agent": ("agents", "skills/author-product-contract/references/role-instructions.md"),
+    "independent_verifier": ("agents", "skills/independent-verification/references/role-instructions.md"),
+}
+REGISTRY = {
+    key: (workflow, step, role, (ROLE_INSTRUCTIONS[role], *assets))
+    for key, (workflow, step, role, assets) in HISTORICAL_REGISTRY.items()
+    if workflow == "B"
+}
+REGISTRIES = {HISTORICAL_REGISTRY_REVISION: HISTORICAL_REGISTRY, REGISTRY_REVISION: REGISTRY}
 
 
 def selected(state: Any) -> bool:
@@ -81,7 +92,9 @@ def procedure_path(namespace: str, relative: str) -> Path:
     from .submissions import assert_plain_path
 
     roots = {"agents": REPOSITORY_ROOT / ".agents", "tool": TOOL_ROOT}
-    allowed = set(COMMON + HOST_ASSETS) | {item for record in REGISTRY.values() for item in record[3]}
+    allowed = set(COMMON + HOST_ASSETS) | {
+        asset for registry in REGISTRIES.values() for record in registry.values() for asset in record[3]
+    }
     if (namespace, relative) not in allowed or namespace not in roots:
         raise InputError("procedure is not in the mandatory registry allowlist")
     root = roots[namespace]
@@ -90,12 +103,15 @@ def procedure_path(namespace: str, relative: str) -> Path:
     return path
 
 
-def _identity(root: Path, run: Path, state: dict, baseline: dict) -> tuple[dict, tuple]:
+def _identity(root: Path, run: Path, state: dict, baseline: dict, registry_revision: str) -> tuple[dict, tuple]:
     submission = baseline.get("submission")
     key = submission.get("artifact_key") if isinstance(submission, dict) else "round_review" if isinstance(baseline.get("round_review"), dict) else None
-    if key not in REGISTRY:
+    if key == WORKFLOW_A_ARTIFACT and registry_revision == REGISTRY_REVISION:
+        raise InputError(retired_workflow_a("artifact").message)
+    registry = REGISTRIES[registry_revision]
+    if key not in registry:
         raise InputError("procedure assignment requires a registered artifact or threshold review")
-    workflow, step, role, extra = REGISTRY[key]
+    workflow, step, role, extra = registry[key]
     if baseline.get("role") != role or selected(state) is False or baseline.get("control_revision") != REVISION:
         raise InputError("procedure assignment role/control differs from the workflow registry")
     from .dispatch import enabled, validate_actor
@@ -106,7 +122,7 @@ def _identity(root: Path, run: Path, state: dict, baseline: dict) -> tuple[dict,
         raise InputError("unexpected host dispatch on an unmarked assignment")
     return {
         **({"dispatch": dispatch} if dispatch is not None else {}),
-        "protocol": PROTOCOL, "registry_revision": REGISTRY_REVISION,
+        "protocol": PROTOCOL, "registry_revision": registry_revision,
         "workflow": workflow, "step": step, "artifact_key": key,
         "run_id": state.get("run", {}).get("run_id"),
         "run_dir": repository_relative(root, run), "role": role,
@@ -115,9 +131,7 @@ def _identity(root: Path, run: Path, state: dict, baseline: dict) -> tuple[dict,
 
 
 def create_procedure_binding(root: Path, run: Path, state: dict, baseline: dict) -> dict:
-    identity, assets = _identity(root, run, state, baseline)
-    if identity["artifact_key"] == WORKFLOW_A_ARTIFACT:
-        raise InputError(retired_workflow_a("artifact").message)
+    identity, assets = _identity(root, run, state, baseline, REGISTRY_REVISION)
     retained = []
     for namespace, relative in assets:
         payload = procedure_path(namespace, relative).read_bytes()
@@ -129,12 +143,17 @@ def create_procedure_binding(root: Path, run: Path, state: dict, baseline: dict)
 
 
 def validate_procedure_binding(root: Path, run: Path, state: dict, baseline: dict, *, current: bool) -> dict:
-    identity, assets = _identity(root, run, state, baseline)
+    binding = baseline.get("procedure_binding")
+    registry_revision = binding.get("registry_revision") if isinstance(binding, dict) else None
+    if not isinstance(registry_revision, str) or registry_revision not in REGISTRIES:
+        raise InputError("procedure assignment registry revision mismatch")
+    identity, assets = _identity(root, run, state, baseline, registry_revision)
     if current and identity["artifact_key"] == WORKFLOW_A_ARTIFACT:
         raise InputError(retired_workflow_a("artifact").message)
-    binding = baseline.get("procedure_binding")
-    if not isinstance(binding, dict) or set(binding) != set(identity) | {"assets"} or any(binding.get(k) != v for k, v in identity.items()):
+    if set(binding) != set(identity) | {"assets"} or any(binding.get(k) != v for k, v in identity.items()):
         raise InputError("procedure assignment protocol/registry/workflow/step/run/role/invocation mismatch")
+    if current and registry_revision != REGISTRY_REVISION:
+        raise InputError("procedure registry changed; issue a fresh assignment")
     records = binding.get("assets")
     if not isinstance(records, list) or len(records) != len(assets):
         raise InputError("procedure assignment mandatory asset count mismatch")
