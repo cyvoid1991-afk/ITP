@@ -111,7 +111,7 @@ def test_skill_contract_and_repository_route_are_complete() -> None:
         "pipeline_ops.py --format json package",
         "--spec <package-spec-path> `\n  --inspect",
         "pipeline_ops.py --format json prepare-verification",
-        "invoke `independent_verifier`",
+        "start the `independent_verifier` boundary",
     )
     positions = [gate_map.index(item) for item in command_order]
     assert positions == sorted(positions)
@@ -183,8 +183,9 @@ def test_boosted_pipeline_documentation_matches_revision_and_verification_contra
             "`SUPERSEDED_CONTEXT` is not an authority enum",
         )
     )
-    assert "Legacy verification permits focused probes under `40_verification/probes/**`" in gate_map
-    assert "selected verification permits them only in its assigned `40_verification/probes/<audit-id>/` directory" in gate_map
+    normalized_gate_map = " ".join(gate_map.split())
+    assert "Legacy verification permits focused probes under `40_verification/probes/**`" in normalized_gate_map
+    assert "Selected verification permits them only in its assigned `40_verification/probes/<audit-id>/` directory" in normalized_gate_map
     assert "role-boundary finish` plus `persist-artifact` remains available only for migration-compatible" in gate_map
     assert "`finalize-semantic-return`" in skill
     assert "`run-tests --attempt-id <unique-id>`" in skill

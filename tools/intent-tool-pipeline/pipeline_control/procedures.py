@@ -36,6 +36,8 @@ COMMON = (
     ("tool", "pipeline_control/validation.py"),
     ("tool", "pipeline_control/io_utils.py"),
 )
+HOST_ASSETS = (("tool", "pipeline_control/dispatch.py"), ("tool", "pipeline_control/dispatch_subject.py"))
+
 # workflow, step, exact owner, ordered role-specific original procedures
 REGISTRY = {
     "problem_frame": ("A", "intent_realization", "intent_realizer", (
@@ -73,7 +75,7 @@ def procedure_path(namespace: str, relative: str) -> Path:
     from .submissions import assert_plain_path
 
     roots = {"agents": REPOSITORY_ROOT / ".agents", "tool": TOOL_ROOT}
-    allowed = set(COMMON) | {item for record in REGISTRY.values() for item in record[3]}
+    allowed = set(COMMON + HOST_ASSETS) | {item for record in REGISTRY.values() for item in record[3]}
     if (namespace, relative) not in allowed or namespace not in roots:
         raise InputError("procedure is not in the mandatory registry allowlist")
     root = roots[namespace]
@@ -103,7 +105,7 @@ def _identity(root: Path, run: Path, state: dict, baseline: dict) -> tuple[dict,
         "run_id": state.get("run", {}).get("run_id"),
         "run_dir": repository_relative(root, run), "role": role,
         "invocation_ref": baseline.get("invocation_ref"),
-    }, COMMON + extra
+    }, COMMON + extra + (HOST_ASSETS if dispatch is not None else ())
 
 
 def create_procedure_binding(root: Path, run: Path, state: dict, baseline: dict) -> dict:

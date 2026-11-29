@@ -791,6 +791,8 @@ def finalize_semantic_return(
                 baseline_sha256=baseline_sha256, artifact_key=artifact_key,
                 source_path=source_path, artifact_version=version,
             )
+            from .dispatch import validate_subject
+            validate_subject(project_root, run_dir, state, assignment.get("dispatch"))
         except (InputError, OSError, ValueError) as exc:
             result.add("SUBMISSION_ASSIGNMENT", source_ref, str(exc))
             return fail("body_validation")

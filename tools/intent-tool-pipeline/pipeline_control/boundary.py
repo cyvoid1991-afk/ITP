@@ -681,7 +681,8 @@ def finish_role_boundary(
                 or existing.get("status") not in {"PASS", "BOUNDARY_VIOLATION"}
             ):
                 raise InputError("existing boundary result does not match the finish request")
-            return_observation(project_root, run_dir, baseline, return_ref, existing.get("host_return"))
+            if existing["status"] == "PASS":
+                return_observation(project_root, run_dir, baseline, return_ref, existing.get("host_return"))
             evidence_ref = repository_relative(project_root, final_path)
             record = {
                 "audit_id": audit_id,
@@ -744,11 +745,13 @@ def finish_role_boundary(
                     raise InputError("assigned submission must be a regular file")
             except (InputError, OSError) as exc:
                 unauthorized.append({"operation": "submission_alias", "path": relative, "reason": str(exc)})
-        observation = return_observation(project_root, run_dir, baseline, return_ref)
         try:
             validate_subject(project_root, run_dir, initial_state, baseline.get("dispatch"))
         except (InputError, OSError, ValueError) as exc:
             unauthorized.append({"operation": "product_change", "reason": str(exc)})
+        # Even a missing return must leave an attributable violation if the
+        # executor damaged protected inputs, product files or run state.
+        observation = None if unauthorized else return_observation(project_root, run_dir, baseline, return_ref)
         status = "PASS" if not unauthorized else "BOUNDARY_VIOLATION"
 
         state_path = run_dir / "30_execution" / "run_state.json"

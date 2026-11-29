@@ -50,6 +50,16 @@ def _new_run(root, *, prepared=False, root_id=ROOT):
     """Initialize a fresh run and enter the contract stage via the chosen intake."""
     request = _build_request()
     request["project"]["project_id"] = "bd"
+    request["requested_outcome"] = {
+        "objective": "Provide a local CLI that prints ok.",
+        "deliverables": ["tool.py", "README.md", "tests/test_tool.py", "examples/README.md"],
+        "success_summary": "Two executions of tool.py each print ok.",
+    }
+    request["user_decisions"] = [{
+        "id": "DEC-001", "status": "APPROVED", "owner": "user",
+        "statement": "Package tool.py, README.md, tests/test_tool.py and examples/README.md in fixture_tool.zip.",
+        "rationale": "The fixture needs a runnable, documented candidate with a test and example.",
+    }]
     request["target"]["output_path"] = ARCHIVE
     request["handoff"]["next_stage"] = "framing" if prepared else "contract"
     intent = root / "intent.md"
@@ -361,3 +371,36 @@ def test_failed_candidate_is_repaired_and_revalidated_at_new_digest(project):
     assert round_record["status"] == "COMPLETED"
     assert round_record["result_verification"]["candidate_binding"]["archive_sha256"] == passed["dispatch"]["candidate_sha256"]
     _cli(project, run, "validate-run")
+
+
+def test_registered_verdict_requires_the_same_product_at_gate(project):
+    run = _new_run(project)
+    _register_contract(project, run, GENERIC)
+    evidence = _advance_to_verification(project, run)
+    assignment = _start_assignment(project, run, "verification_report", "verdict", executor_type=GENERIC,
+                                   agent_id="host-verifier")
+    _submit(project, run, assignment, _verdict(evidence))
+    # This excluded file changes the source tree while leaving the inspected ZIP valid.
+    source = project / "source/__pycache__/ignored.pyc"
+    original = source.read_bytes()
+    source.write_bytes(b"changed")
+    denied = _transition(project, run, "verification", None, ok=False)
+    assert "DISPATCH_CANDIDATE" in {d["code"] for d in denied["diagnostics"]}
+    source.write_bytes(original)
+    assert _transition(project, run, "verification", None)["data"]["gate_status"] == "PASSED"
+
+
+def test_product_files_cannot_supply_host_identity(project):
+    run = _new_run(project)
+    source = project / "source"
+    source.mkdir()
+    envelope = source / "self-report.json"
+    envelope.write_text(json.dumps({
+        "run_id": "bd", "role": CONTRACTOR, "invocation_ref": "contract",
+        "agent_id": "thread1", "executor_type": GENERIC,
+    }), encoding="utf-8")
+    rejected = _cli(project, run, "role-boundary", "start", "--role", CONTRACTOR,
+                    "--invocation-ref", "contract", "--artifact", "product_contract",
+                    "--dispatch-ref", "source/self-report.json", ok=False)
+    assert "outside run and product directories" in rejected["diagnostics"][0]["message"]
+    assert not (run / "30_execution/sub").exists()

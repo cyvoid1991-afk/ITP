@@ -61,12 +61,12 @@ def validate_actor(state, dispatch, role, invocation):
             raise InputError("Verifier participated in implementation, integration or repair")
 
 
-def _observed(root, run, ref):
+def _observed(root, run, ref, source_root):
     if ref is None:
         raise InputError("Root must supply host dispatch or return evidence")
     path = root / normalize_repository_reference(ref)
-    if path.is_relative_to(run):
-        raise InputError("Root must retain host observations outside the audited run")
+    if path.is_relative_to(run) or (source_root and path.is_relative_to(root / source_root)):
+        raise InputError("Root must retain host observations outside run and product directories")
     assert_plain_path(root, path, require_file=True)
     from .procedures import _unique_pairs
     try:
@@ -92,23 +92,26 @@ def start_dispatch(root, run, state, role, invocation, ref):
         if ref is not None:
             raise InputError("host dispatch requires a selected Workflow B assignment")
         return None
-    dispatch = _observed(root, run, ref)
+    from .dispatch_subject import source_snapshot, verifier_subject
+
+    snapshot = verifier_subject if role == VERIFIER else source_snapshot
+    subject = snapshot(root, run, state)
+    dispatch = _observed(root, run, ref, subject["source_root"])
     if set(dispatch) != set(FIELDS):
         raise InputError("host dispatch observation fields differ from the required envelope")
     validate_actor(state, dispatch, role, invocation)
     opposite = CONTRACTOR if role == VERIFIER else VERIFIER
     if dispatch["agent_id"] in _prior_agents(run, opposite):
         raise InputError("Contractor and Verifier must use separate host instances")
-    if role == VERIFIER:
-        from .dispatch_subject import verifier_subject
-        dispatch.update(verifier_subject(root, run, state))
+    dispatch.update(subject)
     return dispatch
 
 
 def validate_subject(root, run, state, dispatch):
-    if dispatch and dispatch["role"] == VERIFIER:
-        from .dispatch_subject import verifier_subject
-        current = verifier_subject(root, run, state)
+    if dispatch:
+        from .dispatch_subject import source_snapshot, verifier_subject
+        snapshot = verifier_subject if dispatch["role"] == VERIFIER else source_snapshot
+        current = snapshot(root, run, state)
         if any(dispatch.get(k) != v for k, v in current.items()):
             raise InputError("assigned contract, candidate or product source changed")
 
@@ -128,7 +131,7 @@ def return_observation(root, run, baseline, ref, existing=None):
     dispatch = baseline.get("dispatch")
     if not dispatch and ref is None:
         return None
-    observation = _observed(root, run, ref) if ref is not None else existing
+    observation = _observed(root, run, ref, (dispatch or {}).get("source_root")) if ref is not None else existing
     assignment = baseline.get("submission") or baseline.get("round_review")
     if not assignment:
         raise InputError("host return evidence requires a governed output")
