@@ -7,6 +7,7 @@ from pathlib import Path
 import pytest
 
 from pipeline_control.validation import PROBLEM_FRAME_HEADINGS, markdown_metadata, validate_markdown_headings
+from test_agent_role_procedures import _instructions
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -40,8 +41,9 @@ def test_root_is_enabled_and_semantic_roles_are_disabled() -> None:
     for filename in CUSTOM_AGENT_FILES:
         agent_config = _load_toml(REPO_ROOT / ".codex" / "agents" / filename)
         assert agent_config["agents"]["enabled"] is False
-        assert "Delegation: prohibited" in agent_config["developer_instructions"]
-        assert "Do not spawn" in agent_config["developer_instructions"]
+        instruction = _instructions(Path(filename).stem)
+        assert "Delegation: prohibited" in instruction
+        assert "Do not spawn" in instruction
 
 
 def test_custom_agents_use_gpt_6_2_and_high_reasoning() -> None:
@@ -194,7 +196,7 @@ def test_independent_verifier_scopes_legacy_body_and_selected_file_transport() -
 def test_reusable_role_has_no_fixed_pipeline_dependency(filename: str) -> None:
     """Static policy guard; behavioral evaluations are recorded separately."""
     config = _load_toml(REPO_ROOT / '.codex' / 'agents' / filename)
-    instruction = config['developer_instructions']
+    instruction = _instructions(Path(filename).stem)
     for pipeline_marker in (
         'Native Runtime Procedure', 'Required workflow skill', 'Workflow A',
         'Workflow B', 'build_request.yaml', 'problem_frame.md',
@@ -259,8 +261,7 @@ def test_governed_invocation_routes_are_loadable_and_explicit() -> None:
 
 
 def test_verifier_generic_boundary_does_not_grant_ambient_write_access() -> None:
-    instruction = _load_toml(REPO_ROOT / '.codex/agents/independent_verifier.toml')['developer_instructions']
-    normalized = _normalized(instruction)
+    normalized = _normalized(_instructions('independent_verifier'))
     for rule in (
         'Without such a directory, perform read-only review',
         'Do not modify the verification target',
