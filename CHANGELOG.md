@@ -1,5 +1,15 @@
 # ITP public seed history
 
+## 2026-11-29 - ITP-20261129-B-ONLY - Retire Workflow A and move test design into the contract
+
+Workflow B is the sole governed workflow for new deliveries. Direct requests
+and prepared handoffs both start at the contract. The Contractor specifies
+how to test each requirement, the implementation team writes the tests, and
+a separate Verifier checks the delivered assertions and candidate. Historical
+A records remain available for validation. Runs with a completed, registered
+frame can continue in B. The component history includes compatibility checks
+and the results of a live prepared-handoff run. [Pipeline history](tools/intent-tool-pipeline/CHANGELOG.md)
+
 ## 2026-11-29 - ITP-20261129-B-DISPATCH - Run Workflow B on general-purpose agent hosts
 
 Root can now assign the Contractor and independent Verifier to separate

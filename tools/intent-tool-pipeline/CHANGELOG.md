@@ -1,5 +1,44 @@
 # Changelog
 
+## 2026-11-29 - ITP-20261129-B-ONLY - Retire Workflow A and assign acceptance design to the Contractor
+
+**Entry and compatibility.** New runs on control 1.0, 1.1 and 1.2 start at
+`handoff.next_stage: contract`. Prepared inputs enter through `source_context`.
+The initializer rejects a missing route or a request to start framing. The
+runtime closes framing assignments, submissions and retries, and the Realizer
+skill and role definition have moved outside active discovery. Historical
+receipts can be validated or replayed. A run with a completed and registered
+frame can proceed to B and retains the frame's original bytes and identity.
+An unfinished A run remains available for inspection. A regression fixture
+from the prior revision exercises replay and rejection of a pending submission.
+
+**Acceptance ownership.** For each requirement the Contractor specifies the
+input, observable pass and failure conditions, and evidence in the linked
+acceptance record. The implementer translates these checks into executable
+tests and observes the expected failure before implementing the behavior
+change. The independent Verifier checks the actual package and whether the
+assertions accept the full range permitted by the contract. The adapter gives
+a worked example and cites the Superpowers planning and TDD procedures.
+[Contract procedure](../../.agents/skills/build-tool-pipeline/references/contract-adapter.md)
+
+**Live cloud check.** A prepared handoff entered B directly. Two different
+general-purpose agents served as Contractor (`/root/contractor`) and Verifier
+(`/root/verifier`). A worker (`/root/fixture`) wrote the packaged test while
+Root implemented the CLI and its documentation. The test rejected an extra LF
+and then passed with the allowed unterminated output. The Verifier executed
+the extracted CLI twice, ran its packaged tests and passed all six requirements.
+The verification gate, release gate and final run validation passed.
+
+| Registered evidence from the prepared handoff | SHA-256 |
+| --- | --- |
+| Product contract | `a0d664094acda49420b428a689185308cd0fdf20032b9368c3236a7f46fbc158` |
+| Candidate ZIP | `372f11a23a9562e864806608385bcf25b918a7028b44d688ee4f426391435153` |
+| Verification report | `d72c566020acc478688879a4c74b57e3ab37c69f276e6cb9a394673b27ebb902` |
+
+**Simulated inputs.** The Verifier separately exercised the packaged assertions
+with 256 simulated pairs of process results. All three matching allowed outputs
+with two zero exit statuses passed. The remaining 253 pairs failed.
+
 ## 2026-11-29 - ITP-20261129-B-DISPATCH - Audit explorers and bind Workflow B executors
 
 On base `5a2dad7`, starting a control 1.2 explorer without an artifact failed
