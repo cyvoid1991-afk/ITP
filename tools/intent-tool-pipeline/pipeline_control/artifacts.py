@@ -26,7 +26,14 @@ from .finalize_journal import (
     byte_snapshot, finish_transaction, pending_transaction_diagnostics,
     prepare_transaction, read_transaction, snapshot_bytes, transaction_path,
 )
-from .workflow import validate_contract_sources, validate_run_state_context
+from .workflow import (
+    WORKFLOW_A_ARTIFACT,
+    WORKFLOW_A_ROLES,
+    retired_workflow_a,
+    validate_contract_sources,
+    validate_run_state_context,
+    workflow_b_intake_diagnostics,
+)
 from .validation import (
     PROBLEM_FRAME_HEADINGS,
     VERIFICATION_HEADINGS,
@@ -391,7 +398,10 @@ def _recover_selected_transaction(
                     from .procedures import _original_state, validate_procedure_binding
 
                     try:
-                        validate_procedure_binding(project_root, run_dir, _original_state(baseline), baseline, current=True)
+                        validate_procedure_binding(
+                            project_root, run_dir, _original_state(baseline), baseline,
+                            current=request["artifact_key"] != WORKFLOW_A_ARTIFACT,
+                        )
                     except (InputError, OSError, ValueError, TypeError) as exc:
                         result.add("PROCEDURE_CURRENT", str(tx_path), str(exc))
                         procedure_errors = list(result.diagnostics)
@@ -412,7 +422,12 @@ def _recover_selected_transaction(
                 else:
                     atomic_write_bytes(target, prior_artifact)
                 finish_transaction(tx_path, transaction, "ROLLED_BACK", recovery="exact prior bytes restored")
-                result.add("FINALIZE_RECOVERED_ROLLBACK", str(tx_path), "prior bytes restored; reissue matching finalization for a freshly snapshotted attempt")
+                followup = (
+                    "the historical Workflow A registration is closed"
+                    if request["artifact_key"] == WORKFLOW_A_ARTIFACT
+                    else "reissue matching finalization for a freshly snapshotted attempt"
+                )
+                result.add("FINALIZE_RECOVERED_ROLLBACK", str(tx_path), f"Prior bytes restored. {followup.capitalize()}.")
                 return result
         if state.get("control", {}).get("semantic_registrations", {}).get(tx_path.stem) != receipt:
             raise InputError("current state is missing or altered immutable registration receipt")
@@ -480,11 +495,17 @@ def finalize_semantic_return(
     assignment: dict[str, Any] | None = None
     transaction: dict[str, Any] | None = None
     tx_path = transaction_path(run_dir, role, invocation_ref)
+    retired_return = artifact_key == WORKFLOW_A_ARTIFACT or role in WORKFLOW_A_ROLES
+    if retired_return and not tx_path.is_file():
+        result.extend([retired_workflow_a("artifact")])
+        return result
     try:
         attempted_at = _timestamp(timestamp)
     except InputError as exc:
         attempted_at = datetime.now(timezone.utc).isoformat(timespec="seconds")
         result.add("TIMESTAMP", "timestamp", str(exc))
+        if retired_return:
+            return result
         from .mutation_guard import run_mutation_diagnostics
         guard = run_mutation_diagnostics(run_dir)
         if guard:
@@ -557,6 +578,9 @@ def finalize_semantic_return(
             transaction = read_transaction(tx_path)
             if not selected:
                 raise InputError("selected finalization journal requires boundary control 1.1")
+        if retired_return and (transaction is None or transaction["status"] not in {"PREPARED", "COMMITTED"}):
+            result.extend([retired_workflow_a("artifact")])
+            return result
         if selected and expected_source_sha256 is None:
             raise InputError("expected_source_sha256 is mandatory for selected finalization")
         if expected_source_sha256 is not None and (
@@ -589,6 +613,9 @@ def finalize_semantic_return(
                     raise InputError("host return conflicts with retained transaction")
             if transaction["status"] in {"PREPARED", "COMMITTED"}:
                 return _recover_selected_transaction(project_root, run_dir, tx_path, transaction, source_path if source_path.is_absolute() else project_root / source_path)
+        result.extend(workflow_b_intake_diagnostics(project_root, run_dir, initial_state or current_state))
+        if not result.ok:
+            return result
         # A different PREPARED journal, or an unsupported selector, must block
         # before even failed-attempt evidence is written.
         from .mutation_guard import run_mutation_diagnostics
@@ -610,8 +637,7 @@ def finalize_semantic_return(
     if config is None:
         result.add("ARTIFACT_KEY", "artifact", f"must be one of {sorted(SEMANTIC_ARTIFACTS)}")
         return fail("preflight")
-    allowed_roles = {"problem_framer", "intent_realizer"} if artifact_key == "problem_frame" else {config["semantic_owner"]}
-    if role not in allowed_roles:
+    if role != config["semantic_owner"]:
         result.add(
             "SEMANTIC_ROLE",
             "role",
@@ -1010,6 +1036,9 @@ def persist_semantic_artifact(
     """Persist complete returned bytes and activate their identity as one Root action."""
 
     result = CommandResult(command="persist-artifact")
+    if artifact_key == WORKFLOW_A_ARTIFACT:
+        result.extend([retired_workflow_a("artifact")])
+        return result
     from .mutation_guard import run_mutation_diagnostics
     result.extend(run_mutation_diagnostics(run_dir))
     if not result.ok:
@@ -1038,6 +1067,7 @@ def persist_semantic_artifact(
         result.add("STATE_TYPE", str(state_path), "run state must be an object")
         return result
     result.extend(validate_run_state_context(project_root, run_dir, state))
+    result.extend(workflow_b_intake_diagnostics(project_root, run_dir, state))
     if not result.ok:
         return result
     if not is_controlled_run_state(state):

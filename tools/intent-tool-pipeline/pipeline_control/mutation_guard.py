@@ -24,7 +24,7 @@ def run_mutation_diagnostics(run_dir: Path, *, allow_missing_state: bool = False
 
 
 def run_forward_diagnostics(project_root: Path, run_dir: Path, *, allow_missing_state: bool = False) -> list[Diagnostic]:
-    """Forward consumers additionally require current active procedures.
+    """Require eligible B intake and current active B procedures.
 
 Boundary capture/finalization and coordination of earlier-stage repair use the
 pure preflight, retaining their existing provenance and transition checks.
@@ -34,5 +34,8 @@ pure preflight, retaining their existing provenance and transition checks.
     if diagnostics or not state_path.is_file():
         return diagnostics
     from .procedures import active_procedure_diagnostics
+    from .workflow import workflow_b_intake_diagnostics
 
-    return diagnostics + active_procedure_diagnostics(project_root, run_dir, read_structured(state_path), current=True)
+    state = read_structured(state_path)
+    diagnostics = workflow_b_intake_diagnostics(project_root, run_dir, state)
+    return diagnostics or active_procedure_diagnostics(project_root, run_dir, state, current=True)

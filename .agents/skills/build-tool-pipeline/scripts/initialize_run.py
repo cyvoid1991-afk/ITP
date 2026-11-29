@@ -22,7 +22,7 @@ if str(FRAMEWORK_ROOT) not in sys.path:
 from pipeline_control.io_utils import (  # noqa: E402
     InputError,
     atomic_write_json,
-    read_structured,
+    parse_structured_bytes,
     repository_relative,
     resolve_within,
     sha256_file,
@@ -151,7 +151,8 @@ def initialize(project_root: Path, request_path: Path, run_id: str | None, times
         return {"ok": False, "diagnostics": [{"code": "CONTROL_REVISION", "path": "control_revision", "message": "supported revisions are '1.0', '1.1' and '1.2'"}], "data": {}}
     if dispatch_root_id is not None and (control_revision != "1.2" or not dispatch_root_id.strip() or dispatch_root_id != dispatch_root_id.strip()):
         return {"ok": False, "diagnostics": [{"code": "HOST_DISPATCH", "path": "--dispatch-root-id", "message": "host dispatch requires control 1.2 and a nonempty host identity"}], "data": {}}
-    request = read_structured(request_path)
+    request_bytes = request_path.read_bytes()
+    request = parse_structured_bytes(request_bytes, request_path)
     request_diagnostics = validate_build_request_data(request)
     if request_diagnostics:
         return {
@@ -192,8 +193,8 @@ def initialize(project_root: Path, request_path: Path, run_id: str | None, times
 
     revision_baseline: dict[str, Any] | None = None
     handoff = request.get("handoff")
-    if not isinstance(handoff, dict) or handoff.get("next_stage", "framing") not in {"framing", "contract"}:
-        return {"ok": False, "diagnostics": [{"code": "INTAKE_ROUTE", "path": "$.handoff.next_stage", "message": "new runs must select framing (A) or contract (direct B)"}], "data": {}}
+    if not isinstance(handoff, dict) or handoff.get("next_stage") != "contract":
+        return {"ok": False, "diagnostics": [{"code": "INTAKE_ROUTE", "path": "$.handoff.next_stage", "message": "new Workflow B requests must explicitly select contract; cite any prepared inputs in source_context"}], "data": {}}
     if project.get("request_kind") == "REVISION":
         baseline_result = resolve_revision_baseline(project_root, request)
         if not baseline_result.ok:
@@ -232,7 +233,7 @@ def initialize(project_root: Path, request_path: Path, run_id: str | None, times
         for relative in stage_directories:
             (staging / relative).mkdir(parents=True, exist_ok=False)
         request_destination = staging / "00_intake" / "build_request.yaml"
-        request_destination.write_bytes(request_path.read_bytes())
+        request_destination.write_bytes(request_bytes)
         if local_delivery_intake is not None:
             atomic_write_json(staging / "00_intake" / "minor_delivery_intake.json", local_delivery_intake)
         state = _state(project_id, effective_run_id, timestamp, revision_baseline, control_revision)
@@ -277,14 +278,14 @@ def initialize(project_root: Path, request_path: Path, run_id: str | None, times
 
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
-        description="Create one non-overwriting fixed-layout build-tool pipeline run.",
+        description="Create one non-overwriting Workflow B run from an active build request.",
     )
     parser.add_argument(
         "--project-root",
         default=str(FRAMEWORK_ROOT),
         help="Repository root that will receive workspace/build_runs/ (default: inferred framework root).",
     )
-    parser.add_argument("--request", required=True, help="Active artifact-contract 1.0 build request under the project root.")
+    parser.add_argument("--request", required=True, help="Active build request under the project root with handoff.next_stage set to contract.")
     parser.add_argument("--run-id", help="Optional run ID; defaults to project.project_id.")
     parser.add_argument("--dispatch-root-id", help="Opt new Workflow B assignments into host identity checks using this host-issued Root identity.")
     parser.add_argument("--control-revision", choices=SUPPORTED_BOUNDARY_REVISIONS, default="1.2", help="Boundary control revision: default 1.2 procedure-bound submissions; explicitly select 1.0 for legacy control, or 1.1 for earlier submission control. New runs only; existing runs are never migrated.")

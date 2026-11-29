@@ -22,9 +22,14 @@ from .io_utils import (
     sha256_file,
 )
 from .result import CommandResult
-from .validation import semantic_artifact_owner
 from .submissions import assert_plain_path, create_submission_assignment, preflight_submission_path
-from .workflow import validate_run_state_context
+from .workflow import (
+    WORKFLOW_A_ARTIFACT,
+    WORKFLOW_A_ROLES,
+    retired_workflow_a,
+    validate_run_state_context,
+    workflow_b_intake_diagnostics,
+)
 
 BOUNDARY_DIRECTORY = "30_execution/role_boundary"
 SEMANTIC_FINALIZE_DIRECTORY = "30_execution/semantic_finalize"
@@ -453,6 +458,9 @@ def start_role_boundary(
     result = CommandResult(command="role-boundary start")
     from .mutation_guard import run_mutation_diagnostics
 
+    if role in WORKFLOW_A_ROLES or artifact_key == WORKFLOW_A_ARTIFACT:
+        result.extend([retired_workflow_a("role" if role in WORKFLOW_A_ROLES else "artifact")])
+        return result
     result.extend(run_mutation_diagnostics(run_dir))
     if not result.ok:
         return result
@@ -479,9 +487,10 @@ def start_role_boundary(
     if not selected and (artifact_key is not None or review_event_id is not None or input_refs):
         result.add("SUBMISSION_CONTROL", "artifact", "submission assignments require boundary control revision 1.1")
         return result
-    if role in {"problem_framer", "intent_realizer"} and role != semantic_artifact_owner(state, "problem_frame"):
-        result.add("SEMANTIC_ROLE", "role", "initial-stage role does not match this run's intent-realization marker")
-        return result
+    if role != "explorer":
+        result.extend(workflow_b_intake_diagnostics(project_root, run_dir, state))
+        if not result.ok:
+            return result
     audit_id = _audit_id(role, invocation_ref)
     baseline_path, final_path, _ = _boundary_paths(run_dir, audit_id)
     if baseline_path.exists() or final_path.exists():

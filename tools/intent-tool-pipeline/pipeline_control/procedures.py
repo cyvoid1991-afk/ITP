@@ -16,6 +16,12 @@ import yaml
 
 from .io_utils import InputError, read_structured, repository_relative, sha256_bytes, sha256_file
 from .result import CommandResult, Diagnostic
+from .workflow import (
+    WORKFLOW_A_ARTIFACT,
+    WORKFLOW_A_ROLES,
+    retired_workflow_a,
+    workflow_b_intake_diagnostics,
+)
 
 
 REVISION = "1.2"
@@ -110,6 +116,8 @@ def _identity(root: Path, run: Path, state: dict, baseline: dict) -> tuple[dict,
 
 def create_procedure_binding(root: Path, run: Path, state: dict, baseline: dict) -> dict:
     identity, assets = _identity(root, run, state, baseline)
+    if identity["artifact_key"] == WORKFLOW_A_ARTIFACT:
+        raise InputError(retired_workflow_a("artifact").message)
     retained = []
     for namespace, relative in assets:
         payload = procedure_path(namespace, relative).read_bytes()
@@ -122,6 +130,8 @@ def create_procedure_binding(root: Path, run: Path, state: dict, baseline: dict)
 
 def validate_procedure_binding(root: Path, run: Path, state: dict, baseline: dict, *, current: bool) -> dict:
     identity, assets = _identity(root, run, state, baseline)
+    if current and identity["artifact_key"] == WORKFLOW_A_ARTIFACT:
+        raise InputError(retired_workflow_a("artifact").message)
     binding = baseline.get("procedure_binding")
     if not isinstance(binding, dict) or set(binding) != set(identity) | {"assets"} or any(binding.get(k) != v for k, v in identity.items()):
         raise InputError("procedure assignment protocol/registry/workflow/step/run/role/invocation mismatch")
@@ -218,7 +228,8 @@ validate-run separately authenticates installed canonical bytes afterwards.
         if not isinstance(entry, dict):
             continue
         latest = state.get("control", {}).get("latest_verification_result")
-        current_for_entry = current
+        # B consumes a completed historical frame under its original binding.
+        current_for_entry = current and key != WORKFLOW_A_ARTIFACT
         pending_verification = any(s.get("id") == "verification" and s.get("status") == "IN_PROGRESS"
                                    for s in state.get("stages", []) if isinstance(s, dict))
         if current and key == "verification_report" and isinstance(latest, dict) and (
@@ -266,6 +277,9 @@ def load_role_assignment(root: Path, run: Path, *, role: str, invocation_ref: st
     from .submissions import submission_audit_id, validate_submission_assignment
 
     result = CommandResult(command="load-role-assignment")
+    if role in WORKFLOW_A_ROLES:
+        result.extend([retired_workflow_a("role")])
+        return result
     try:
         path = run / "30_execution/role_boundary/baselines" / f"{submission_audit_id(role, invocation_ref)}.json"
         if sha256_file(path) != baseline_sha256:
@@ -274,6 +288,9 @@ def load_role_assignment(root: Path, run: Path, *, role: str, invocation_ref: st
         state = read_structured(run / "30_execution/run_state.json")
         if not selected(state) or baseline.get("role") != role or baseline.get("invocation_ref") != invocation_ref or baseline.get("run_dir") != repository_relative(root, run):
             raise InputError("assignment run/role/invocation/control mismatch")
+        result.extend(workflow_b_intake_diagnostics(root, run, state))
+        if not result.ok:
+            return result
         binding = validate_procedure_binding(root, run, _original_state(baseline), baseline, current=True)
         assignment = baseline.get("submission") or baseline.get("round_review")
         if "submission" in baseline:

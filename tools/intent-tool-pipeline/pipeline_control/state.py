@@ -25,7 +25,13 @@ from .rounds import (
     evidence_recovery_event, modification_event, reserve_round,
 )
 from .mutation_guard import run_mutation_diagnostics, run_forward_diagnostics
-from .workflow import entry_context, validate_contract_sources, validate_run_state_context
+from .workflow import (
+    WORKFLOW_A_ROLES,
+    entry_context,
+    retired_workflow_a,
+    validate_contract_sources,
+    validate_run_state_context,
+)
 from .validation import (
     STAGE_IDS,
     STAGE_STATUSES,
@@ -38,8 +44,8 @@ from .validation import (
 
 
 ALLOWED_TRANSITIONS = {
-    "intake": {"intake", "framing"},
-    "framing": {"framing", "contract"},
+    "intake": {"intake"},
+    "framing": {"contract"},
     "contract": {"contract", "repository_analysis"},
     "repository_analysis": {"repository_analysis", "implementation"},
     "implementation": {"implementation", "verification"},
@@ -318,6 +324,14 @@ def update_bounce_back(
         retry_payload = _validate_payload_fields(result, retry, required=retry_fields)
         if retry_payload is None:
             return result
+        affected = create_payload["affected_stages"]
+        if (
+            create_payload["assigned_to"] in WORKFLOW_A_ROLES
+            or retry_payload["agent_role"] in WORKFLOW_A_ROLES
+            or (isinstance(affected, list) and "framing" in affected)
+        ):
+            result.extend([retired_workflow_a("payload")])
+            return result
         event_id = _next_bounce_back_id(events)
         events.append(
             {
@@ -380,6 +394,12 @@ def update_bounce_back(
         retry_fields = {"allowed", "change_basis"}
         retry_payload = _validate_payload_fields(result, retry, required=retry_fields)
         if retry_payload is None:
+            return result
+        if retry_payload["allowed"] is True and (
+            event["retry"]["agent_role"] in WORKFLOW_A_ROLES or event["assigned_to"] in WORKFLOW_A_ROLES
+            or "framing" in event["affected_stages"]
+        ):
+            result.extend([retired_workflow_a("payload.retry")])
             return result
         proposed_resolution = {
             "resolved_at": event["resolution"]["resolved_at"] if replaying else effective_timestamp,
@@ -460,6 +480,9 @@ def update_state(
     from_verifier: bool = False,
 ) -> CommandResult:
     result = CommandResult(command="update-state")
+    if to_stage == "framing":
+        result.extend([retired_workflow_a("to_stage")])
+        return result
     if from_verifier and (to_stage != "verification" or stage_status is not None or gate_status is not None):
         result.add("VERIFIER_MODE", "from_verifier", "requires the verification stage and no explicit statuses")
         return result
