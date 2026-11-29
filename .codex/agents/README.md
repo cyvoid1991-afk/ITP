@@ -45,9 +45,14 @@ which uses the new transport for control revision `1.1` or `1.2`.
 The user-authorized post-S7 override `ITP-20261101-DEFAULT12` (2026-11-01)
 makes `1.2` the new-run default. Explicit `1.1` remains compatible; new legacy
 `1.0` requires explicit selection. Existing legacy complete-body returns remain.
-Missing governed dependencies block the affected work, without ordinary fallback.
+In dispatch-bound Workflow B, Contractor and Verifier may each use the
+host's general-purpose type when its registered type is unavailable. They
+still use the registry-owned procedures and write boundary. The
+[Workflow B dispatch procedure](../../.agents/skills/build-tool-pipeline/references/invocation.md#select-workflow-b-executors)
+covers selection, independence and evidence. Workflow A requires its registered
+type.
 
-After edits, check fresh exact-role discovery and the effective loaded boundary.
+After role edits, check live discovery and the effective loaded boundary.
 Observe a permitted fixture write before claiming write support; a static TOML
 or a file-read assertion alone is insufficient. If current roles remain stale,
 resume in a refreshed repository session. Actual S4 evidence and any reload

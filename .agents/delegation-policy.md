@@ -9,8 +9,8 @@ Root may assign bounded implementation work during authorized Workflow B.
 - During authorized coding work, built-in `worker` agents may handle
   implementation, fixes, and tests when the current runtime permits delegation.
 - Explicitly select `gpt-6.2-sol` with `medium` or `high`
-  reasoning. Other worker settings require user authorization; custom-role
-  settings are treated separately.
+  reasoning. Other worker settings require user authorization. Semantic-role
+  executor selection follows its own instructions.
 - When model overrides require partial or no history, use `fork_turns="none"`
   and provide context, inputs, expected outputs, and exclusive file ownership.
   Explain that the workspace is shared and other changes must be preserved.
@@ -19,23 +19,41 @@ Root may assign bounded implementation work during authorized Workflow B.
 
 ## Workflow B Implementation
 
-Root may delegate a bounded implementation change within the authorized work.
-Reserve capacity for the required semantic roles. Provide the relevant active
-contract, agreed interface, scope and expected behavior. Give the worker an
-isolated workspace and ask for a reviewable change, test commands and results.
+After contract readiness and before product edits, inspect the active contract,
+implementation scope and live agent inventory. Account for retained threads and
+reserve capacity for required roles. For each worthwhile independent assignment,
+agree the interface, identify the worker's exclusive files and isolated workspace,
+and specify an observable integration result. Give the worker the relevant
+contract and ask for a reviewable change with test commands and results.
 
-Before dispatching parallel work, name both a concrete task Root can finish
-while the worker is active using the agreed interface and a concrete integration
-check with its observable expected result. Resolve open shared decisions, narrow
-the assignment or implement it directly if either is unclear. A substantial
-standalone assignment with a clear acceptance test may justify waiting for a
-worker. An evident small fix usually favors direct implementation. Use these
-questions during ordinary assignment without adding an approval or gate.
+Dispatch when useful work can proceed in parallel and capacity permits. Continue
+the complementary Root task while the worker is active. Reuse eligible workers
+where the host supports it. When a small change is coupled or capacity is
+reserved for required roles, do the work directly. Record the reason in the
+existing implementation notes when it explains the outcome.
 
-Root owns architecture decisions affecting multiple components, reviews the
-change, applies accepted work to the official product tree, and runs the
-integrated tests before requesting implementation PASS. Independent verification
-remains with the Verifier.
+Root owns shared architecture decisions, reviews and integrates accepted changes,
+and runs the integrated tests before requesting implementation PASS. Keep
+independent verification with the Verifier and report findings back to the
+implementation team for repairs.
+
+### Delegation walkthrough
+
+- **Independent work with capacity.** The contract requires an empty input
+  diagnostic and exit code 2. Agree that the parser raises `EmptyInputError`.
+  Assign `parser.py` and `test_parser.py` exclusively to a worker in an isolated
+  checkout. While it implements the parser and its unit test, Root implements
+  the exception handling in `cli.py` and the CLI integration test. Root integrates
+  the change and checks that an empty file produces `Input is empty` on stderr
+  and exits with code 2.
+- **Coupled work or constrained capacity.** When a one-file fix changes how an
+  existing command formats the empty-input diagnostic, Root edits the command
+  and runs its existing test. The edit and test share the same behavior and the
+  remaining slot is reserved for Verifier, so the implementation notes record
+  why Root handled the change directly.
+
+These are procedure examples. Report an actual dispatch with the host's returned
+identity and the observed integration result.
 
 ## Role and Workflow Boundaries
 
@@ -47,8 +65,12 @@ remains with the Verifier.
   and `collaborative_intent_shaping_agent`
   must not spawn subagents.
   Their role configurations retain those prohibitions.
-- Reserve capacity for roles required by the selected workflow. Do not write
-  concurrently to the same file, run state, or semantic artifact.
+- A general-purpose agent holding the governed Workflow B Contractor or
+  Verifier assignment must complete it directly. Use the
+  [Workflow B dispatch procedure](skills/build-tool-pipeline/references/invocation.md#select-workflow-b-executors)
+  to select eligible instances and retain host evidence.
+- Reserve capacity for required roles. Keep concurrent writes on disjoint
+  files and leave canonical run state and semantic registration to Root.
 - Preserve verifier independence. Role selection alone does not invoke ITP;
   governed ITP assignments follow the
   [ITP instructions](../tools/intent-tool-pipeline/AGENTS.md).

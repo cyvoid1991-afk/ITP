@@ -17,8 +17,8 @@ It grants no migration, baseline promotion, release or additional-round authorit
 **Key judgment:** procedure binding should apply automatically to newly authorized
 governed work. The trade-off is that previously unqualified new-run commands now
 require the `1.2` assignment/loading/result procedure; callers needing legacy
-transport must select `1.0` explicitly. Missing exact roles, effective file-write
-support, original procedures or valid binding still block affected work. Do not
+transport must select `1.0` explicitly. Missing eligible executors, effective
+file-write support, original procedures or valid binding block affected work. Do not
 fall back to `1.0` or `1.1` to bypass a failed `1.2` prerequisite or gate. Preserve
 a complete compatible S7 installation before these procedure bytes change and
 use the recovery rules below for old assignments.
@@ -85,15 +85,20 @@ $run = '<absolute-original-run-directory>'
 
 ## Assignment, registration and round operations
 
-Before starting, verify the installed inventory, declared environment, exact
-custom-role discovery and effective conditional write procedure. Reuse retained
-actual-role evidence only where the installed role, permissions and relevant
-procedure behavior still match; static configuration alone proves no runtime
-write support. Selecting a role without the bound task procedure remains ordinary
-role use. Direct B starts with Contractor; prepared A-to-B consumes the registered
-brief and original sources. No synthetic Direct B brief is required.
+Before starting, verify the installed inventory, declared environment, live
+callable types and effective assigned-file permissions. Reuse actual-role
+evidence only where executor, permissions and procedure match. Workflow A
+requires its registered type. Direct B starts with Contractor. Prepared
+A-to-B also consumes the registered realization brief and original sources.
 
-Root starts the boundary for the exact specialist and passes the returned
+A fresh direct or prepared `1.2` run can select dispatch binding at initialization
+with `--dispatch-root-id <host-root-id>`. See the
+[Workflow B dispatch procedure](../../../../.agents/skills/build-tool-pipeline/references/invocation.md#select-workflow-b-executors)
+for participant records and host evidence. The examples below show the unmarked
+path. For dispatch-bound B, add `--dispatch-ref` to start and `--return-ref`
+to finalization or threshold boundary finish.
+
+Root starts the boundary for the governed role and passes the returned
 baseline digest, original project/run paths and assigned submission path to it.
 Use `intent_realizer`/`problem_frame`, `product_contract_agent`/`product_contract`
 or `independent_verifier`/`verification_report` as the corresponding pair. The

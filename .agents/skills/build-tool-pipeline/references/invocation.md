@@ -10,9 +10,8 @@ The [binding contract](../../../../tools/intent-tool-pipeline/docs/contracts/pro
 governs result metadata, admission, drift and replay. The selected file-writing,
 compact-return, ownership and four-round rules below also apply to `1.2`;
 references to `1.1` preserve that earlier protocol's unchanged behavior.
-Do not reconstruct a substitute procedure list in the task prompt. Missing or
-stale mandatory binding blocks registration/forward use, including raw-spawn
-results. Generic roles and existing legacy `1.0` runs remain unchanged.
+Use the mandatory procedure list returned by the loader. Missing or stale
+mandatory binding blocks registration and forward use for every executor.
 `ITP-20261101-DEFAULT12` (2026-11-01) is the user-authorized post-S7
 new-run default override; follow the
 [rollout procedure](../../../../tools/intent-tool-pipeline/docs/contracts/agent-rollout.md).
@@ -24,7 +23,7 @@ retains its independent semantic judgment and common runtime restrictions.
 
 ## Select and load the adapter
 
-| Assignment | Exact role | Required procedure and adapter |
+| Assignment | Governed role | Required procedure and adapter |
 | --- | --- | --- |
 | Workflow A or scoped realization return | `intent_realizer` | [intent-realization](../../intent-realization/SKILL.md), including its Governed run adapter |
 | Prepared or direct Workflow B contract | `product_contract_agent` | [author-product-contract](../../author-product-contract/SKILL.md) and [contract-adapter.md](contract-adapter.md) |
@@ -34,7 +33,7 @@ retains its independent semantic judgment and common runtime restrictions.
 The `problem_framer` registration is retired. Historical artifact validation
 retains its identity, but a fresh invocation is blocked pending explicitly
 authorized migration or restoration. Do not invoke the successor under the old
-name or relabel historical evidence. Current A/B role bindings are unchanged.
+name or relabel historical evidence. Workflow A continues to require its exact registered role.
 
 Root names the required procedure and adapter in each invocation or follow-up.
 The agent reads the relevant documents before producing its governed return.
@@ -42,6 +41,114 @@ Loading one role's adapter does not require loading the other roles' adapters.
 An unavailable required adapter blocks affected governed work; do not substitute
 ordinary output or a different role. Existing artifact schemas and templates
 remain authoritative for exact field names and report structure.
+
+## Select Workflow B executors
+
+For direct or prepared B, inspect the host's callable types and live thread
+capacity before initializing the run. Select each role independently. Use the
+registered `product_contract_agent` or `independent_verifier` type when callable.
+A host that lacks either type may use its `general-purpose` type for that role
+on a dispatch-bound run. A mixed pair is supported. Budget for two distinct
+host agent identities, even if the roles run sequentially. Check the actual
+assigned-file capability and keep optional workers within the remaining budget.
+
+A reusable agent must be compatible with the same role and currently eligible.
+Read its host identity from the dispatch or retained host session. Require a
+Verifier context separate from Contractor and all implementation work. Exclude
+Root and every agent that implemented, integrated or repaired the candidate.
+A new invocation, role label or prompt does not make a reused implementation
+thread independent. An eligible separate instance of the same model can verify.
+Use the same independence rule for a threshold process review. Keep all semantic
+executors within the assigned write boundary and prohibit them from delegating
+further. If no eligible Verifier is available or its identity cannot be
+established, record the reason in the existing implementation notes. Verification
+remains pending and the release gate stays closed.
+
+### Opt in and retain host dispatch evidence
+
+For a fresh direct or prepared control `1.2` run, pass
+`--dispatch-root-id <host-root-agent-or-thread-id>` to `initialize_run.py` to
+select the dispatch evidence protocol. On a combined A-to-B run, select it
+when initializing the run that will carry the prepared handoff. It governs the
+B assignments and both executor types. A fallback executor requires a
+dispatch-bound run. Resume an existing run with its recorded selector and,
+when needed, a compatible installation that can recover its original procedure
+bytes.
+
+Root records its own host identity at initialization. Before each agent starts an
+implementation, integration or repair activity, record the host-issued identity
+with `record-participant --run-dir <run-dir> --agent-id <host-id> --activity
+<implement|integrate|repair>`. Include Root and all contributors, even if Root
+later applies their changes. Reserve a separate eligible Verifier instance for
+the resulting candidate. Record the repair participants before editing and
+prepare new candidate and harness evidence before revalidation.
+
+For each governed B assignment, Root follows this order:
+
+1. Allocate or resume the selected agent in a waiting state before giving it
+   work or write permission. Retain the host-issued identity and callable type.
+   Save the evidence below as a Root-controlled project-relative JSON file
+   outside the run and product trees. Use the host dispatch response or
+   equivalent host evidence, so self-description from an agent cannot establish
+   its identity. If the host cannot establish the agent identity and type,
+   record the blocker and stop the assignment.
+
+   ```json
+   {
+     "run_id": "<recorded-run-id>",
+     "role": "product_contract_agent",
+     "invocation_ref": "<unique-invocation>",
+     "agent_id": "<host-issued-agent-or-thread-id>",
+     "executor_type": "general-purpose"
+   }
+   ```
+
+2. Start the audit using the governed role and `--dispatch-ref
+   <project-relative-dispatch.json>`. For a product artifact, pass its normal
+   `--artifact`. For threshold review, pass the normal `--review-event`.
+   Give the bound assignment only to the identified agent. Require it to use
+   [assignment-entry.md](assignment-entry.md), read the assigned procedures and
+   actual original inputs, and write only its exact assigned result and any
+   permitted isolated probes.
+3. Check the host-routed reply against the assigned identity and invocation.
+   Save a separate Root-controlled return JSON with the same five fields and
+   `content_sha256` for the returned file. Use the actual sender identity and
+   executor type from the host. For product artifacts, pass `--return-ref
+   <project-relative-return.json>` to `finalize-semantic-return` with the exact
+   assigned source and expected digest. For a threshold process review, pass it
+   to `role-boundary finish`. Keep the evidence available for validation.
+4. Read the registered bytes and receipt. For a product verdict, the receipt's
+   `dispatch` binds the exact registered contract (`contract_sha256`) and
+   candidate archive (`candidate_sha256`). Apply the existing readiness,
+   boundary and verification gates. Return any findings to the implementation
+   team and revalidate against the newly identified candidate after repair.
+
+For example, from `tools/intent-tool-pipeline/` on POSIX, initialize a direct or
+prepared run after checking capacity:
+
+```sh
+../../.venv/bin/python ../../.agents/skills/build-tool-pipeline/scripts/initialize_run.py \
+  --format json --request "<request>" --dispatch-root-id "<host-root-id>"
+```
+
+Then capture the waiting Contractor's dispatch, start its assignment, and
+finalize after its host-routed return:
+
+```sh
+../../.venv/bin/python pipeline_ops.py --format json role-boundary start \
+  --run-dir "<run>" --role product_contract_agent --invocation-ref "<invocation>" \
+  --artifact product_contract --dispatch-ref "<dispatch-json>"
+
+../../.venv/bin/python pipeline_ops.py --format json finalize-semantic-return \
+  --run-dir "<run>" --role product_contract_agent --invocation-ref "<invocation>" \
+  --artifact product_contract --baseline-sha256 "<start-baseline-sha256>" \
+  --source "<assigned-submission-path>" --expected-source-sha256 "<submission-sha256>" \
+  --return-ref "<return-json>"
+```
+
+For product verification, use `independent_verifier`, `verification_report`
+and the separate Verifier's dispatch and return evidence. On Windows use
+`..\..\.venv\Scripts\python.exe` and PowerShell line continuation.
 
 ## Select the governed transport
 
@@ -103,8 +210,8 @@ create a corrected submission under an already consumed invocation.
 
 The adapter specifies the repeatable protocol; the call supplies task-specific
 values. Do not copy a second divergent protocol into each prompt. A resumed or
-reused role receives fresh inputs and this binding again. Do not infer current
-authorization or applied configuration from an old agent turn.
+reused role receives fresh inputs and this binding again. Check its current
+authority, eligibility and effective instructions.
 
 Root follows [gate-map.md](gate-map.md) for role-boundary start, finalization,
 validation and state advancement. The agent owns its semantic return; Root

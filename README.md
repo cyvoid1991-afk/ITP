@@ -87,12 +87,12 @@ and defaults live in `.codex/agents/` and `.codex/config.toml`. Do not copy them
 into a personal agent directory as an installation step. See the
 [role loading guide](.codex/agents/README.md).
 
-Check that the fresh session actually exposes the required exact roles and
-effective instructions. Static TOML checks and CLI loading do not prove live
-discovery, model access, boundary enforcement or dispatch. Missing roles/model
-access or stale loaded instructions block affected governed work; refresh the
-session and resolve them. Do not substitute a generic agent and claim the named
-role ran. Actual hosted Codex/model availability is a client prerequisite.
+Check the host's callable types, available capacity, effective instructions
+and assigned-file permissions. Workflow A requires its registered Realizer type.
+Direct or prepared Workflow B can use registered types or, on a dispatch-bound
+run, a general-purpose executor for a role whose registered type is unavailable.
+Follow the [Workflow B dispatch procedure](.agents/skills/build-tool-pipeline/references/invocation.md#select-workflow-b-executors).
+Static configuration checks and CLI tests do not establish live dispatch.
 
 Trigger the workflow in that Codex session:
 

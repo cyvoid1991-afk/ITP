@@ -31,7 +31,7 @@ Turn one approved build request into a verified local deliverable while preservi
 5. Give each owned artifact one active writer. Workers prepare implementation changes in isolated workspaces.
 6. Treat every nonzero control-plane result as a stopped gate. Do not reinterpret or bypass it.
 7. For governed semantic role and read-only explorer invocations, read [invocation.md](references/invocation.md), name the applicable skill and adapter, and supply current inputs. Start every `intent_realizer`, `product_contract_agent`, `independent_verifier`, and read-only `explorer` invocation with `role-boundary start`. For semantic artifacts, complete the invocation through `finalize-semantic-return`, which finishes the boundary audit and activates the complete owner-authored artifact as one transaction; selected threshold process review instead finishes its audit without semantic activation. A `BOUNDARY_VIOLATION` result prohibits artifact activation, gate PASS, and stage advancement.
-8. Keep top-level delegation Root-owned. Root may spawn bounded agents for independent work. The exact custom semantic roles must not spawn further agents; built-in workers and explorers retain the execution environment's current delegation authority.
+8. Keep top-level delegation Root-owned. Root may spawn bounded agents for independent work. Semantic role assignments prohibit further delegation for every executor. Built-in workers and explorers retain the execution environment's current delegation authority.
 
 ### Selected runs and legacy behavior
 
@@ -71,37 +71,30 @@ Treat spawned agents as task-scoped, reusable threads. A completed turn does not
 prove that the runtime released the agent or its thread slot, and Root must not
 assume that it did.
 
-- Before initializing a run and before every spawn, inspect the current agent
-  inventory and the runtime's available thread budget when those capabilities
-  are exposed. Confirm that every required exact semantic role can be served by
-  an existing compatible agent or by remaining capacity.
-- Confirm that the runtime exposes the exact required role, not merely that its
-  TOML file exists. Workflow A requires callable `intent_realizer`; prepared or
-  direct Workflow B requires Contractor and Verifier, with Realizer capacity only
-  when an actual upstream return needs that role. After a role
-  configuration change, use a refreshed runtime context if necessary and check
-  again. Never substitute a generic agent and label it the exact custom role.
-- Maintain at most one reusable agent for each exact semantic role within a
-  root task. Continue later runs, revisions, verifier retries, and repairs with
-  `followup_task` on that same-role agent instead of spawning duplicates.
-- Semantic independence comes from the fixed role, write boundary, fresh
-  invocation reference, current artifact inputs, and role-boundary audit. Do
-  not create a fresh agent merely to simulate independence unless an explicit
-  policy or evidence-backed context-contamination concern requires it.
-- When a fresh agent is required, record the reason and capacity impact before
-  spawning it. Never repurpose an agent whose fixed type differs from the exact
-  required role.
-- Reserve required semantic-role capacity before optional workers or explorers.
-  If the runtime cannot accommodate all unique roles needed for the run, do not
-  initialize a run that cannot advance. Use a separately authorized root task,
-  or persist and validate the existing run for an explicit task handoff.
-- Do not start `role-boundary start` until the selected existing agent or new
-  slot is available. If spawning fails after a boundary baseline was created,
-  and any protected run artifact subsequently changes, abandon that unused
-  invocation reference and start a new boundary on resume.
-- If the runtime provides no agent-disposal operation, instructions cannot make
-  a completed agent disappear. Prevent exhaustion through reuse and preflight;
-  do not rely on prompt text to release a slot.
+- Before initializing a run and before every spawn, check the host's callable
+  types, live agent inventory, and available capacity. Account for retained
+  threads even when their most recent turn is complete.
+- Workflow A requires the exact callable `intent_realizer`. Prepared B needs
+  that role only if a scoped return to A is necessary. For direct or prepared B,
+  select Contractor and Verifier executors individually using the
+  [dispatch procedure](references/invocation.md#select-workflow-b-executors).
+  Check effective instructions and assigned-file permissions. Refresh a stale
+  custom role's context before relying on that registration.
+- Reserve slots for required roles before assigning optional workers or explorers.
+  Contractor and Verifier may run sequentially in distinct instances. Plan before
+  initializing a run that needs both. If an existing run cannot obtain an eligible
+  Verifier, record the reason and leave verification and release gated.
+- Reuse a compatible retained agent for its governed role through
+  `followup_task` when the host supports it and that instance remains eligible.
+  Send the new invocation, current inputs and binding. Record the reason and
+  capacity impact when a fresh instance is needed. Keep each fixed custom type
+  on its registered role and each reused generic instance on its assigned role.
+- For Workflow B, exclude Root, Contractor, and any implementer, integrator or
+  repairer from the Verifier instance. A new prompt or invocation reference does
+  not change an instance's identity or history.
+- Confirm the selected agent or a new slot before starting the role boundary.
+  If dispatch fails after a baseline and protected bytes subsequently change,
+  use a new invocation and baseline on resume.
 
 Accept the user's best available intent, including UX-only input. In Workflow A,
 Root and the intent realizer discover and resolve missing implementation conditions with
@@ -128,7 +121,9 @@ First select the entry path, independently of NEW_PRODUCT versus REVISION:
 
 - **Prepared A → B:** resume the existing initialized run with the audited current
   Realizer brief and source/delegation handoff. B starts with Root and Contractor
-  consuming those identities. Do not initialize a duplicate run or repeat A.
+  consuming those identities. If both workflows are authorized at initialization,
+  select dispatch binding for B then and carry it into the prepared handoff.
+  Resume the same run when A has already completed.
 - **Direct B:** for sufficiently clear intent, Root and Contractor perform the
   first substantive intake. Set existing `handoff.next_stage: contract` before
   initialization. Record why original intent, scope, authority and acceptance
@@ -172,6 +167,10 @@ Initialize the fixed run hierarchy with:
 ..\..\.venv\Scripts\python.exe ..\..\.agents\skills\build-tool-pipeline\scripts\initialize_run.py `
   --request <repository-relative-build-request>
 ```
+
+To opt into dispatch evidence for a new control `1.2` run, add
+`--dispatch-root-id <host-root-id>` as described by the
+[Workflow B dispatch procedure](references/invocation.md#select-workflow-b-executors).
 
 Never reuse or overwrite an existing run directory. Resume an existing run from its active artifacts instead.
 
@@ -234,12 +233,9 @@ explorer only for a concrete independent repository question
 when it fits the retained-agent budget; otherwise Root reads the code directly.
 Never run protected-tree writes during a read-only boundary audit.
 
-Use separate reusable `intent_realizer`, `product_contract_agent` and
-`independent_verifier` roles because they own different judgments, not to multiply
-agents per checklist. Implementation stays Root-owned. Do not silently substitute
-Root for a required unavailable semantic role; preserve state and arrange a valid
-runtime handoff. No new observability or reproducibility subsystem is in scope;
-existing tests, integrity checks, and release evidence remain required.
+Assign realization, contract authorship and independent verification to their
+governed owners. Root owns implementation and integration. If a required role
+has no eligible executor, preserve the run and its blocker for a valid handoff.
 
 Realizer and Contractor correct omissions in their own artifacts when the supplied
 evidence settles them. For an outstanding issue, the specialist returns to Root
@@ -260,7 +256,12 @@ obligations in B and sends outstanding questions to Root. Root resolves gaps wit
 existing authority and sends only the affected material user-reserved choice
 upstream. An implementation discrepancy goes to bounded repair after a verifier failure.
 
-Invoke the exact custom role product_contract_agent with [contract-adapter.md](references/contract-adapter.md) explicitly named. Require the author-product-contract workflow and one complete artifact-contract 1.0 contract. Legacy calls remain read-only/full-body; selected "1.1" calls write only the exact assigned submission and return its actual identity/status compactly. Audit and activate it through `finalize-semantic-return`, which records content hash, both owners, source invocation, and boundary evidence. Run `validate-contract` afterward.
+Assign the `product_contract_agent` role to the selected Contractor executor.
+Name [contract-adapter.md](references/contract-adapter.md) and require the
+author-product-contract procedure and one complete artifact-contract 1.0 contract.
+Legacy calls return the full body. Selected `1.1` and `1.2` calls write only the
+assigned submission and return its identity and status. Audit and register the
+unchanged contract using `finalize-semantic-return`, then run `validate-contract`.
 
 Supply original authorized intent sources and delegation, plus the realization
 brief when one exists. Newly initialized requests are SHA-256-bound in run state.
@@ -305,24 +306,15 @@ Before writing source, identify the implementation's main responsibilities and c
 
 Record reversible implementation choices as `AGENT_DECIDED` only when they preserve observable behavior, scope, compatibility, and acceptance. Escalate material choices instead.
 
-During authorized implementation, Root may assign a bounded change to a built-in
-worker under the [delegation policy](../../delegation-policy.md). Give the worker
-the relevant active contract, agreed interface, scope and expected behavior. Set
-aside capacity for the required semantic roles. The worker prepares a reviewable
-change with test commands and results in an isolated workspace. Root reviews it,
-applies accepted changes and runs the integrated tests. The independent Verifier
-judges the integrated candidate after implementation.
-
-Before delegating in parallel, identify a concrete task Root can finish while
-the worker is active using the agreed interface, and a concrete integration
-check with an observable expected result. For example, settle how the parser
-signals empty and malformed files. Root can build the empty-state and error UI
-while a worker implements the parser. On integration, an empty file must show
-the empty state and a malformed file must show an error. If an interface decision
-is still open or either check is unclear, settle the decision, redraw the task
-or implement it directly. A substantial standalone assignment can justify waiting
-for a worker when its acceptance check is clear. Handle small fixes directly when
-the fix is evident.
+After contract readiness and before editing product files, assess what can proceed
+independently using the [delegation policy](../../delegation-policy.md).
+For each worthwhile assignment, agree the interface, give the worker exclusive
+file ownership and an isolated workspace, and define one observable integration
+result. If the live inventory leaves capacity after reserving required roles,
+dispatch the worker and proceed with Root's complementary task. Root integrates
+and tests the combined work. Record a material reason for direct work or the split
+in the existing implementation notes. The Verifier judges the integrated candidate
+from a separate context.
 
 Run the active shell-free test plan on the official product tree with
 `run-tests --attempt-id <unique-id>` before requesting implementation `PASSED`.
@@ -349,10 +341,11 @@ After implementation, tests, candidate packaging, and package inspection pass, r
 At this pre-verifier boundary, a null current verification report is the normal state because the independent verifier has not produced its judgment yet. Require and protect the active build request, product contract, run state, source, manifest, inspection, and archive; protect the required problem frame on the prepared path. Direct B has no frame to manufacture. If an already active verification report exists during a later attempt, protect its exact identity too; a malformed non-null report entry still fails closed.
 
 After the harness passes, enter verification as `IN_PROGRESS` to open the
-report-registration window. Start the `independent_verifier` role boundary and
-invoke the exact custom role. Give it the harness attempt and cleanup evidence,
-active contract, immutable source and archive identities, test evidence, release
-manifest, package inspection, documentation, and prior repair evidence. Require
+report-registration window. Start the `independent_verifier` role boundary for
+the eligible executor identified by the [dispatch procedure](references/invocation.md#select-workflow-b-executors).
+Give it original governed inputs, the registered contract, exact candidate
+identities, harness attempt and cleanup evidence, test evidence, release
+manifest, package inspection, documentation, and repair history. Require
 it to use the independent-verification workflow and explicitly named
 [verification-adapter.md](references/verification-adapter.md). The legacy probe
 allowance is `40_verification/probes/**`. Selected `1.1` and `1.2` artifact calls

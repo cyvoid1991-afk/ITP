@@ -8,8 +8,11 @@ do not infer readiness from successful loading or omit unresolved conditions.
 Legacy and ordinary behavior below remains unchanged.
 
 Apply only to the governed run named by Root. Read [invocation.md](invocation.md)
-for the calling boundary. This document binds the reusable `product_contract_agent` role
-to the existing artifact contract; it does not apply to ordinary role use.
+for the calling boundary. The registry binds the `product_contract_agent` role
+to the existing artifact contract. A registered custom executor or an eligible
+general-purpose executor follows this same adapter, reads the original
+authorized inputs and writes only the assigned contract. Root verifies the
+host dispatch and registers the returned bytes unchanged.
 
 Use the native `$author-product-contract` skill for contract-authoring and contract-revision tasks. If the skill is unavailable, return `BLOCKED` and identify the missing dependency.
 
@@ -30,7 +33,7 @@ Execution contract:
 - Consumed identity: for a SHA-256-bound request, list `build-request` version/content_sha256 in source_artifacts and the active `problem-frame` version/content_sha256 only when prepared. Use the actual supplied identities, never placeholders or fabricated provenance.
 - Return boundary — correct omissions or misformalized obligations in the contract when supplied evidence settles them. Send outstanding questions and evidence needs to Root with the sources checked, affected scope, exact unresolved point, consequential differences between plausible answers, and a recommendation when supported. Compare individual and cumulative differences against original intent and prior decisions.
 - Approved baseline input: for a `REVISION` request, use only the exact resolved verified baseline explicitly named by the parent, including its run, release-archive, product-contract, and verification-report references and SHA-256 identities. Treat those identities and the prior `product_contract.yaml` as immutable baseline context, not as proof that the active run is accepted.
-- Required output: one complete product_contract.yaml body conforming to artifact contract 1.0. Under selected control.semantic_role_boundary: "1.1", write it at the exact role-boundary start submission_path, with the assigned version and existing canonical-path metadata. Otherwise return the complete body to Root.
+- Required output: one complete product_contract.yaml body conforming to artifact contract 1.0. Under selected control.semantic_role_boundary `1.1` or `1.2`, write it at the exact role-boundary start submission_path, with the assigned version and existing canonical-path metadata. Otherwise return the complete body to Root.
 - Registration/activation owner: Root Codex. Selected file authorship does not authorize canonical persistence or a gate decision.
 - Permitted write path: selected "1.1" permits only the exact assigned submission file. Legacy governed use permits no writes; ordinary role use keeps its calling boundary. Do not create siblings, descendants, aliases or a canonical replacement.
 - Delegation: prohibited. Do not spawn, steer, or otherwise manage sub-agents; complete the assignment directly and return its actual result to Root Codex.

@@ -73,7 +73,17 @@ def test_root_controlled_delegation_policy_is_explicit() -> None:
     for policy in (repository_rules, shared_policy):
         assert '`gpt-6.2-sol` with `medium` or `high` reasoning' in _normalized(policy)
     assert "Keep top-level delegation Root-owned" in pipeline_skill
-    assert "built-in workers and explorers retain" in pipeline_skill
+    assert "Built-in workers and explorers retain" in pipeline_skill
+    assert "Semantic role assignments prohibit further delegation for every executor" in pipeline_skill
+    delegation = _normalized(shared_policy)
+    for requirement in (
+        "After contract readiness and before product edits",
+        "live agent inventory",
+        "exclusive files and isolated workspace",
+        "observable integration result",
+        "Continue the complementary Root task while the worker is active",
+    ):
+        assert requirement in delegation
 
 
 def test_problem_framer_output_contract_matches_validator_heading_order() -> None:
@@ -222,6 +232,20 @@ def test_governed_invocation_routes_are_loadable_and_explicit() -> None:
     body = invocation.read_text(encoding='utf-8')
     targets = [invocation.parent / link for link in re.findall(r'\]\(([^)#]+)(?:#[^)]*)?\)', body)]
     assert all(target.is_file() for target in targets)
+    dispatch = _normalized(body.split("## Select Workflow B executors")[1].split("## Select the governed transport")[0])
+    for term in (
+        "direct or prepared B",
+        "select each role independently",
+        "distinct host agent identities",
+        "implemented, integrated or repaired",
+        "--dispatch-root-id",
+        "record-participant",
+        "--dispatch-ref",
+        "--return-ref",
+        "contract_sha256",
+        "candidate_sha256",
+    ):
+        assert term.lower() in dispatch.lower()
     for adapter in ('contract-adapter.md', 'verification-adapter.md', 'framing-adapter.md'):
         assert adapter in body
         assert 'invocation.md' in (ADAPTER_ROOT / adapter).read_text(encoding='utf-8')

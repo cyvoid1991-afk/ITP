@@ -1,6 +1,9 @@
 # Gate and Command Map
 
-Use this reference for every build-tool pipeline run. Replace placeholders with repository-relative paths and retained evidence references. Run commands from `tools/intent-tool-pipeline/` with `..\..\.venv\Scripts\python.exe` on Windows.
+Use this reference for every build-tool pipeline run. Replace placeholders with
+repository-relative paths and retained evidence references. Run commands from
+`tools/intent-tool-pipeline/` with `..\..\.venv\Scripts\python.exe` on Windows or
+`../../.venv/bin/python` on POSIX.
 
 ## Table of Contents
 
@@ -33,15 +36,17 @@ Use this reference for every build-tool pipeline run. Replace placeholders with 
   available task-lifetime capacity when the runtime exposes them. Treat a
   completed agent as reusable and still retained unless disposal is explicitly
   confirmed.
-- Keep one agent per exact semantic role and use `followup_task` for later runs,
-  revisions, retries, and repairs. A fresh same-role agent requires a recorded
-  context-isolation reason and sufficient reserved capacity.
-- Reserve required semantic roles before optional delegation. Never repurpose a
-  fixed custom role, and do not initialize a run that cannot obtain all required
-  roles within the current task or an explicitly arranged task handoff.
-- Start a role boundary only after the selected agent is available. If spawn
-  fails and protected run bytes later change, discard the unused invocation
-  reference and create a new boundary baseline before invoking the role.
+- Use the [dispatch procedure](invocation.md#select-workflow-b-executors) to
+  select Contractor and Verifier for direct or prepared B. Reuse a compatible
+  eligible agent for the same role when the host supports it. Workflow A and
+  unmarked B retain their recorded role requirements.
+- Reserve capacity for required roles before optional delegation. Contractor
+  and Verifier may run sequentially in distinct instances. If a required role
+  has no eligible executor, retain the blocker and plan a compatible handoff.
+- Start a role boundary only after an eligible agent or slot is available.
+  For dispatch-bound work, first obtain the host identity without assigning
+  work. If dispatch fails and protected bytes later change, use a new invocation
+  and baseline.
 
 ## State Bookkeeping
 
@@ -119,7 +124,13 @@ Retain `data.baseline_sha256` and invoke the role. For `intent_realizer`, `produ
 
 Require `ok: true`, then run `validate-run` immediately. The command validates the role/artifact ownership pair, returned body and version, archives an active prior version, atomically replaces canonical bytes, updates `active_artifacts`, and restores the exact prior artifact and state bytes if any step fails. Its immutable failure journal is diagnostic evidence, never an activated semantic result.
 
-For a read-only `explorer`, which returns no semantic artifact to activate, finish the audit directly:
+### Read-only explorer on all supported controls
+
+When repository analysis permits a read-only explorer, use the start command
+above with `--role explorer` and the invocation reference. This invocation takes
+neither `--artifact` nor `--review-event`. Retain the baseline digest before
+assigning inspection. The explorer receives no write grant or submission path.
+Finish with the same invocation and digest after it returns its findings:
 
 ```powershell
 ..\..\.venv\Scripts\python.exe pipeline_ops.py --format json role-boundary finish `
@@ -147,18 +158,19 @@ New legacy runs require explicit `--control-revision 1.0`. Read the maintained
 docs/contracts/agent-artifact-protocol.md and round-recovery-clarification.md;
 the original semantic schemas, readiness judgments and quality gates remain.
 
-Start only after the required exact role is available with effective selected
-write permissions. A TOML edit or earlier agent does not prove reload. If the
-runtime cannot write the assigned file, preserve the failure and wait for a
-refreshed role context; a generic worker or Root transcription is not proof.
+Confirm effective assigned-file permissions before dispatch. A TOML edit or
+earlier agent does not prove reload. Workflow A and unmarked runs retain their
+recorded role requirements. For dispatch-bound B, follow the same selected
+procedure for both executor types and supply `--dispatch-ref` at start and
+`--return-ref` at finalization. Follow the [host evidence procedure](invocation.md#select-workflow-b-executors)
+for the records and order of operations.
 
 ### Assign one complete artifact
 
 The semantic keys remain problem_frame, product_contract and verification_report.
-Start captures mandatory original/upstream/candidate inputs. A selected read-only
-explorer uses the existing start/finish calls without --artifact and receives no
-submission grant. Repeat --input-ref
-for additional local files actually supplied; omission removes no mandatory input.
+Start captures mandatory original, upstream and candidate inputs. Repeat
+`--input-ref` for additional local files actually supplied. Mandatory inputs
+apply even when no additional input is needed.
 
 ~~~powershell
 ..\..\.venv\Scripts\python.exe pipeline_ops.py --format json role-boundary start --run-dir <run-dir> --role <role> --invocation-ref <unique-invocation-ref> --artifact <artifact-key> --input-ref <additional-local-input-path>
@@ -358,7 +370,11 @@ Audit and activate the complete current contract with `finalize-semantic-return 
 
 ### Pass repository analysis and enter implementation
 
-Pass the repository gate with read-only analysis evidence, then enter implementation. Do not use an explorer result as implementation evidence.
+Pass the repository gate with read-only analysis evidence, then enter implementation.
+Before editing, assess independent work under the
+[delegation policy](../../../delegation-policy.md). On dispatch-bound runs,
+record the host identities and activities of all implementation, integration and
+repair participants. Explorer findings support repository analysis.
 
 ### Test, package the candidate, and pass implementation
 
@@ -409,7 +425,20 @@ After implementation, candidate packaging, package inspection, and `prepare-veri
   --next-action "Produce and register verification_report.md."
 ```
 
-Then start the `independent_verifier` boundary and invoke `independent_verifier` as the exact custom role. Supply the immutable harness attempt and cleanup evidence, source identity, release manifest, archive hash, package inspection, contract, tests, documentation, and repair history. Legacy verification permits focused probes under `40_verification/probes/**`; selected verification permits them only in its assigned `40_verification/probes/<audit-id>/` directory. These supplement but never replace full applicable-requirement coverage. Selected invocation/finalization must also supply the artifact assignment and expected digest from the selected recipe above. Finalize the complete report with `finalize-semantic-return --artifact verification_report --role independent_verifier`, require PASS, and run `validate-run` while verification remains `IN_PROGRESS`.
+Select an eligible Verifier through the [dispatch procedure](invocation.md#select-workflow-b-executors)
+and start the `independent_verifier` boundary. Supply the original governed
+inputs, registered contract, source identity, archive hash, release manifest,
+package inspection, immutable harness attempt and cleanup evidence, tests,
+documentation and repair history. Legacy verification permits focused probes
+under `40_verification/probes/**`. Selected verification permits them only in
+its assigned `40_verification/probes/<audit-id>/` directory. All applicable
+requirements still need judgment. Finalize the complete report with
+`finalize-semantic-return --artifact verification_report --role independent_verifier`,
+using the assigned submission and expected digest on selected runs. Include the
+matching `--return-ref` on dispatch-bound runs. Confirm admission and run
+`validate-run` while verification remains `IN_PROGRESS`. If no eligible
+Verifier is available, record why verification is pending and leave release
+gated.
 
 After validation, record the registered verifier verdict with the following command.
 
@@ -478,8 +507,9 @@ role, invocation_ref, result_artifact_ref and terminal result. Root supplies
 retained round, candidate/report and original-intent references; the command
 derives round_review_basis rather than accepting caller-chosen counters.
 
-Invoke independent_verifier separately as a process reviewer using
-verification-adapter.md, distinct from correction work and product verification:
+Invoke `independent_verifier` separately as an independent process reviewer
+using [verification-adapter.md](verification-adapter.md). For dispatch-bound
+runs, add `--dispatch-ref` at start and `--return-ref` at finish.
 
 ~~~powershell
 ..\..\.venv\Scripts\python.exe pipeline_ops.py --format json role-boundary start --run-dir <run-dir> --role independent_verifier --invocation-ref <unique-process-review-invocation> --review-event <threshold-BB-ID> --input-ref <additional-retained-review-input>

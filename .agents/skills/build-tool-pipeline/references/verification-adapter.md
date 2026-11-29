@@ -8,8 +8,11 @@ loader's exact `required_result_binding`. Keep process review and product
 verification distinct. Missing binding/evidence never implies a passing verdict.
 
 Apply only to the governed run named by Root. Read [invocation.md](invocation.md)
-for the calling boundary. This document binds the reusable `independent_verifier` role
-to the existing artifact contract; it does not apply to ordinary role use.
+for the calling boundary. The registry binds the `independent_verifier` role
+to this artifact contract. Both executor types apply this adapter in a context
+separate from Contractor and the candidate's implementation, integration and
+repair. Root establishes the host identity and checks its eligibility before
+assigning work. A fresh invocation on an implementation thread remains ineligible.
 
 For selected --review-event process work, go directly to Selected threshold
 process review below. Its evidence shape replaces the product execution contract;
@@ -25,10 +28,11 @@ for the exact report headings, metadata and evidence fields.
 
 Execution contract:
 
-- Accepted inputs: the exact active `product_contract.yaml`, release manifest, passing package inspection, release archive, and their captured references and SHA-256 identities; the active `run_state.json`; the completed verifier-harness attempt with command outputs or test results; cleanup evidence; product source path; and active run directory explicitly named by the parent.
+- Accepted inputs: the original governed intent, decisions and authorized
+  sources, and the exact active `product_contract.yaml`, release manifest, passing package inspection, release archive, and their captured references and SHA-256 identities; the active `run_state.json`; the completed verifier-harness attempt with command outputs or test results; cleanup evidence; product source path; and active run directory explicitly named by the parent.
 - Verification scope: evaluate every applicable `REQ-###` exactly once against its linked acceptance method and attributable evidence.
 - Harness interpretation: a verifier-harness `PASS` establishes only that its governed commands and cleanup completed against the captured candidate. It is operational evidence, not semantic judgment and not by itself a requirement `PASS` or release decision.
-- Required output: the complete verification_report.md with the existing exact headings and metadata. Selected control.semantic_role_boundary: "1.1" writes it at the exact start-result submission_path; its canonical-path metadata remains the named active report path. Legacy governed use returns the complete body and a compact summary. Root Codex owns registration, canonical activation and state transitions.
+- Required output: the complete verification_report.md with the existing exact headings and metadata. Under selected control.semantic_role_boundary `1.1` or `1.2`, write it at the exact start-result submission_path; its canonical-path metadata remains the named active report path. Legacy governed use returns the complete body and a compact summary. Root Codex owns registration, canonical activation and state transitions.
 - Canonical-report boundary: do not create, edit, replace, or directly write `40_verification/verification_report.md`.
 - Only permitted writes: selected "1.1" artifact work allows its exact assigned report submission plus isolated probes under 40_verification/probes/<audit-id>/ supplied by start. Legacy governed use retains the named active run's 40_verification/probes/ allowance. A threshold process review instead allows only its exact round-review.json file, with no parent-directory probe grant. Do not write elsewhere in 40_verification/.
 - Delegation: prohibited. Do not spawn, steer, or otherwise manage sub-agents; perform the verification and return the result directly to Root Codex.
@@ -37,7 +41,9 @@ Execution contract:
 - Existing tests are evidence: inspect or execute them, but do not change them. New verifier-owned tests use only the authorized invocation probe scope and must import or execute the product without patching the delivery to pass. Process-review mode grants no additional test/probe files.
 - Runtime evidence: prefer direct execution when practical. Record commands, exit codes, outputs, evidence paths, environment limitations, and what each observation proves.
 - Status integrity: use requirement results `PASS`, `FAIL`, or `UNVERIFIED`; use overall assessment `READY`, `NOT_READY`, or `UNVERIFIED`. Do not convert missing evidence into failure unless the contract requires that evidence and it is demonstrably absent.
-- Repair boundary: describe actionable repair requests and revalidation scope, but do not apply repairs.
+- Repair boundary: send actionable findings and the revalidation scope to
+  Root. The implementation team applies any repairs. Revalidate only the newly
+  assigned candidate and its evidence.
 
 ## Output transport
 
@@ -59,7 +65,7 @@ UNVERIFIED. Do not write the canonical report or approve release.
 
 ## Selected threshold process review
 
-This separate assignment requires explicit selected control "1.1" and
+This separate assignment uses selected control `1.1` or `1.2` and
 role-boundary start --review-event <BB-ID>, mutually exclusive with --artifact.
 It is process review of exhausted modification rounds, not product verification,
 a new permanent role or approval of additional work. Load this adapter and the

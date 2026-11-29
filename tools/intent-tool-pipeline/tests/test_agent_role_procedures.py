@@ -150,6 +150,8 @@ def test_selected_gate_recipe_matches_runtime_assignment_and_expected_digest_int
     assert all(flag in finalize for flag in ("--baseline-sha256", "--source <exact-start-result-submission-path>", "--expected-source-sha256"))
     normalized = " ".join(selected.split())
     assert "A TOML edit or earlier agent does not prove reload" in normalized
+    assert "same selected procedure for both executor types" in normalized
+    assert "`--dispatch-ref` at start and `--return-ref` at finalization" in normalized
     assert "actual registered brief, contract or report and original sources" in normalized
     assert "Historical replay may return is_current false; never reactivate old bytes" in normalized
 

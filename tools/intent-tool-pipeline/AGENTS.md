@@ -100,13 +100,16 @@ materially improves speed or quality; Root owns integration and final validation
   Do not parallelize writes to `run_state.json`, a semantic artifact, or the same
   product-tree paths. Root owns decomposition, conflict avoidance, and synthesis.
 - During authorized Workflow B implementation, follow the
-  [delegation policy](../../.agents/delegation-policy.md) for bounded worker
-  changes in isolated workspaces. Root applies accepted changes to the official
-  product tree and runs the integrated tests.
+  [delegation policy](../../.agents/delegation-policy.md) to assess independent
+  work after contract readiness and before editing. Use the live inventory,
+  assign exclusive files in isolated workspaces, and proceed with Root's
+  complementary work while eligible workers are active. Root integrates accepted
+  changes and runs the integrated tests.
 - The custom semantic roles `intent_realizer`, `collaborative_intent_shaping_agent`,
-  `product_contract_agent`, and `independent_verifier` must not spawn agents.
-  Built-in workers and
-  explorers retain the execution environment's current delegation authority.
+  `product_contract_agent`, and `independent_verifier` forbid nested delegation.
+  This restriction also applies to general-purpose executors in governed
+  Contractor and Verifier assignments. Built-in workers and explorers retain
+  the execution environment's current delegation authority.
 - Project fallback settings live in repository-root `.codex/config.toml`; defaults are not a
   runtime-enforced ceiling or a replacement for the worker limits above.
 
@@ -134,9 +137,14 @@ materially improves speed or quality; Root owns integration and final validation
   Verify effective role reload before using the conditional write procedure.
 - Selected control `1.2` inherits those ownership and round rules and
   additionally use the workflow-owned [procedure binding](docs/contracts/procedure-binding.md).
-  The child loads the exact assignment and mandatory original procedures;
-  supported commands enforce binding at admission and forward use. Ordinary
-  role semantics and earlier receipts remain unchanged.
+  The child loads the exact assignment and mandatory original procedures.
+  Commands enforce binding at admission and forward use.
+- For direct or prepared Workflow B, follow the
+  [executor selection and dispatch procedure](../../.agents/skills/build-tool-pipeline/references/invocation.md#select-workflow-b-executors).
+  Check callable types and capacity, use distinct Contractor and Verifier
+  identities, and keep Verifier separate from all candidate implementation,
+  integration and repair. A dispatch-bound new `1.2` run can use an eligible
+  general-purpose executor when the registered type is unavailable.
 - S7 (`ITP-20261101-ARTIFACT-S7`, 2026-11-01) publishes the
   [selected new-run operating procedure](docs/contracts/agent-rollout.md).
   The user-authorized post-S7 override `ITP-20261101-DEFAULT12` (2026-11-01)

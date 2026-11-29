@@ -24,7 +24,11 @@ The control package's fixed registry derives the workflow, step, role and requir
 procedures from the artifact or threshold-review assignment. Root cannot replace
 the mandatory list. Trusted `agents` and `tool` namespaces resolve only allowlisted
 assets from the installed framework and its repository/bundle `.agents` tree.
-The product project root still bounds ordinary input references.
+The product project root still bounds ordinary input references. The registry
+uses governed roles for procedure selection. On dispatch-bound Workflow B this
+selection applies to both the registered custom and general-purpose executor.
+A read-only explorer uses the existing start/finish audit with no semantic
+artifact, procedure assignment or submission grant.
 
 `role-boundary start` retains `procedure_binding` in the existing baseline,
 including mandatory asset identities and original bytes. The baseline hash binds
@@ -34,6 +38,33 @@ The child reads the stable
 and invokes `load-role-assignment` with the run, role, invocation and baseline
 digest. Loading is read-only; the child must then read original inputs and perform
 its own semantic judgment. No child sidecar or control-state write is authorized.
+
+## Workflow B dispatch evidence
+
+For new direct or prepared `1.2` runs, `initialize_run.py --dispatch-root-id
+<host-root-id>` opts into dispatch binding for Contractor, product Verifier and
+threshold process review. Root checks host identity and type for each executor
+under the [dispatch procedure](../../../../.agents/skills/build-tool-pipeline/references/invocation.md#select-workflow-b-executors).
+The Root-controlled host envelope supplied through `--dispatch-ref` binds
+`run_id`, `role`, `executor_type`, `agent_id` and `invocation_ref` to the
+existing inputs, procedures, output and baseline. The loader returns the bound
+executor and the usual result binding. The child's report or claim of identity
+cannot replace the host evidence.
+
+Root records implementation, integration and repair participants through
+`record-participant` before work. Contractor and Verifier use distinct agent
+instances. The assignment rejects Verifier reuse by a participant or Root.
+At finalization or threshold boundary finish, `--return-ref` supplies the
+same identity fields and the submitted `content_sha256`, which Root captures
+from the host-routed return. A product verification receipt also binds the
+exact registered contract and candidate archive digests. An eligible host
+identity, matching return, current candidate and clean write boundary are
+required for admission. Trust in the host and the Root process that records
+dispatch evidence is a prerequisite.
+
+Use the recorded path for runs without the opt-in. Their existing assignments
+and receipts retain their recorded semantics and can be validated or recovered
+using compatible procedures.
 
 ## Result and admission
 

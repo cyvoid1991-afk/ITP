@@ -68,7 +68,15 @@ Report every fixed stage, status, and primary evidence reference. Include each d
 
 ### Agent Invocations
 
-List the exact role, invocation reference, role-boundary baseline/result, input artifact versions, returned result, and `finalize-semantic-return` persisted output version for `intent_realizer`, `product_contract_agent`, and `independent_verifier`. Preserve the recorded legacy role in unmarked historical runs. Include a read-only explorer only when it materially contributed evidence. A harness attempt is deterministic evidence, not an agent invocation.
+List the governed role, invocation reference, boundary baseline and result,
+input versions, return and persisted output version for each semantic invocation.
+For dispatch-bound B, include the actual executor type and host-issued identity,
+dispatch and return evidence references, implementation participants, and
+the verifier receipt's contract and candidate digests. If verification remains
+pending, record why an eligible executor was unavailable. Preserve the recorded
+legacy role in historical runs. Include an explorer when it materially
+contributed evidence. If bounded implementation work was delegated, include
+its ownership and integrated result.
 
 List only roles actually invoked. Separate upstream A preparation from B activity,
 including repeated formatting/intake turns. Prepared handoff reuse is not a new invocation.
