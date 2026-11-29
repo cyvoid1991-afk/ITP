@@ -4,7 +4,9 @@ from __future__ import annotations
 
 import json
 from pathlib import Path
+import subprocess
 import sys
+from zipfile import ZipFile
 
 import pytest
 import yaml
@@ -14,7 +16,7 @@ from test_agent_rounds import load, request_change, resolve
 from test_agent_rollout import REPO, INITIALIZER, _cli as _pipeline_cli, _json_process
 from test_pipeline_control import _contract, _verification_report, _write_package_fixture_assets
 from test_procedure_binding import snapshot
-from test_semantic_finalize import FINALIZED_AT, STARTED_AT, _build_request, _problem_frame
+from test_semantic_finalize import FINALIZED_AT, STARTED_AT, _build_request
 from test_verifier_harness import _commands, _write_plan
 
 
@@ -22,11 +24,30 @@ GENERIC = "general-purpose"
 ROOT = "host-root"
 CONTRACTOR = "product_contract_agent"
 VERIFIER = "independent_verifier"
-REALIZER = "intent_realizer"
 ARCHIVE = "deliverables/fixture_tool.zip"
 CONTRACT = "20_contract/product_contract.yaml"
 REPORT = "40_verification/verification_report.md"
-ROLES = {"problem_frame": REALIZER, "product_contract": CONTRACTOR, "verification_report": VERIFIER}
+HANDOFF = "handoff.md"
+ROLES = {"product_contract": CONTRACTOR, "verification_report": VERIFIER}
+PACKAGED_TEST = r'''import subprocess
+import sys
+import unittest
+from pathlib import Path
+
+
+class ToolTest(unittest.TestCase):
+    def test_successive_invocations_emit_identical_ok_bytes(self):
+        root = Path(__file__).resolve().parents[1]
+        command = [sys.executable, "tool.py"]
+        first = subprocess.run(command, cwd=root, capture_output=True, timeout=10)
+        second = subprocess.run(command, cwd=root, capture_output=True, timeout=10)
+
+        for index, result in enumerate((first, second), start=1):
+            with self.subTest(invocation=index):
+                self.assertEqual(result.returncode, 0, result.stderr)
+                self.assertIn(result.stdout, (b"ok", b"ok\n", b"ok\r\n"))
+        self.assertEqual(first.stdout, second.stdout)
+'''
 
 
 @pytest.fixture
@@ -53,7 +74,7 @@ def _new_run(root, *, prepared=False, root_id=ROOT):
     request["requested_outcome"] = {
         "objective": "Provide a local CLI that prints ok.",
         "deliverables": ["tool.py", "README.md", "tests/test_tool.py", "examples/README.md"],
-        "success_summary": "Two executions of tool.py each print ok.",
+        "success_summary": "Two successful invocations of tool.py emit identical bytes containing ok and at most one line ending.",
     }
     request["user_decisions"] = [{
         "id": "DEC-001", "status": "APPROVED", "owner": "user",
@@ -61,13 +82,25 @@ def _new_run(root, *, prepared=False, root_id=ROOT):
         "rationale": "The fixture needs a runnable, documented candidate with a test and example.",
     }]
     request["target"]["output_path"] = ARCHIVE
-    request["handoff"]["next_stage"] = "framing" if prepared else "contract"
+    request["handoff"]["next_stage"] = "contract"
     intent = root / "intent.md"
-    intent.write_text("The CLI must produce the same output twice. Each run must emit `ok`.\n", encoding="utf-8")
+    intent.write_text(
+        "Run the CLI twice. Both invocations must succeed and emit identical raw stdout containing only `ok` "
+        "with an optional single LF or CRLF.\n",
+        encoding="utf-8",
+    )
     request["source_context"] = [{
         "source_id": "SRC-001", "type": "FILE", "path": "intent.md", "authority": "USER_PROVIDED",
         "description": "Original fixture intent.", "content_sha256": sha256_file(intent),
     }]
+    if prepared:
+        handoff = root / HANDOFF
+        handoff.write_text("# Prepared handoff\n\nThe approved local CLI must emit identical `ok` output on two successful runs.\n",
+                           encoding="utf-8")
+        request["source_context"].append({
+            "source_id": "SRC-002", "type": "FILE", "path": HANDOFF, "authority": "USER_PROVIDED",
+            "description": "Supplied prepared handoff for Workflow B.", "content_sha256": sha256_file(handoff),
+        })
     path = root / "request.yaml"
     path.write_text(yaml.safe_dump(request), encoding="utf-8")
     opt_in = ["--dispatch-root-id", root_id] if root_id is not None else []
@@ -75,12 +108,6 @@ def _new_run(root, *, prepared=False, root_id=ROOT):
                             "--timestamp", STARTED_AT, "--control-revision", "1.2", *opt_in], cwd=root)
     run = root / result["data"]["run_dir"]
     _transition(root, run, "intake", "PASSED")
-    if prepared:
-        _transition(root, run, "framing")
-        frame = _start_assignment(root, run, "problem_frame", "brief")
-        assert frame["procedure_binding"]["workflow"] == "A"
-        _submit(root, run, frame, _problem_frame(owner=REALIZER))
-        _transition(root, run, "framing", "PASSED")
     _transition(root, run, "contract")
     return run
 
@@ -150,8 +177,24 @@ def _contract_body(run):
         {k: active[key][k] for k in ("artifact_id", "version", "content_sha256")}
         for key in ("build_request", "problem_frame") if active[key] is not None
     ]
-    contract["requirements"][0].update(statement="The CLI emits `ok` on each invocation.", source_refs=["build-request@1"])
-    contract["acceptance_methods"][0]["expected_result"] = "Both outputs equal `ok`."
+    sources = ["build-request@1", "SRC-001"]
+    request = yaml.safe_load((run / "00_intake/build_request.yaml").read_bytes())
+    if any(source["path"] == HANDOFF for source in request["source_context"]):
+        sources.append("SRC-002")
+    contract["requirements"][0].update(
+        title="Exact, repeatable CLI output",
+        statement="Two independent invocations of tool.py must succeed and emit identical bytes containing `ok` with an optional LF or CRLF.",
+        source_refs=sources,
+    )
+    contract["acceptance_methods"][0].update(
+        procedure="From the extracted package root, run `python tool.py` twice as separate processes. Record each exit status and compare the raw stdout bytes.",
+        expected_result=(
+            "Both invocations exit 0 and stdout is byte-identical. "
+            r"Pairs of b'ok', b'ok\n', or b'ok\r\n' each pass when both outputs match. "
+            r"A pair of b'ok\n' and b'ok\r\n' fails. A pair of b'ok\n\n' also fails, as does any nonzero exit."
+        ),
+        evidence_required=["Command and exit status for each invocation", "Both raw stdout captures with line endings preserved"],
+    )
     return contract
 
 
@@ -159,16 +202,17 @@ def _participant(root, run, agent_id, activity):
     return _cli(root, run, "record-participant", "--agent-id", agent_id, "--activity", activity)
 
 
-def _candidate(root, run, value, attempt):
+def _candidate(root, run, stdout, attempt):
     """Package the live source and capture the CLI output from the extracted candidate."""
     source = root / "source/tool.py"
     spec_path = root / "package_spec.yaml"
     if not spec_path.exists():
         _write_package_fixture_assets(root)
+        (root / "source/tests/test_tool.py").write_text(PACKAGED_TEST, encoding="utf-8")
         spec = yaml.safe_load(spec_path.read_bytes())
         spec["manifest_path"] = (run / "50_release/release_manifest.json").relative_to(root).as_posix()
         spec_path.write_text(yaml.safe_dump(spec), encoding="utf-8")
-    source.write_text(f"print({value!r})\n", encoding="utf-8")
+    source.write_text(f"import sys\nsys.stdout.buffer.write({stdout!r})\n", encoding="utf-8")
     test_plan = root / "tests.json"
     test_plan.write_text(json.dumps({"schema_version": "1.0", "commands": [{
         "id": "syntax", "argv": [sys.executable, "-c", "compile(open('tool.py').read(), 'tool.py', 'exec')"],
@@ -188,14 +232,14 @@ def _candidate(root, run, value, attempt):
     return Path(harness["data"]["summary_path"])
 
 
-def _advance_to_verification(root, run, *, value="ok", participants=(("host-implementer", "implement"), (ROOT, "integrate"))):
+def _advance_to_verification(root, run, *, stdout=b"ok\n", participants=(("host-implementer", "implement"), (ROOT, "integrate"))):
     """Complete implementation and prepare the candidate's isolated evidence."""
     _transition(root, run, "contract", "PASSED")
     _transition(root, run, "repository_analysis", "PASSED")
     _transition(root, run, "implementation")
     for agent_id, activity in participants:
         _participant(root, run, agent_id, activity)
-    evidence = _candidate(root, run, value, "first")
+    evidence = _candidate(root, run, stdout, "first")
     _transition(root, run, "verification")
     return evidence
 
@@ -204,11 +248,15 @@ def _verdict(summary, *, version=1):
     evidence = json.loads(summary.read_bytes())
     results = [cmd for cmd in evidence["commands"] if cmd["id"] in {"cli", "legacy-or-open-result"}]
     assert len(results) == 2
-    outputs = [(summary.parent / cmd["stdout"]["path"]).read_text(encoding="utf-8").strip() for cmd in results]
+    first, second = [(summary.parent / cmd["stdout"]["path"]).read_bytes() for cmd in results]
+    exit_codes = [cmd["return_code"] for cmd in results]
+    accepted = exit_codes == [0, 0] and first == second and first in {b"ok", b"ok\n", b"ok\r\n"}
     body = _verification_report().replace("- Version: `1`", f"- Version: `{version}`")
-    if outputs != ["ok", "ok"]:
+    finding = f"Exit statuses {exit_codes}. Raw stdout `({first!r}, {second!r})`."
+    body = body.replace("Stable captured output.", finding)
+    if not accepted:
         body = body.replace("READY — All applicable requirements pass.", "NOT_READY — The CLI output differs from the contract.")
-        body = body.replace("| PASS | Stable captured output. |", f"| FAIL | The isolated candidate emitted `{outputs[0]}`. |")
+        body = body.replace("| PASS |", "| FAIL |")
         body = body.replace("- Overall assessment: `READY`", "- Overall assessment: `NOT_READY`")
     return body
 
@@ -222,12 +270,17 @@ def _register_contract(root, run, executor_type):
     registered = _submit(root, run, assignment, _contract_body(run))["data"]["receipt"]
     assert registered["producer_role"] == CONTRACTOR
     assert (run / CONTRACT).read_bytes() == Path(assignment["output_path"]).read_bytes()
+    expected = yaml.safe_load((run / CONTRACT).read_bytes())["acceptance_methods"][0]["expected_result"]
+    assert r"b'ok\n' and b'ok\r\n' fails" in expected
     return registered, inputs
 
 
 def _check_verifier_inputs(root, run, assignment):
     paths = {item["path"]: item for item in assignment["inputs"]}
-    for path in (root / "intent.md", run / CONTRACT, root / ARCHIVE):
+    required_paths = [root / "intent.md", run / CONTRACT, root / ARCHIVE]
+    if (root / HANDOFF).is_file():
+        required_paths.append(root / HANDOFF)
+    for path in required_paths:
         assert paths[path.relative_to(root).as_posix()]["content_sha256"] == sha256_file(path)
 
 
@@ -241,8 +294,12 @@ def _check_verifier_inputs(root, run, assignment):
 def test_role_dispatch_reaches_verification_gate(project, prepared, contractor_type, verifier_type):
     run = _new_run(project, prepared=prepared)
     contract, inputs = _register_contract(project, run, contractor_type)
-    frame_path = (run / "10_framing/problem_frame.md").relative_to(project).as_posix()
-    assert (frame_path in inputs) is prepared
+    assert (HANDOFF in inputs) is prepared
+    if prepared:
+        assert inputs[HANDOFF]["content_sha256"] == sha256_file(project / HANDOFF)
+    state = load(run)
+    assert state["active_artifacts"]["problem_frame"] is None
+    assert next(stage for stage in state["stages"] if stage["id"] == "framing")["status"] == "PENDING"
     evidence = _advance_to_verification(project, run)
     assignment = _start_assignment(project, run, "verification_report", "verdict", executor_type=verifier_type,
                                    agent_id="host-verifier")
@@ -277,6 +334,52 @@ def test_unmarked_custom_role_receipts_keep_the_existing_protocol(project):
     assert all("procedure_binding" in value for value in (contract, receipt))
     _transition(project, run, "verification", None)
     _cli(project, run, "validate-run")
+
+
+def test_packaged_acceptance_and_verifier_distinguish_raw_cli_outputs(project):
+    run = _new_run(project)
+    _register_contract(project, run, GENERIC)
+    _advance_to_verification(project, run)
+    cases = [
+        ("bare", (b"ok", b"ok"), (0, 0), True),
+        ("lf", (b"ok\n", b"ok\n"), (0, 0), True),
+        ("crlf", (b"ok\r\n", b"ok\r\n"), (0, 0), True),
+        ("mixed", (b"ok\n", b"ok\r\n"), (0, 0), False),
+        ("extra", (b"ok\n\n", b"ok\n\n"), (0, 0), False),
+        ("spaces", (b" ok ", b" ok "), (0, 0), False),
+        ("nonzero", (b"ok", b"ok"), (0, 1), False),
+    ]
+    with ZipFile(project / ARCHIVE) as archive:
+        for name, outputs, exit_codes, accepted in cases:
+            case = project / "cases" / name
+            archive.extractall(case)
+            package = case / "fixture_tool"
+            (package / "tool.py").write_text(
+                "from pathlib import Path\n"
+                "import sys\n"
+                "calls = Path('.fixture-invocation')\n"
+                "index = int(calls.read_text(encoding='utf-8')) if calls.exists() else 0\n"
+                "calls.write_text(str(index + 1), encoding='utf-8')\n"
+                f"sys.stdout.buffer.write({outputs!r}[index % 2])\n"
+                f"sys.exit({exit_codes!r}[index % 2])\n",
+                encoding="utf-8",
+            )
+            tested = subprocess.run([sys.executable, "-B", "-m", "unittest", "discover", "-s", "tests"],
+                                    cwd=package, capture_output=True, timeout=30)
+            assert tested.returncode == (0 if accepted else 1), (name, tested.stderr)
+            assert (package / ".fixture-invocation").read_text(encoding="utf-8") == "2"
+
+            captures = []
+            for identifier, output, exit_code in zip(("cli", "legacy-or-open-result"), outputs, exit_codes, strict=True):
+                probe = subprocess.run([sys.executable, "tool.py"], cwd=package, capture_output=True, timeout=10)
+                assert (probe.stdout, probe.returncode) == (output, exit_code), name
+                path = case / f"{identifier}.bin"
+                path.write_bytes(probe.stdout)
+                captures.append({"id": identifier, "return_code": probe.returncode, "stdout": {"path": path.name}})
+            summary = case / "summary.json"
+            summary.write_text(json.dumps({"commands": captures}), encoding="utf-8")
+            status = "READY" if accepted else "NOT_READY"
+            assert f"- Overall assessment: `{status}`" in _verdict(summary), name
 
 
 def test_ineligible_and_unidentified_verifiers_leave_the_gate_pending(project):
@@ -332,7 +435,7 @@ def test_mismatching_return_and_product_write_cannot_activate_report(project):
 def test_failed_candidate_is_repaired_and_revalidated_at_new_digest(project):
     run = _new_run(project)
     _register_contract(project, run, GENERIC)
-    first_evidence = _advance_to_verification(project, run, value="wrong")
+    first_evidence = _advance_to_verification(project, run, stdout=b"ok\n\n")
     first = _start_assignment(project, run, "verification_report", "first-verdict", executor_type=GENERIC,
                               agent_id="host-verifier")
     failed = _submit(project, run, first, _verdict(first_evidence))["data"]["receipt"]
@@ -345,7 +448,7 @@ def test_failed_candidate_is_repaired_and_revalidated_at_new_digest(project):
     change = request_change(project, run)
     _transition(project, run, "repair", evidence_ref=change, failure_ref="verification-report@1")
     _participant(project, run, "host-repairer", "repair")
-    second_evidence = _candidate(project, run, "ok", "repaired")
+    second_evidence = _candidate(project, run, b"ok\n", "repaired")
     resolve(project, run, change)
     _transition(project, run, "repair", "PASSED")
     _transition(project, run, "verification")
