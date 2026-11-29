@@ -39,6 +39,14 @@ The verification gate, release gate and final run validation passed.
 with 256 simulated pairs of process results. All three matching allowed outputs
 with two zero exit statuses passed. The remaining 253 pairs failed.
 
+**Regression checks.** The full suite had 729 passes, seven skips and three
+failures. Main at `5a2dad7` had 702 passes, seven skips and the same three
+failures. Two distribution tests encounter links to historical Windows files
+outside their inventory. The third detects changes to a tree that carries the
+original public seed's provenance. All seven public-seed tests passed in a
+fresh source snapshot. Four smoke tests against its extracted bundle covered
+prepared B admission, historical A receipt replay and pending A rejection.
+
 ## 2026-11-29 - ITP-20261129-B-DISPATCH - Audit explorers and bind Workflow B executors
 
 On base `5a2dad7`, starting a control 1.2 explorer without an artifact failed
