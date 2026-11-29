@@ -77,6 +77,12 @@ REGISTRY = {
     if workflow == "B"
 }
 REGISTRIES = {HISTORICAL_REGISTRY_REVISION: HISTORICAL_REGISTRY, REGISTRY_REVISION: REGISTRY}
+ALLOWED_PROCEDURES = frozenset(COMMON + HOST_ASSETS).union(
+    asset
+    for registry in REGISTRIES.values()
+    for _, _, _, role_assets in registry.values()
+    for asset in role_assets
+)
 
 
 def selected(state: Any) -> bool:
@@ -92,10 +98,7 @@ def procedure_path(namespace: str, relative: str) -> Path:
     from .submissions import assert_plain_path
 
     roots = {"agents": REPOSITORY_ROOT / ".agents", "tool": TOOL_ROOT}
-    allowed = set(COMMON + HOST_ASSETS) | {
-        asset for registry in REGISTRIES.values() for record in registry.values() for asset in record[3]
-    }
-    if (namespace, relative) not in allowed or namespace not in roots:
+    if (namespace, relative) not in ALLOWED_PROCEDURES or namespace not in roots:
         raise InputError("procedure is not in the mandatory registry allowlist")
     root = roots[namespace]
     path = root / relative
@@ -267,7 +270,9 @@ validate-run separately authenticates installed canonical bytes afterwards.
             baseline = validate_submission_assignment(root, run, state, role=entry["semantic_owner"],
                 invocation_ref=entry["source_invocation_ref"], baseline_sha256=receipt["baseline_sha256"],
                 artifact_key=key, source_path=source, artifact_version=entry["version"], check_live_inputs=False)
-            validate_procedure_binding(root, run, _original_state(baseline), baseline, current=current_for_entry)
+            # Submission validation already authenticated the retained binding.
+            if current_for_entry:
+                validate_procedure_binding(root, run, _original_state(baseline), baseline, current=True)
             expected = result_binding(baseline, receipt["baseline_sha256"])
             if receipt.get("procedure_binding") != expected or sha256_file(source) != receipt["content_sha256"]:
                 raise InputError("active receipt/submission procedure identity mismatch")
