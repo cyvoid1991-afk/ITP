@@ -21,7 +21,9 @@ repository-relative paths and retained evidence references. Run commands from
 ## Global Rules
 
 - Use `pipeline_ops.py --format json` when a result will be retained or parsed.
-- Stop on exit code `1` or `2`; retain the command, JSON output, and diagnostic codes.
+- Retain commands, JSON output and diagnostic codes. A nonzero result blocks
+  the affected gate. An expected behavioral RED attempt may be recorded during
+  implementation before production edits.
 - Run `validate-run` before every advancement and after every Root-owned metadata edit.
 - Run `validate-contract` for every new active contract version.
 - Use only the fixed default `30_execution/test_results.json` to satisfy packaging and release gates, and require it to identify a retained immutable `30_execution/test_attempts/<attempt-id>/test_results.json` record.
@@ -30,16 +32,17 @@ repository-relative paths and retained evidence references. Run commands from
 - Archive by copying the old active artifact, not by moving it away; replace and validate the active path before changing its run-state reference.
 - Never call an agent again after a bounce-back until the event records a changed input, decision, implementation, or evidence basis.
 - Never invoke a governed semantic/read-only role without a retained role-boundary start baseline. Complete semantic-artifact assignments with finalize-semantic-return; complete read-only explorers and selected threshold process reviews with role-boundary finish.
-- Never manually activate `problem_frame`, `product_contract`, or `verification_report`; use `finalize-semantic-return` with the matching start baseline.
+- Use `finalize-semantic-return` with the matching baseline to register
+  `product_contract` and `verification_report`. Keep historical frames read-only.
 - Run `prepare-verification` only after `package` and `inspect-package` pass, and bind its plan to the exact active contract, manifest, inspection, and archive paths and SHA-256 values.
 - Before run initialization and every spawn, inventory retained agents and
   available task-lifetime capacity when the runtime exposes them. Treat a
   completed agent as reusable and still retained unless disposal is explicitly
   confirmed.
 - Use the [dispatch procedure](invocation.md#select-workflow-b-executors) to
-  select Contractor and Verifier for direct or prepared B. Reuse a compatible
-  eligible agent for the same role when the host supports it. Workflow A and
-  unmarked B retain their recorded role requirements.
+  select Contractor and Verifier for Workflow B. Reuse a compatible eligible
+  agent for the same role when the host supports it. Unmarked runs retain their
+  recorded role requirements.
 - Reserve capacity for required roles before optional delegation. Contractor
   and Verifier may run sequentially in distinct instances. If a required role
   has no eligible executor, retain the blocker and plan a compatible handoff.
@@ -81,18 +84,14 @@ Active semantic artifact references are owned by `finalize-semantic-return`
 For every governed semantic invocation, apply [invocation.md](invocation.md).
 Name the current role-specific skill and adapter, original inputs, output identity
 and authorized boundary. Custom role selection alone does not load this protocol.
-Historical problem_framer calls must name [framing-adapter.md](framing-adapter.md).
-These commands govern pipeline calls, not unrelated ordinary custom-agent work.
+These commands govern pipeline calls. Ordinary custom-agent work follows its
+own boundary.
 
-New runs record `control.intent_realization: "1.0"`; when A is applicable, use
-`intent_realizer` in the compatibility `framing` stage / `problem_frame` slot.
-Direct B omits that invocation and leaves the slot null. Unmarked historical
-runs retain `problem_framer` when resuming their original workflow; never relabel
-old artifact owners or hashes. The `problem_framer` registration is retired;
-a fresh invocation is blocked pending explicitly authorized migration or
-restoration. Do not substitute the successor under its recorded identity.
-In the commands below use the owner selected by
-the run, not a convenient available agent.
+Use `handoff.next_stage: contract` on new B requests and keep the compatibility
+framing stage and gate pending. An already-passed historical frame remains an
+input to B on its recorded route. A historical A run with incomplete framing is
+read-only. The [legacy framing adapter](framing-adapter.md) documents the prior
+artifact format.
 
 ### Legacy semantic invocation
 
@@ -101,7 +100,7 @@ allowances apply to legacy boundary control "1.0" and supported historical calls
 Selected "1.1" or "1.2" runs use the next section instead. Neither procedure is required
 for unrelated ordinary role use.
 
-Before invoking intent_realizer, product_contract_agent, independent_verifier, or a read-only explorer:
+Before invoking Contractor, Verifier or a read-only explorer:
 
 ```powershell
 ..\..\.venv\Scripts\python.exe pipeline_ops.py --format json role-boundary start `
@@ -110,12 +109,12 @@ Before invoking intent_realizer, product_contract_agent, independent_verifier, o
   --invocation-ref <unique-invocation-ref>
 ```
 
-Retain `data.baseline_sha256` and invoke the role. For `intent_realizer`, `product_contract_agent`, or `independent_verifier`, save the complete returned body at a separate Root-held repository path, not the canonical active path, and finalize it in one call:
+Retain `data.baseline_sha256` and invoke the role. For Contractor or Verifier, save the complete returned body at a separate Root-held repository path, not the canonical active path, and finalize it in one call:
 
 ```powershell
 ..\..\.venv\Scripts\python.exe pipeline_ops.py --format json finalize-semantic-return `
   --run-dir <run-dir> `
-  --artifact <problem_frame|product_contract|verification_report> `
+  --artifact <product_contract|verification_report> `
   --role <role> `
   --invocation-ref <same-invocation-ref> `
   --baseline-sha256 <start-result-baseline-sha256> `
@@ -140,7 +139,7 @@ Finish with the same invocation and digest after it returns its findings:
   --baseline-sha256 <start-result-baseline-sha256>
 ```
 
-`intent_realizer`, legacy `problem_framer`, `product_contract_agent`, and `explorer` have no allowed run writes. `independent_verifier` may write only `40_verification/probes/**`; a symlink or reparse-point escape is unauthorized. Any create, modify/overwrite, truncate, delete, or rename outside the role allowance produces `BOUNDARY_VIOLATION`, restores baseline `run_state.json` bytes if that file changed, and blocks artifact activation, gate PASS, and advancement. Resolve or contain the changed paths and use a new invocation reference; a later clean PASS becomes the latest role result.
+Legacy `product_contract_agent` and `explorer` have no allowed run writes. `independent_verifier` may write only `40_verification/probes/**`; a symlink or reparse-point escape is unauthorized. Any create, modify/overwrite, truncate, delete, or rename outside the role allowance produces `BOUNDARY_VIOLATION`, restores baseline `run_state.json` bytes if that file changed, and blocks artifact activation, gate PASS, and advancement. Resolve or contain the changed paths and use a new invocation reference; a later clean PASS becomes the latest role result.
 
 ## Selected artifact submission and registration
 
@@ -159,15 +158,15 @@ docs/contracts/agent-artifact-protocol.md and round-recovery-clarification.md;
 the original semantic schemas, readiness judgments and quality gates remain.
 
 Confirm effective assigned-file permissions before dispatch. A TOML edit or
-earlier agent does not prove reload. Workflow A and unmarked runs retain their
-recorded role requirements. For dispatch-bound B, follow the same selected
+earlier agent does not prove reload. Unmarked runs retain their recorded role
+requirements. For dispatch-bound B, follow the same selected
 procedure for both executor types and supply `--dispatch-ref` at start and
 `--return-ref` at finalization. Follow the [host evidence procedure](invocation.md#select-workflow-b-executors)
 for the records and order of operations.
 
 ### Assign one complete artifact
 
-The semantic keys remain problem_frame, product_contract and verification_report.
+The active submission keys are `product_contract` and `verification_report`.
 Start captures mandatory original, upstream and candidate inputs. Repeat
 `--input-ref` for additional local files actually supplied. Mandatory inputs
 apply even when no additional input is needed.
@@ -183,7 +182,6 @@ It completes the semantic artifact only at the returned submission_path:
 
 | Key | Assigned run-relative file |
 | --- | --- |
-| problem_frame | 30_execution/sub/<audit-id>/brief.md |
 | product_contract | 30_execution/sub/<audit-id>/contract.yaml |
 | verification_report | 30_execution/sub/<audit-id>/report.md |
 
@@ -233,8 +231,7 @@ Choose exactly one request mode before initialization:
 
 The revision initializer accepts only a completed same-target release whose verification report is `READY` with every current requirement `PASS` and whose active contract, report, manifest, inspection, and archive still match the candidate binding captured at verification PASS. Any broad, ambiguous, incompatible, incomplete, missing, or drifted baseline returns `FRESH_REQUIRED`, creates no run, and must be reframed as a new request rather than silently downgraded.
 
-A revision produces one complete current `product_contract.yaml`, and a complete
-current `problem_frame.md` when using A. The contract must add `revision_control.mode: DELTA`, copy the exact baseline identity, hash every unchanged requirement with its linked acceptance records, and map every requested change/non-change exactly once while covering every baseline and current requirement. Each map entry carries its disposition, baseline/current requirement references, source/test/documentation/packaging references, migration impact, and `ALL_APPLICABLE_REQUIREMENTS` reverification scope.
+A revision produces one complete current `product_contract.yaml`. The contract must add `revision_control.mode: DELTA`, copy the exact baseline identity, hash every unchanged requirement with its linked acceptance records, and map every requested change/non-change exactly once while covering every baseline and current requirement. Each map entry carries its disposition, baseline/current requirement references, source/test/documentation/packaging references, migration impact, and `ALL_APPLICABLE_REQUIREMENTS` reverification scope.
 
 Preserve older handoffs and label their migration role `SUPERSEDED_CONTEXT` in prose. Cite them through an existing permitted `source_context.authority` value; `SUPERSEDED_CONTEXT` is not an authority enum. Existing runs remain read-compatible, but a run without the complete captured candidate binding is not revision-baseline eligible.
 
@@ -259,71 +256,24 @@ Before running the initializer, apply the `NEW_PRODUCT` or exact-baseline `REVIS
   --run-dir <run-dir>
 ```
 
-For A, if intake is semantically ready, pass it and enter framing with two separate calls:
+### Pass intake and enter contract
 
-```powershell
-..\..\.venv\Scripts\python.exe pipeline_ops.py --format json update-state `
-  --run-dir <run-dir> `
-  --to-stage intake `
-  --stage-status PASSED `
-  --gate-status PASSED `
-  --evidence-ref build-request@<version> `
-  --rationale "The active request preserves the approved outcome, target, constraints, and handoff." `
-  --next-action "Start intent realization."
+New B requests use `handoff.next_stage: contract` for both direct intent and
+supplied handoffs. Bind a supplied handoff with its local path/hash in
+`source_context`. The initializer binds the request's exact bytes in
+`active_artifacts.build_request.content_sha256`.
 
-..\..\.venv\Scripts\python.exe pipeline_ops.py --format json update-state `
-  --run-dir <run-dir> `
-  --to-stage framing `
-  --stage-status IN_PROGRESS `
-  --gate-status IN_PROGRESS `
-  --rationale "Intent realization started from the active request." `
-  --next-action "Produce and persist problem_frame.md."
-```
-
-### Pass framing and enter contract
-
-This section applies to A only. For an already prepared run, validate its current
-request, adopted brief, original source/delegation snapshots and readiness, then
-use only the contract-entry call below. Do not repeat Realizer or mark A passed twice.
-
-Audit and activate the complete current realization brief with
-`finalize-semantic-return --artifact problem_frame --role intent_realizer`.
-Use the original owner only for an unmarked historical run. Validate the run. Then:
-
-```powershell
-..\..\.venv\Scripts\python.exe pipeline_ops.py --format json update-state `
-  --run-dir <run-dir> `
-  --to-stage framing `
-  --stage-status PASSED `
-  --gate-status PASSED `
-  --evidence-ref problem-frame@<version> `
-  --evidence-ref intent_realizer:<invocation-ref> `
-  --rationale "The framing artifact permits contract authoring without material guessing." `
-  --next-action "Start product-contract authoring."
-
-..\..\.venv\Scripts\python.exe pipeline_ops.py --format json update-state `
-  --run-dir <run-dir> `
-  --to-stage contract `
-  --stage-status IN_PROGRESS `
-  --gate-status IN_PROGRESS `
-  --rationale "Contract authoring started from the active request and frame." `
-  --next-action "Produce, validate, and persist product_contract.yaml."
-```
-
-### Pass contract and enter repository analysis
-
-For direct B, initialize with existing request `handoff.next_stage: contract`,
-then pass intake and enter contract with the following calls. The initializer
-binds request bytes in the existing `active_artifacts.build_request.content_sha256`.
-Absent/framing next_stage preserves the existing prepared route; no new schema
-version, stage or status enum is introduced.
+For a historical run with already-passed framing, validate the active request,
+brief, original sources and delegation. Retain the recorded route and frame
+identity and use only the contract-entry call below. Incomplete historical
+framing stays read-only.
 
 ```powershell
 ..\..\.venv\Scripts\python.exe pipeline_ops.py --format json update-state `
   --run-dir <run-dir> --to-stage intake --stage-status PASSED --gate-status PASSED `
   --evidence-ref build-request@<version> `
-  --rationale "Clear intent and existing authority support direct Root and Contractor intake." `
-  --next-action "Start direct contract intake."
+  --rationale "The request and its source context support Root and Contractor intake." `
+  --next-action "Start product-contract authoring."
 
 ..\..\.venv\Scripts\python.exe pipeline_ops.py --format json update-state `
   --run-dir <run-dir> --to-stage contract --stage-status IN_PROGRESS --gate-status IN_PROGRESS `
@@ -331,13 +281,12 @@ version, stage or status enum is introduced.
   --next-action "Return the complete current product contract."
 ```
 
-Direct framing stays PENDING with no active frame; it is not a passed requirement.
-Both routes now use the same commands below and all remaining gates. Every newly
-bound request requires exact `build-request` version/hash in contract
-`source_artifacts`, plus `problem-frame` version/hash only for prepared runs.
-Declared local source snapshots in `source_context` are checked by path/hash.
-Supply these identities before the Contractor invocation; Root must not patch
-the returned semantic body to add missing source records.
+Contractor cites the exact `build-request` version/hash in contract
+`source_artifacts`, plus the recorded `problem-frame` version/hash on a
+historical route with a completed frame. Supply these identities and actual
+original inputs before invoking Contractor.
+
+### Pass contract and enter repository analysis
 
 Audit and activate the complete current contract with `finalize-semantic-return --artifact product_contract --role product_contract_agent` before validation. A revision contract must contain a complete, coverage-valid `revision_control`; a delta-only fragment is invalid.
 
@@ -372,11 +321,21 @@ Audit and activate the complete current contract with `finalize-semantic-return 
 
 Pass the repository gate with read-only analysis evidence, then enter implementation.
 Before editing, assess independent work under the
-[delegation policy](../../../delegation-policy.md). On dispatch-bound runs,
-record the host identities and activities of all implementation, integration and
-repair participants. Explorer findings support repository analysis.
+[delegation policy](../../../delegation-policy.md). Give Root and workers an
+implementation brief with scope, agreed interfaces and the relevant REQ/ACC IDs
+from the registered contract. On dispatch-bound runs, record the host identities
+and activities of all implementation, integration and repair participants.
+Explorer findings support repository analysis.
 
 ### Test, package the candidate, and pass implementation
+
+For new or changed executable behavior, write or adapt the linked acceptance
+tests before production edits. Run the same behavioral assertions first against
+the pre-change implementation for RED and then after the change for GREEN.
+Record the expected behavioral reason for RED. If a check already passes, retain
+that result and check that the assertion would detect the plausible wrong
+behavior. Use the contract's named inspection, analysis or demonstration for
+criteria that call for it.
 
 ```powershell
 ..\..\.venv\Scripts\python.exe pipeline_ops.py --format json run-tests `

@@ -26,14 +26,15 @@ inputs belong in `intent_deliver/`.
 
 ### Build Tool Pipeline Routing
 
-- Use `$intent-tool-pipeline` as the combined entry point; A and B remain independently callable. Read its optional-workflows reference before offering documentation rework.
-
+- Use `$intent-tool-pipeline` to route local tool requests. Read its
+  optional-workflows reference before offering documentation rework.
 - Use `$build-tool-pipeline` for approved new or behaviorally revised local tools
-  under `codex_workspace/` needing staged delivery, a product contract, tests,
-  independent verification, and release packaging.
-- Use `$intent-realization` for Workflow A when converged intent needs realized
-  conditions and delegation. Workflow B starts with Root + Contractor from a
-  prepared handoff or sufficiently clear direct intake; do not repeat A automatically.
+  under `codex_workspace/` needing a contract, implementation, tests, independent
+  verification and release. New Workflow B requests use
+  `handoff.next_stage: contract` and bind supplied handoffs as source context.
+- Workflow A is retired. Keep historical framing evidence read-only. A run
+  with already-passed framing may continue at B contract intake after validation
+  and when delivery is authorized.
 - Do not route framework maintenance, demo-only work, scratch testing, simple
   isolated fixes, generic analysis, status work, or standalone documentation edits without a new verified release request
   into the pipeline.
@@ -43,7 +44,7 @@ inputs belong in `intent_deliver/`.
   deliveries use repository-root `deliverables/`; governed releases retain the
   tool-local location and gates. A local delivery cannot bypass an unfinished
   or failed governed operation or become an eligible baseline.
-- At governed A/B intake and resume, read the
+- At governed B intake and resume, read the
   [Root authority rules](docs/governance/Root_Autonomy_Instruction_v0.3.md),
   [delegation and delta procedure](docs/governance/Root_Delegation_and_Delta_Procedure_v0.3.md),
   relevant lightweight fields of the
@@ -105,7 +106,7 @@ materially improves speed or quality; Root owns integration and final validation
   assign exclusive files in isolated workspaces, and proceed with Root's
   complementary work while eligible workers are active. Root integrates accepted
   changes and runs the integrated tests.
-- The custom semantic roles `intent_realizer`, `collaborative_intent_shaping_agent`,
+- The custom semantic roles `collaborative_intent_shaping_agent`,
   `product_contract_agent`, and `independent_verifier` forbid nested delegation.
   This restriction also applies to general-purpose executors in governed
   Contractor and Verifier assignments. Built-in workers and explorers retain
@@ -116,30 +117,23 @@ materially improves speed or quality; Root owns integration and final validation
 ### Reusable Semantic Roles and Workflow Binding
 
 - `collaborative_intent_shaping_agent` and `problem-framing` are available for
-  general problem and intent framing; selecting either does not start Workflow A/B.
-- `problem_framer` and `collaborative_intent_framing_agent` are retired.
-  Preserve historical owner identities and hashes. If an unmarked historical run
-  needs a fresh `problem_framer` invocation, report that missing-role dependency
-  as blocked pending an explicitly authorized migration or restoration; do not
-  substitute the successor under the retired identity.
-- Selecting a role does not start Workflow A/B. For ordinary use, Root supplies
-  the task, authorized sources, judgment scope, and return format. Preserve
-  read-only roles, verifier independence, and the prohibition on further delegation.
-- For every governed A/B or historical-run invocation/resume, load and bind the
-  required Skill and role adapter through the
+  general problem and intent framing outside governed delivery.
+- The `intent_realizer`, `problem_framer` and `collaborative_intent_framing_agent`
+  registrations are retired. Preserve historical artifacts, owners and hashes.
+- For ordinary role use, Root supplies the task, authorized sources, judgment
+  scope and return format. Preserve each role's permissions and delegation limits.
+- For each governed B assignment, load and bind the required skill and adapter
+  through the
   [invocation procedure](../../.agents/skills/build-tool-pipeline/references/invocation.md).
-  Missing procedural dependencies do not permit fallback to ordinary mode.
-- For control revision `1.1` or `1.2`, the three artifact roles
-  write only their assigned noncanonical submission under the bound procedure.
-  Ordinary semantic reasoning stays reusable; pipeline commands and schemas stay
-  in adapters. Legacy calls retain their original complete-body transport.
-  Root registers unchanged bytes and consumers read actual registered artifacts.
-  Verify effective role reload before using the conditional write procedure.
+  Missing procedural dependencies block the affected assignment.
+- Under control `1.1` or `1.2`, Contractor and Verifier write only their assigned
+  noncanonical submissions. Legacy calls retain complete-body transport. Root
+  registers unchanged bytes and consumers read the actual registered artifacts.
 - Selected control `1.2` inherits those ownership and round rules and
-  additionally use the workflow-owned [procedure binding](docs/contracts/procedure-binding.md).
+  additionally uses the workflow-owned [procedure binding](docs/contracts/procedure-binding.md).
   The child loads the exact assignment and mandatory original procedures.
   Commands enforce binding at admission and forward use.
-- For direct or prepared Workflow B, follow the
+- For Workflow B, follow the
   [executor selection and dispatch procedure](../../.agents/skills/build-tool-pipeline/references/invocation.md#select-workflow-b-executors).
   Check callable types and capacity, use distinct Contractor and Verifier
   identities, and keep Verifier separate from all candidate implementation,

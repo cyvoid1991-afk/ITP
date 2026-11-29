@@ -23,8 +23,9 @@ After contract readiness and before product edits, inspect the active contract,
 implementation scope and live agent inventory. Account for retained threads and
 reserve capacity for required roles. For each worthwhile independent assignment,
 agree the interface, identify the worker's exclusive files and isolated workspace,
-and specify an observable integration result. Give the worker the relevant
-contract and ask for a reviewable change with test commands and results.
+and specify an observable integration result. Give the worker the registered contract and an implementation brief with the
+relevant REQ and ACC IDs. Ask for a reviewable change with test commands and
+behavioral RED/GREEN evidence for new or changed executable behavior.
 
 Dispatch when useful work can proceed in parallel and capacity permits. Continue
 the complementary Root task while the worker is active. Reuse eligible workers
@@ -60,7 +61,7 @@ identity and the observed integration result.
 - Before assigning a custom role, read its configuration under
   [.codex/agents/](../.codex/agents/) and its applicable task instructions.
   Preserve its read-only or isolated-probe write boundary and delegation limits.
-- The current custom roles `product_intake_consultant`, `intent_realizer`,
+- The current custom roles `product_intake_consultant`,
   `product_contract_agent`, `independent_verifier`, `theoretical_analysis_agent`,
   and `collaborative_intent_shaping_agent`
   must not spawn subagents.
@@ -79,9 +80,9 @@ identity and the observed integration result.
 
 Role selection never grants ambient write permission or selects a pipeline.
 Preserve reusable semantic reasoning; bind procedure-specific paths, schemas,
-commands and lifecycle rules outside it. The three artifact roles may author an
-exact new noncanonical result only under their explicit task-procedure exception.
-Ordinary Realizer/Contractor calls stay read-only; Verifier evidence stays isolated.
+commands and lifecycle rules outside it. Contractor and Verifier may author an exact new noncanonical result only
+under the task's explicit procedure exception. Ordinary Contractor calls stay
+read-only and Verifier evidence stays isolated.
 Parent-inherited runtime permissions are separate from this authorized write scope.
 Root retains canonical registration and state ownership.
 

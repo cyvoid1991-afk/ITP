@@ -1,6 +1,6 @@
 ---
 name: build-tool-pipeline
-description: Deliver an approved local software tool through Workflow B using prepared intent or direct Root and Contractor intake, followed by implementation, tests, independent verification, bounded repair, and release. Use for new or revised tools under codex_workspace/ needing staged delivery. Exclude framework maintenance, simple isolated fixes, generic analysis, and standalone documentation editing without a verified release request.
+description: Deliver an approved local software tool through Workflow B. Root and Contractor start from the request and any supplied handoff, then proceed through contract-led tests, implementation, independent verification, bounded repair, and release. Use for new or revised tools under codex_workspace/ needing staged delivery. Exclude framework maintenance, simple isolated fixes, generic analysis, and standalone documentation editing without a verified release request.
 ---
 
 # Build Tool Pipeline
@@ -13,7 +13,7 @@ Paths such as `docs/`, `codex_workspace/`, `workspace/`, `intent_deliver/`,
 `test_workspace/` and `deliverables/` in this workflow are relative to that tool root.
 Shared `.agents/` and `.codex/` paths are relative to the Nexus_AI root.
 Run workflow command examples from the tool directory; use the root virtual environment.
-General research or standalone role use does not start Workflow A/B.
+General research and standalone role use stay outside governed delivery.
 
 
 Turn one approved build request into a verified local deliverable while preserving user authority, semantic-agent independence, deterministic gates, and a resumable evidence trail.
@@ -29,8 +29,8 @@ Turn one approved build request into a verified local deliverable while preservi
 3. Confirm that the request identifies a concrete tool or code deliverable. If it does not, return to ordinary repository handling.
 4. Keep Root Codex in charge of run state, changes applied to the official product tree, and release.
 5. Give each owned artifact one active writer. Workers prepare implementation changes in isolated workspaces.
-6. Treat every nonzero control-plane result as a stopped gate. Do not reinterpret or bypass it.
-7. For governed semantic role and read-only explorer invocations, read [invocation.md](references/invocation.md), name the applicable skill and adapter, and supply current inputs. Start every `intent_realizer`, `product_contract_agent`, `independent_verifier`, and read-only `explorer` invocation with `role-boundary start`. For semantic artifacts, complete the invocation through `finalize-semantic-return`, which finishes the boundary audit and activates the complete owner-authored artifact as one transaction; selected threshold process review instead finishes its audit without semantic activation. A `BOUNDARY_VIOLATION` result prohibits artifact activation, gate PASS, and stage advancement.
+6. A nonzero control-plane result stops the affected gate. A planned RED test attempt records the expected missing behavior while implementation remains in progress.
+7. Follow [invocation.md](references/invocation.md) for Contractor, Verifier and read-only explorer work. Name the applicable skill and adapter, supply current inputs, and start the audit with `role-boundary start`. Use `finalize-semantic-return` to audit and register owner-authored semantic artifacts in one transaction. Complete an explorer or threshold process review with `role-boundary finish`. A boundary violation blocks artifact activation and advancement.
 8. Keep top-level delegation Root-owned. Root may spawn bounded agents for independent work. Semantic role assignments prohibit further delegation for every executor. Built-in workers and explorers retain the execution environment's current delegation authority.
 
 ### Selected runs and legacy behavior
@@ -74,9 +74,7 @@ assume that it did.
 - Before initializing a run and before every spawn, check the host's callable
   types, live agent inventory, and available capacity. Account for retained
   threads even when their most recent turn is complete.
-- Workflow A requires the exact callable `intent_realizer`. Prepared B needs
-  that role only if a scoped return to A is necessary. For direct or prepared B,
-  select Contractor and Verifier executors individually using the
+- Select Contractor and Verifier executors individually using the
   [dispatch procedure](references/invocation.md#select-workflow-b-executors).
   Check effective instructions and assigned-file permissions. Refresh a stale
   custom role's context before relying on that registration.
@@ -96,14 +94,13 @@ assume that it did.
   If dispatch fails after a baseline and protected bytes subsequently change,
   use a new invocation and baseline on resume.
 
-Accept the user's best available intent, including UX-only input. In Workflow A,
-Root and the intent realizer discover and resolve missing implementation conditions with
-bounded evidence gathering; a complete engineering guide is not an intake
-prerequisite. Keep open-ended theoretical experimentation, model exploration, and
-engineering-deliberation research outside this delivery pipeline when it requires
-a new objective or cannot be bounded to the requested outcome. Return the specific
-unresolved decision and useful evidence, not a generic request for a better handoff.
-Do not consume a repair attempt merely to explore alternatives.
+Accept the user's best available intent, including UX-only input. Root and
+Contractor resolve missing conditions during intake and contract authoring with
+bounded evidence gathering. The user supplies the intended outcome and any
+material decisions reserved to them. Keep open-ended research and new objectives
+outside this delivery pipeline. When a decision blocks progress, return the
+specific question and the evidence gathered so far. Reserve repair attempts for
+eligible failures.
 
 ## Optional documentation work
 Before candidate packaging, assess the product documentation using
@@ -117,29 +114,19 @@ Documentation-only editing without release uses the rework skill.
 
 ## Create the Run
 
-First select the entry path, independently of NEW_PRODUCT versus REVISION:
+Start new governed delivery in Workflow B with Root and Contractor. Set
+`handoff.next_stage: contract` on every new request. If the user supplies
+a handoff, retain it and its available original sources as authorized
+`source_context` inputs. Contractor checks those inputs against the intended
+outcome and existing delegation. Record the intake rationale and leave the
+compatibility framing stage and gate `PENDING` with no active frame.
 
-- **Prepared A → B:** resume the existing initialized run with the audited current
-  Realizer brief and source/delegation handoff. B starts with Root and Contractor
-  consuming those identities. If both workflows are authorized at initialization,
-  select dispatch binding for B then and carry it into the prepared handoff.
-  Resume the same run when A has already completed.
-- **Direct B:** for sufficiently clear intent, Root and Contractor perform the
-  first substantive intake. Set existing `handoff.next_stage: contract` before
-  initialization. Record why original intent, scope, authority and acceptance
-  basis are sufficient. Keep framing stage/gate PENDING and frame null; no fake PASS.
-- **Preparation needed:** use `$intent-realization` for Workflow A with
-  `handoff.next_stage: framing` (also the absent-field legacy default). Stop at
-  the consumable handoff when only preparation was requested. A does not authorize B.
-
-External-chat A material is a source snapshot, not automatically an audited native
-Realizer artifact. Either A adopts it through the exact role and existing finalizer,
-or B explicitly uses the direct route with Contractor review. Preserve authorship.
-Select the route once; a material return records the affected question and sources
-in the existing bounce-back/delegation records. Never rewrite a consumed route to
-evade gates. A direct run requiring a native A return pauses and links a separate
-preparation run; its eventual B continuation consumes the authorized source snapshot
-on the direct route or explicitly hands over to the prepared run. No invented frame.
+Workflow A is retired. Preserve historical A runs and their evidence. An existing
+run that already passed framing with an audited current brief may enter B at
+contract when delivery is authorized. Validate the request, original sources
+and brief, and preserve the recorded owner, byte identity and route. An incomplete
+A run stays read-only. If delivery is separately authorized, its useful material
+can enter a new B request as source context.
 
 Normalize the user request into an active artifact-contract `1.0` `build_request.yaml`. Preserve the user's words through source references, distinguish approved decisions from assumptions, and expose blockers. Choose exactly one initialization mode:
 
@@ -152,14 +139,10 @@ Before normalizing a revision request, inspect the target product's authoritativ
 
 Collect each history link written as `Local delivery record: ` followed by a backtick-enclosed repository-relative manifest JSON path. Follow the minor skill's [local-delivery intake procedure](../minor-tool-revision/references/local-delivery.md) to validate those records and retain their exact hashes in the existing hash-bound `source_context` before initialization. For external authoritative source, supply exact-byte record snapshots inside the pipeline project using existing permitted context fields; this enables discovery without changing B target or baseline eligibility. The initializer checks discovered records and retains a receipt without changing the request schema. Carry source behavior, package scope, and limitations into cumulative delta evidence; package records never establish a verified baseline. A known coherent local patch base may exist while the formal pipeline baseline is unknown. Do not bypass a failed B gate by creating a local package.
 
-The initializer creates a run-state `1.1` control record with
-`control.intent_realization: "1.0"` and records `control.revision_baseline` only for
-an eligible revision. When A is needed, new runs use `intent_realizer`;
-`problem_framer` is excluded from the new-run workflow. Keep the `framing` stage and `problem_frame` key/path as
-compatibility names. Unmarked historical runs retain their recorded owner and
-semantics; do not relabel their artifacts or hashes. Existing run-state `1.0`
-records remain read-compatible, but a legacy run without the fully captured
-verified-candidate binding is not eligible as a delta baseline.
+The initializer records `control.revision_baseline` only for an eligible
+revision. The `framing` stage and `problem_frame` key remain for compatibility.
+Historical records retain original owners and hashes. Exact delta-baseline
+eligibility still requires the fully captured verified-candidate binding.
 
 Initialize the fixed run hierarchy with:
 
@@ -174,22 +157,23 @@ To opt into dispatch evidence for a new control `1.2` run, add
 
 Never reuse or overwrite an existing run directory. Resume an existing run from its active artifacts instead.
 
-Treat earlier handoffs and plans that predate the current artifact contract as `SUPERSEDED_CONTEXT`: preserve the files, cite them through ordinary `source_context` records when useful, and build a complete current request and contract, plus a frame only on the prepared path. `SUPERSEDED_CONTEXT` is a migration label, not a new `source_context.authority` enum value. Do not overwrite old evidence or imply that read compatibility makes it an eligible revision baseline.
+Preserve earlier handoffs and plans. Cite useful material through
+`source_context` and build a complete current request and contract.
+`SUPERSEDED_CONTEXT` remains a prose migration label. Use the existing
+authority values and exact revision-baseline checks.
 
 ## Execute the Stages
 
-Run the applicable stages in this order; B's first substantive collaboration is
-Root + Contractor. A may already be complete or unnecessary:
+Run the applicable stages in this order:
 
 1. `intake`
-2. Workflow A intent realization when needed (compatibility stage `framing`)
-3. `contract`
-4. `repository_analysis`
-5. `implementation`
-6. candidate packaging and inspection as verification evidence, without release authorization
-7. `verification`
-8. `repair` only when verification returns an eligible failure
-9. `release`
+2. `contract`
+3. `repository_analysis`
+4. `implementation`
+5. candidate packaging and inspection
+6. `verification`
+7. `repair` only after an eligible verifier failure
+8. `release`
 
 At every stage:
 
@@ -204,25 +188,9 @@ At every stage:
 
 Have Root own and persist `00_intake/build_request.yaml`. Preserve the user's
 original request/source references, outcome, target, constraints and delegated
-decisions. Intake may contain unresolved technical conditions for realization;
-do not require the user to design the implementation. A fundamentally unclear
-outcome requires focused discussion before starting a governed delivery run.
-
-### Intent realization
-
-Invoke the exact custom role `intent_realizer` with
-`.agents/skills/intent-realization/SKILL.md`. Legacy calls remain read-only and
-return the complete brief. Selected "1.1" calls complete that same full brief at
-their assigned submission_path and return its actual identity/status compactly. Audit and activate through
-`finalize-semantic-return`; a revision must reason from both the exact baseline
-and the complete current request, not only a patch note. The original
-`problem-framing` skill remains available to Root for general discussion; it is
-not the mandated procedure or custom role for this new-run stage.
-
-Require source-linked derived conditions, concrete failure cases, justified
-default policies, unresolved decisions and evidence needs. Root supplies relevant
-repository evidence and executes any needed probes. Do not ask the realizer to
-implement, write the binding REQ/ACC catalog, or verify the product.
+decisions. Root and Contractor identify unresolved conditions against the
+original intent and any supplied handoff. A fundamentally unclear outcome needs
+focused discussion before starting governed delivery.
 
 ### Root coordination and critical review
 
@@ -233,13 +201,13 @@ explorer only for a concrete independent repository question
 when it fits the retained-agent budget; otherwise Root reads the code directly.
 Never run protected-tree writes during a read-only boundary audit.
 
-Assign realization, contract authorship and independent verification to their
-governed owners. Root owns implementation and integration. If a required role
-has no eligible executor, preserve the run and its blocker for a valid handoff.
+Contractor authors the contract and the Verifier owns independent judgment.
+Root owns implementation and integration. If a required role has no eligible
+executor, preserve the run and its blocker.
 
-Realizer and Contractor correct omissions in their own artifacts when the supplied
-evidence settles them. For an outstanding issue, the specialist returns to Root
-the sources checked, precise question, practical differences between plausible
+Contractor corrects contract omissions when evidence settles them. For an
+outstanding issue, Contractor gives Root the sources checked, precise question,
+practical differences between plausible
 answers, and a recommendation when supported. Root brings a material user-reserved
 choice to the user after checking existing evidence and authority. The specialist
 incorporates the answer and reevaluates readiness. Record the sources, question,
@@ -250,11 +218,12 @@ the actual decision. Do not invent an additional automatic repair allowance.
 
 ### Contract
 
-At B intake, compare the original source intent, delegation and cumulative changes
-against the prepared handoff or direct request. Contractor corrects source-resolved
-obligations in B and sends outstanding questions to Root. Root resolves gaps within
-existing authority and sends only the affected material user-reserved choice
-upstream. An implementation discrepancy goes to bounded repair after a verifier failure.
+At intake, compare the original source intent, delegation and cumulative changes
+against the request and any supplied handoff. Contractor corrects obligations
+when the sources settle them and sends outstanding questions to Root. Root
+resolves gaps within existing authority and brings material user-reserved
+choices to the user. Implementation discrepancies enter bounded repair after
+an eligible Verifier failure.
 
 Assign the `product_contract_agent` role to the selected Contractor executor.
 Name [contract-adapter.md](references/contract-adapter.md) and require the
@@ -263,29 +232,35 @@ Legacy calls return the full body. Selected `1.1` and `1.2` calls write only the
 assigned submission and return its identity and status. Audit and register the
 unchanged contract using `finalize-semantic-return`, then run `validate-contract`.
 
-Supply original authorized intent sources and delegation, plus the realization
-brief when one exists. Newly initialized requests are SHA-256-bound in run state.
-The complete contract must list `build-request` version and `content_sha256` in
-`source_artifacts`, and also the active `problem-frame` version/hash for prepared
-runs. Direct contracts omit the nonexistent frame. Bind local original-intent and
-delegation snapshots in request `source_context` using repository-relative `path`
-and `content_sha256`; preserve originals, not a Root paraphrase alone. Final byte
-hashes live outside the artifact they identify. Legacy unbound inputs retain their
-interface; do not silently relabel historical evidence. Adoption and advancement
-check consumed-input currency, while an intermediate owner correction remains possible.
-Require an independent source-to-obligation comparison: challenge unsupported
-defaults, unnecessary restrictions, missing conditions and a plausible behavior
-that would pass the proposed checklist but violate the purpose. A realizer PASS
-does not compel contract PASS. The realizer owns feasibility/condition proposals;
-the contractor owns requirements and the checkable acceptance checklist. Preserve
-accepted, rejected and deferred consequential proposals with reasons under the
-existing contract decisions, assumptions and blockers; avoid duplicate catalogs.
+Supply original authorized intent sources, delegated decisions, the request
+and any supplied handoff. Cite the exact `build-request` version and hash in
+contract `source_artifacts`. Only a continuing historical run with completed
+framing cites its active `problem-frame` version and hash. Bind local intent,
+delegation and supplied handoff snapshots by path and SHA-256 in the request's
+`source_context`. Root checks consumed-input currency at adoption and
+advancement. Contractor evaluates supplied proposals independently against source
+intent, proposed defaults, failure modes and practical constraints.
 
-For a `REVISION`, require the full current contract plus `revision_control.mode: DELTA`, the exact `revision_control.baseline`, hash-bound `unchanged_requirements`, and an `impact_map` that covers every requested change and explicit non-change exactly once. Each map entry records its disposition, baseline/current requirement references, source/test/documentation/packaging references, migration impact, and `ALL_APPLICABLE_REQUIREMENTS` reverification scope. Classify every baseline and current requirement exactly once as unchanged or impacted, keep those sets disjoint, and treat a changed shared acceptance record as impacting every linked requirement. Delta framing never weakens the verification gate.
+Contractor designs the behavioral acceptance criteria in the contract. Write
+observable, source-linked `REQ-###` requirements and link each to its `ACC-###`
+checks. Define inputs, expected outputs or state changes, and how to check them.
+Cover a representative success case, consequential boundaries or failure paths,
+and a falsifying case that would expose a plausible wrong implementation. For
+example, when an empty file must be rejected, specify both a valid file that
+produces the expected result and an empty file that emits the exact diagnostic
+and exits with code 2. Use executable checks where the behavior can be measured,
+and name the applicable inspection, analysis or demonstration for other
+obligations. Tie cases to actual requirements and risks.
+
+For a `REVISION`, require the full current contract plus `revision_control.mode: DELTA`, the exact `revision_control.baseline`, hash-bound `unchanged_requirements`, and an `impact_map` that covers every requested change and explicit non-change exactly once. Each map entry records its disposition, baseline/current requirement references, source/test/documentation/packaging references, migration impact, and `ALL_APPLICABLE_REQUIREMENTS` reverification scope. Classify every baseline and current requirement exactly once as unchanged or impacted, keep those sets disjoint, and treat a changed shared acceptance record as impacting every linked requirement. A delta contract still requires verification of all applicable requirements.
 
 When revising any active semantic artifact, use `finalize-semantic-return` rather than an ad hoc archive/swap. It copies the active bytes to history, verifies a same-directory temporary payload, atomically replaces the canonical path, activates the validated identity, and restores exact prior bytes on failure. `role-boundary finish` followed by `persist-artifact` remains available only for migration-compatible older orchestration. Never leave `run_state.json` pointing at a missing artifact during an archive/swap.
 
-Do not implement until contract readiness is `PASS` or `PASS_WITH_ASSUMPTIONS` and every carried assumption is visible.
+Implementation starts only when contract readiness is `PASS` or
+`PASS_WITH_ASSUMPTIONS` and the carried assumptions are visible. Root passes the
+registered contract, relevant REQ and ACC IDs, agreed interfaces, scope and
+expected evidence in the implementation brief. Each worker receives its
+acceptance cases and exclusive file ownership.
 
 Reject a self-referential acceptance sequence. An applicable requirement judged before release may require the inspected candidate package and may require proof that release is still pending, but it must not require the verifier's already-completed report or Root's future final release-gate decision as input to that same verification. Keep final release authorization as a Root orchestration invariant evaluated after `READY`.
 
@@ -316,6 +291,16 @@ and tests the combined work. Record a material reason for direct work or the spl
 in the existing implementation notes. The Verifier judges the integrated candidate
 from a separate context.
 
+For new or changed executable behavior, use the contract's relevant acceptance
+cases to write or adapt tests before changing production code. Run them against
+the pre-change implementation and retain RED evidence when a test fails for
+the expected behavioral reason. If a case already passes, record that result
+and determine whether the behavior already exists or the test misses the
+contract. For non-executable criteria, collect evidence with the named method.
+Then implement the change and rerun the same behavioral assertions for GREEN.
+Keep positive, falsifying and applicable regression cases in the integrated
+suite. Correct test infrastructure failures before assessing RED.
+
 Run the active shell-free test plan on the official product tree with
 `run-tests --attempt-id <unique-id>` before requesting implementation `PASSED`.
 The command writes immutable evidence under
@@ -338,7 +323,7 @@ binding changes.
 
 After implementation, tests, candidate packaging, and package inspection pass, run `prepare-verification` against a plan bound to the exact active contract, manifest, inspection, and archive paths and SHA-256 values. Require an immutable PASS attempt, one extraction, complete fresh command repetition, PASS cleanup evidence, no undeclared-dependency or protected-mutation diagnostic, and `python_audit_status: PASS` for every recognized Python command. A missing or disabled Python audit activation is a failed attempt, not an optional evidence gap. The harness prepares deterministic evidence only: `independent_verifier_judgment` remains `NOT_PERFORMED`, and its layered argv/environment/entrypoint/Python-audit controls are not an OS sandbox.
 
-At this pre-verifier boundary, a null current verification report is the normal state because the independent verifier has not produced its judgment yet. Require and protect the active build request, product contract, run state, source, manifest, inspection, and archive; protect the required problem frame on the prepared path. Direct B has no frame to manufacture. If an already active verification report exists during a later attempt, protect its exact identity too; a malformed non-null report entry still fails closed.
+At this pre-verifier boundary, a null current verification report is the normal state because the independent verifier has not produced its judgment yet. Require and protect the active build request, product contract, run state, source, manifest, inspection, and archive; protect any audited frame carried forward from a completed historical A run. If an already active verification report exists during a later attempt, protect its exact identity too; a malformed non-null report entry still fails closed.
 
 After the harness passes, enter verification as `IN_PROGRESS` to open the
 report-registration window. Start the `independent_verifier` role boundary for
@@ -347,7 +332,11 @@ Give it original governed inputs, the registered contract, exact candidate
 identities, harness attempt and cleanup evidence, test evidence, release
 manifest, package inspection, documentation, and repair history. Require
 it to use the independent-verification workflow and explicitly named
-[verification-adapter.md](references/verification-adapter.md). The legacy probe
+[verification-adapter.md](references/verification-adapter.md). The Verifier
+independently assesses every applicable requirement, including whether the
+acceptance checks distinguish expected behavior from plausible wrong behavior.
+Use passing tests and RED/GREEN evidence alongside direct candidate checks or
+authorized probes where needed. The legacy probe
 allowance is `40_verification/probes/**`. Selected `1.1` and `1.2` artifact calls
 use only the exact assigned report file and their own
 `40_verification/probes/<audit-id>/` directory. Symlink or junction escape is a
@@ -412,14 +401,17 @@ Keep these semantic and persistence boundaries:
 | Artifact | Semantic owner | Persistence owner |
 | --- | --- | --- |
 | `build_request.yaml` | User intent; Root normalization | Root |
-| `problem_frame.md` | `intent_realizer` (new runs); recorded legacy owner for old runs | Root |
+| Historical `problem_frame.md` | Recorded historical owner | Retained evidence |
 | `product_contract.yaml` | `product_contract_agent` | Root |
 | `run_state.json` | Root and approved control-plane transitions | Root/control plane |
 | `verification_report.md` | `independent_verifier` | Root |
 
 Treat `test_results.json`, `release_manifest.json`, `package_inspection.json`, and the completion report as deterministic or reporting evidence, not new semantic coordination artifacts.
 
-For new runs, each active `problem_frame` (when applicable), `product_contract`, and `verification_report` reference must include artifact version, canonical path, SHA-256, semantic owner, `root_codex` persistence owner, source invocation reference, and matching role-boundary PASS evidence. Filesystem existence alone never activates an artifact.
+Each active `product_contract` and `verification_report` reference carries the
+artifact version, canonical path, SHA-256, semantic owner, `root_codex`
+persistence owner, source invocation and matching boundary PASS evidence.
+Historical frame references preserve their recorded identities.
 
 ## Decide or Escalate
 
@@ -427,7 +419,7 @@ Resolve discoverable context and reversible implementation choices without inter
 
 Stop and ask the user when progress requires a material unresolved behavior, scope or UX decision outside existing intent and delegated authority, new external authority, an unsafe action, an incompatible contract change, a waiver, or acceptance of material risk. Routine choices already covered by delegation do not require another approval. Record the blocker or approval in `run_state.json`; do not rely on chat history alone.
 
-First attempt bounded realization work using relevant evidence. When the unresolved
+First investigate the question with bounded evidence gathering. When the unresolved
 matter requires open-ended theoretical experimentation, model exploration, or a
 new product objective, preserve the resolved parts and return the exact decision
 for separate discussion. Missing technical guidance alone is not a blocker.

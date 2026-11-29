@@ -1,8 +1,9 @@
 # Bound workflow assignment entry
 
 **For an explicitly selected `1.2` run, load the workflow-owned assignment before
-performing the assigned semantic work.** Ordinary and legacy roles retain their
-existing procedures. Role selection alone does not select this workflow.
+performing the assigned semantic work.** Use this entry for Contractor,
+Verifier and threshold process review. Archived framing bindings record
+earlier procedures.
 
 Root supplies the task intent/authorized decisions, project root, run directory,
 role, invocation and baseline SHA-256. From the repository root run the installed

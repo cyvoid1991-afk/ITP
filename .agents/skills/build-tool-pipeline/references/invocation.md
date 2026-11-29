@@ -16,24 +16,21 @@ mandatory binding blocks registration and forward use for every executor.
 new-run default override; follow the
 [rollout procedure](../../../../tools/intent-tool-pipeline/docs/contracts/agent-rollout.md).
 
-This reference applies to Workflow A, Workflow B and resuming their governed
-historical runs. A custom role by itself does not select any of these workflows.
-Root selects the applicable procedure and binds it in the invocation; the role
-retains its independent semantic judgment and common runtime restrictions.
+This reference applies to Workflow B including a continuing historical run
+with an already-passed frame. Root selects and binds the applicable procedure.
+The role retains its semantic judgment and runtime restrictions.
 
 ## Select and load the adapter
 
 | Assignment | Governed role | Required procedure and adapter |
 | --- | --- | --- |
-| Workflow A or scoped realization return | `intent_realizer` | [intent-realization](../../intent-realization/SKILL.md), including its Governed run adapter |
-| Prepared or direct Workflow B contract | `product_contract_agent` | [author-product-contract](../../author-product-contract/SKILL.md) and [contract-adapter.md](contract-adapter.md) |
+| Workflow B contract | `product_contract_agent` | [author-product-contract](../../author-product-contract/SKILL.md) and [contract-adapter.md](contract-adapter.md) |
 | Workflow B verification or revalidation | `independent_verifier` | [independent-verification](../../independent-verification/SKILL.md) and [verification-adapter.md](verification-adapter.md) |
-| Unmarked historical run with the recorded framing owner (fresh invocation blocked: retired role) | `problem_framer` | [problem-framing](../../problem-framing/SKILL.md) and [framing-adapter.md](framing-adapter.md) |
 
-The `problem_framer` registration is retired. Historical artifact validation
-retains its identity, but a fresh invocation is blocked pending explicitly
-authorized migration or restoration. Do not invoke the successor under the old
-name or relabel historical evidence. Workflow A continues to require its exact registered role.
+Workflow A is retired. Existing frames retain their recorded owners and hashes.
+The [Workflow A archive](../../../retired/intent-realization/SKILL.md) and
+[legacy framing adapter](framing-adapter.md) document the prior formats and
+procedure identities for validation of historical records.
 
 Root names the required procedure and adapter in each invocation or follow-up.
 The agent reads the relevant documents before producing its governed return.
@@ -44,9 +41,10 @@ remain authoritative for exact field names and report structure.
 
 ## Select Workflow B executors
 
-For direct or prepared B, inspect the host's callable types and live thread
-capacity before initializing the run. Select each role independently. Use the
-registered `product_contract_agent` or `independent_verifier` type when callable.
+For B with direct intent or a supplied handoff, inspect the host's callable
+types and live thread capacity before initializing the run. Select each role
+independently. Use the registered `product_contract_agent` or
+`independent_verifier` type when callable.
 A host that lacks either type may use its `general-purpose` type for that role
 on a dispatch-bound run. A mixed pair is supported. Budget for two distinct
 host agent identities, even if the roles run sequentially. Check the actual
@@ -66,11 +64,9 @@ remains pending and the release gate stays closed.
 
 ### Opt in and retain host dispatch evidence
 
-For a fresh direct or prepared control `1.2` run, pass
+For a new control `1.2` B run, pass
 `--dispatch-root-id <host-root-agent-or-thread-id>` to `initialize_run.py` to
-select the dispatch evidence protocol. On a combined A-to-B run, select it
-when initializing the run that will carry the prepared handoff. It governs the
-B assignments and both executor types. A fallback executor requires a
+select dispatch binding. It governs both executor types. A fallback executor requires a
 dispatch-bound run. Resume an existing run with its recorded selector and,
 when needed, a compatible installation that can recover its original procedure
 bytes.
@@ -123,8 +119,8 @@ For each governed B assignment, Root follows this order:
    boundary and verification gates. Return any findings to the implementation
    team and revalidate against the newly identified candidate after repair.
 
-For example, from `tools/intent-tool-pipeline/` on POSIX, initialize a direct or
-prepared run after checking capacity:
+For example, from `tools/intent-tool-pipeline/` on POSIX, initialize a B run
+after checking capacity. The request uses `handoff.next_stage: contract`:
 
 ```sh
 ../../.venv/bin/python ../../.agents/skills/build-tool-pipeline/scripts/initialize_run.py \
@@ -200,7 +196,7 @@ directory; threshold process review has no probe-parent grant.
 
 Root compares the returned identity with the actual file and registers it through
 finalize-semantic-return with --expected-source-sha256. Root then reads the actual
-registered brief/contract/report; downstream consumers read the registered body
+registered contract or report; downstream consumers read the registered body
 and its original sources rather than only the compact message. Registration is
 not readiness. Do not routinely re-author or duplicate the specialist judgment;
 check source/authority consistency, deterministic gates and unresolved decisions.

@@ -13,23 +13,17 @@ Paths such as `docs/`, `codex_workspace/`, `workspace/`, `intent_deliver/`,
 `test_workspace/` and `deliverables/` in this workflow are relative to that tool root.
 Shared `.agents/` and `.codex/` paths are relative to the Nexus_AI root.
 Run workflow command examples from the tool directory; use the root virtual environment.
-General research or standalone role use does not start Workflow A/B.
+General research and standalone role use stay outside governed delivery.
 
 
 Use this skill when a problem requires a structured framing process beyond ordinary discussion.
 Root may use it directly or as the procedure for the `collaborative_intent_shaping_agent` role;
-invoking a particular agent is not required. Selecting this skill does not start
-intent-realization or build-tool-pipeline. General framing work requires no
-pipeline run state, fixed artifact format, or pipeline gates.
+invoking a particular agent is not required. General framing work requires no
+pipeline run state, fixed artifact format or pipeline gates.
 
-Only when resuming an unmarked historical build run whose recorded owner is
-`problem_framer`, also
-read [the legacy framing adapter](../build-tool-pipeline/references/framing-adapter.md).
-The `problem_framer` registration is retired. A fresh invocation of that recorded
-owner is blocked pending an explicitly authorized migration or restoration;
-do not relabel historical artifacts or substitute the successor under that identity.
-Only that adapter requires the repository artifact format and exact revision rules.
-New Workflow A runs use intent-realization; ordinary discussion uses neither adapter.
+The [legacy framing adapter](../build-tool-pipeline/references/framing-adapter.md)
+documents the format for historical `problem_framer` records. Preserve those
+artifacts and their original owners when using them as historical evidence.
 
 This skill stays within problem framing; it does not grant implementation,
 contract ownership, or independent verification authority.
