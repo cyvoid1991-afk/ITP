@@ -87,15 +87,20 @@ def _prior_agents(run, role):
             yield baseline["dispatch"]["agent_id"]
 
 
+def _capture_subject(root, run, state, role):
+    from .dispatch_subject import source_snapshot, verifier_subject
+
+    if role == VERIFIER:
+        return verifier_subject(root, run, state)
+    return source_snapshot(root, run, state)
+
+
 def start_dispatch(root, run, state, role, invocation, ref):
     if not enabled(state, role):
         if ref is not None:
             raise InputError("host dispatch requires a selected Workflow B assignment")
         return None
-    from .dispatch_subject import source_snapshot, verifier_subject
-
-    snapshot = verifier_subject if role == VERIFIER else source_snapshot
-    subject = snapshot(root, run, state)
+    subject = _capture_subject(root, run, state, role)
     dispatch = _observed(root, run, ref, subject["source_root"])
     if set(dispatch) != set(FIELDS):
         raise InputError("host dispatch observation fields differ from the required envelope")
@@ -109,9 +114,7 @@ def start_dispatch(root, run, state, role, invocation, ref):
 
 def validate_subject(root, run, state, dispatch):
     if dispatch:
-        from .dispatch_subject import source_snapshot, verifier_subject
-        snapshot = verifier_subject if dispatch["role"] == VERIFIER else source_snapshot
-        current = snapshot(root, run, state)
+        current = _capture_subject(root, run, state, dispatch["role"])
         if any(dispatch.get(k) != v for k, v in current.items()):
             raise InputError("assigned contract, candidate or product source changed")
 
