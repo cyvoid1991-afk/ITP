@@ -19,7 +19,6 @@ from pipeline_control.result import CommandResult
 from pipeline_control.state import update_bounce_back, update_state
 from pipeline_control.test_runner import run_test_plan
 from pipeline_control.validation import (
-    parse_problem_frame_readiness,
     parse_verification_results,
     validate_contract_file,
     validate_run_directory,
@@ -30,7 +29,6 @@ from pipeline_control.validation import (
 TIMESTAMP = "2026-08-15T12:00:00+09:00"
 STAGES = [
     "intake",
-    "framing",
     "contract",
     "repository_analysis",
     "implementation",
@@ -53,7 +51,6 @@ def _contract() -> dict:
         },
         "source_artifacts": [
             {"artifact_id": "build-request", "version": 1},
-            {"artifact_id": "problem-frame", "version": 1},
         ],
         "readiness": {"status": "PASS", "rationale": "The observable contract is complete."},
         "product": {
@@ -89,7 +86,7 @@ def _contract() -> dict:
                 "category": "FUNCTIONAL",
                 "title": "Stable output",
                 "statement": "The command emits stable output.",
-                "source_refs": ["problem-frame@1"],
+                "source_refs": ["build-request@1"],
                 "acceptance_refs": ["ACC-001"],
             }
         ],
@@ -135,46 +132,8 @@ def _build_request() -> dict:
         "user_decisions": [],
         "assumptions": [],
         "blockers": [],
-        "handoff": {"readiness": "PASS", "next_stage": "framing", "required_inputs": ["build-request"], "rationale": "Ready."},
+        "handoff": {"readiness": "PASS", "next_stage": "contract", "required_inputs": ["build-request"], "rationale": "Ready."},
     }
-
-
-def _problem_frame() -> str:
-    headings = [
-        "Contract Metadata",
-        "Completion Status",
-        "Input Reviewed",
-        "Active Problem",
-        "Objective and User Need",
-        "Target UX Flow",
-        "Scope",
-        "Non-Scope",
-        "Inputs and Outputs",
-        "Failure Behavior",
-        "Constraints",
-        "Assumptions",
-        "Decisions",
-        "Open Issues and Blockers",
-        "Validation Needs",
-        "Handoff Readiness",
-    ]
-    sections = []
-    for heading in headings:
-        body = "Fixture content."
-        if heading == "Contract Metadata":
-            body = "\n".join(
-                [
-                    "- Schema version: `1.0`",
-                    "- Artifact ID: `problem-frame`",
-                    "- Version: `1`",
-                    "- Lifecycle status: `ACTIVE`",
-                    "- Semantic owner: `problem_framer`",
-                ]
-            )
-        elif heading == "Completion Status":
-            body = "PASS — The fixture is ready for contract authoring."
-        sections.append(f"## {heading}\n\n{body}")
-    return "# Problem Frame\n\n" + "\n\n".join(sections) + "\n"
 
 
 def _verification_report() -> str:
@@ -195,22 +154,6 @@ def _verification_report() -> str:
         ("Root Return", "- Overall assessment: `READY`"),
     ]
     return "# Verification Report\n\n" + "\n\n".join(f"## {heading}\n\n{body}" for heading, body in headings) + "\n"
-
-
-@pytest.mark.parametrize(
-    ("declaration", "expected"),
-    [
-        ("PASS", "PASS"),
-        ("`PASS` — A prior condition was BLOCKED.", "PASS"),
-        ("PASS_WITH_ASSUMPTIONS — PASS remains possible after review.", "PASS_WITH_ASSUMPTIONS"),
-        ("`BLOCKED` — A PASS decision requires further evidence.", "BLOCKED"),
-    ],
-)
-def test_problem_frame_readiness_preserves_status_and_allows_rationale_mentions(
-    declaration: str, expected: str,
-) -> None:
-    text = f"## Completion Status\n\n{declaration}\n\nPASS is appropriate when readiness is established.\n"
-    assert parse_problem_frame_readiness(text) == expected
 
 
 @pytest.mark.parametrize(
@@ -289,13 +232,10 @@ def _state(current_stage: str = "release", current_status: str = "PASSED") -> di
             )
     active = {
         "build_request": {"artifact_id": "build-request", "version": 1, "path": "00_intake/build_request.yaml"},
-        "problem_frame": None,
         "product_contract": None,
         "run_state": {"artifact_id": "run-state", "version": 1, "path": "30_execution/run_state.json"},
         "verification_report": None,
     }
-    if current_index >= STAGES.index("framing"):
-        active["problem_frame"] = {"artifact_id": "problem-frame", "version": 1, "path": "10_framing/problem_frame.md"}
     if current_index >= STAGES.index("contract"):
         active["product_contract"] = {"artifact_id": "product-contract", "version": 1, "path": "20_contract/product_contract.yaml"}
     if current_stage in {"verification", "repair", "release"}:
@@ -321,42 +261,34 @@ def _state(current_stage: str = "release", current_status: str = "PASSED") -> di
     }
 
 
-def _direct_contract(run: Path) -> dict:
+def _bound_contract(run: Path) -> dict:
     contract = _contract()
     contract["source_artifacts"] = [{
         "artifact_id": "build-request", "version": 1,
         "content_sha256": sha256_file(run / "00_intake/build_request.yaml"),
     }]
-    contract["requirements"][0]["source_refs"] = ["build-request@1"]
     return contract
 
 
 def _write_run(
-    project_root: Path, *, current_stage: str = "release", current_status: str = "PASSED", direct: bool = False,
+    project_root: Path, *, current_stage: str = "release", current_status: str = "PASSED", controlled: bool = False,
 ) -> Path:
     run = project_root / "run"
-    for directory in ("00_intake", "10_framing", "20_contract", "30_execution", "40_verification", "50_release"):
+    for directory in ("00_intake", "20_contract", "30_execution", "40_verification", "50_release"):
         (run / directory).mkdir(parents=True, exist_ok=True)
-    request = _build_request()
-    if direct:
-        request["handoff"]["next_stage"] = "contract"
     request_path = run / "00_intake/build_request.yaml"
-    request_path.write_text(yaml.safe_dump(request, sort_keys=False), encoding="utf-8")
-    if not direct:
-        (run / "10_framing/problem_frame.md").write_text(_problem_frame(), encoding="utf-8")
-    contract = _direct_contract(run) if direct else _contract()
+    request_path.write_text(yaml.safe_dump(_build_request(), sort_keys=False), encoding="utf-8")
+    contract = _bound_contract(run)
     (run / "20_contract/product_contract.yaml").write_text(yaml.safe_dump(contract, sort_keys=False), encoding="utf-8")
     (run / "40_verification" / "verification_report.md").write_text(_verification_report(), encoding="utf-8")
-    (run / "30_execution" / "run_state.json").write_text(json.dumps(_state(current_stage, current_status), indent=2) + "\n", encoding="utf-8")
-    if direct:
-        state = _enable_boundary_control(run)
-        state["active_artifacts"]["build_request"]["content_sha256"] = sha256_file(request_path)
-        state["active_artifacts"]["problem_frame"] = None
+    state = _state(current_stage, current_status)
+    state["active_artifacts"]["build_request"]["content_sha256"] = sha256_file(request_path)
+    if controlled:
+        state["schema_version"] = "1.1"
+        state["control"] = {"semantic_role_boundary": "1.0", "verification_validation_identity": None}
         if current_stage == "contract" and current_status == "IN_PROGRESS":
             state["active_artifacts"]["product_contract"] = None
-        next(stage for stage in state["stages"] if stage["id"] == "framing")["status"] = "PENDING"
-        state["gates"] = [gate for gate in state["gates"] if gate["id"] != "GATE-FRAMING"]
-        (run / "30_execution/run_state.json").write_text(json.dumps(state, indent=2), encoding="utf-8")
+    (run / "30_execution" / "run_state.json").write_text(json.dumps(state, indent=2) + "\n", encoding="utf-8")
     return run
 
 
@@ -377,18 +309,6 @@ def _write_test_plan(project_root: Path, exit_code: int = 0) -> Path:
     path = project_root / "test_plan.json"
     path.write_text(json.dumps(plan), encoding="utf-8")
     return path
-
-
-def _enable_boundary_control(run: Path) -> dict:
-    state_path = run / "30_execution" / "run_state.json"
-    state = json.loads(state_path.read_text(encoding="utf-8"))
-    state["schema_version"] = "1.1"
-    state["control"] = {
-        "semantic_role_boundary": "1.0",
-        "verification_validation_identity": None,
-    }
-    state_path.write_text(json.dumps(state, indent=2) + "\n", encoding="utf-8")
-    return state
 
 
 def _clean_boundary(
@@ -517,8 +437,7 @@ def test_read_only_semantic_role_canonical_mutation_is_boundary_violation(
     role: str,
     relative_path: str,
 ) -> None:
-    run = _write_run(tmp_path, current_stage="intake", current_status="PASSED", direct=True)
-    _enable_boundary_control(run)
+    run = _write_run(tmp_path, current_stage="intake", current_status="PASSED", controlled=True)
     invocation_ref = f"{role}-direct-write"
     started = start_role_boundary(tmp_path, run, role=role, invocation_ref=invocation_ref, timestamp=TIMESTAMP)
     assert started.ok, started.as_dict()
@@ -541,8 +460,7 @@ def test_read_only_semantic_role_canonical_mutation_is_boundary_violation(
 
 
 def test_verifier_probe_write_is_allowed_and_canonical_report_write_is_rejected(tmp_path: Path) -> None:
-    run = _write_run(tmp_path, current_stage="intake", current_status="PASSED", direct=True)
-    _enable_boundary_control(run)
+    run = _write_run(tmp_path, current_stage="intake", current_status="PASSED", controlled=True)
 
     allowed_start = start_role_boundary(
         tmp_path,
@@ -591,8 +509,7 @@ def test_verifier_probe_write_is_allowed_and_canonical_report_write_is_rejected(
 
 @pytest.mark.parametrize("operation", ["delete", "rename"])
 def test_boundary_detects_unauthorized_delete_and_rename(tmp_path: Path, operation: str) -> None:
-    run = _write_run(tmp_path, current_stage="intake", current_status="PASSED", direct=True)
-    _enable_boundary_control(run)
+    run = _write_run(tmp_path, current_stage="intake", current_status="PASSED", controlled=True)
     invocation_ref = f"explorer-{operation}"
     started = start_role_boundary(
         tmp_path,
@@ -622,8 +539,7 @@ def test_boundary_detects_unauthorized_delete_and_rename(tmp_path: Path, operati
 
 @pytest.mark.parametrize("operation", ["truncate", "overwrite"])
 def test_boundary_detects_unauthorized_truncate_and_overwrite(tmp_path: Path, operation: str) -> None:
-    run = _write_run(tmp_path, current_stage="intake", current_status="PASSED", direct=True)
-    _enable_boundary_control(run)
+    run = _write_run(tmp_path, current_stage="intake", current_status="PASSED", controlled=True)
     started = start_role_boundary(
         tmp_path,
         run,
@@ -652,9 +568,9 @@ def test_boundary_detects_unauthorized_truncate_and_overwrite(tmp_path: Path, op
 
 
 def test_boundary_failure_restores_run_state_and_blocks_progression(tmp_path: Path) -> None:
-    run = _write_run(tmp_path, current_stage="intake", current_status="PASSED", direct=True)
-    original = _enable_boundary_control(run)
+    run = _write_run(tmp_path, current_stage="intake", current_status="PASSED", controlled=True)
     state_path = run / "30_execution" / "run_state.json"
+    original = json.loads(state_path.read_bytes())
     started = start_role_boundary(
         tmp_path,
         run,
@@ -688,7 +604,7 @@ def test_boundary_failure_restores_run_state_and_blocks_progression(tmp_path: Pa
     assert restored["gates"] == original["gates"]
 
     returned_body = tmp_path / "violated_contract.yaml"
-    returned_body.write_text(yaml.safe_dump(_direct_contract(run)), encoding="utf-8")
+    returned_body.write_text(yaml.safe_dump(_bound_contract(run)), encoding="utf-8")
     rejected_persistence = persist_semantic_artifact(
         tmp_path,
         run,
@@ -719,8 +635,8 @@ def test_boundary_failure_restores_run_state_and_blocks_progression(tmp_path: Pa
 
 
 def test_root_persistence_records_hash_provenance_and_only_then_activates(tmp_path: Path) -> None:
-    run = _write_run(tmp_path, current_stage="intake", current_status="PASSED", direct=True)
-    state_before = _enable_boundary_control(run)
+    run = _write_run(tmp_path, current_stage="intake", current_status="PASSED", controlled=True)
+    state_before = json.loads((run / "30_execution/run_state.json").read_bytes())
     assert state_before["active_artifacts"]["product_contract"] is None
     persisted = _persist_fixture_artifact(
         tmp_path,
@@ -728,7 +644,7 @@ def test_root_persistence_records_hash_provenance_and_only_then_activates(tmp_pa
         artifact_key="product_contract",
         role="product_contract_agent",
         invocation_ref="contractor-return-1",
-        body=yaml.safe_dump(_direct_contract(run), sort_keys=False),
+        body=yaml.safe_dump(_bound_contract(run), sort_keys=False),
         suffix=".yaml",
     )
     assert persisted.ok, persisted.as_dict()
@@ -752,7 +668,6 @@ def test_root_persistence_records_hash_provenance_and_only_then_activates(tmp_pa
 @pytest.mark.parametrize(
     ("stage_id", "artifact_key", "relative_path"),
     [
-        ("framing", "problem_frame", "10_framing/problem_frame.md"),
         ("contract", "product_contract", "20_contract/product_contract.yaml"),
         ("verification", "verification_report", "40_verification/verification_report.md"),
     ],
@@ -824,7 +739,7 @@ def test_terminal_verification_transition_without_report_is_atomic(tmp_path: Pat
 
 
 def test_contract_registers_during_in_progress_contract_stage(tmp_path: Path) -> None:
-    run = _write_run(tmp_path, current_stage="intake", current_status="PASSED", direct=True)
+    run = _write_run(tmp_path, current_stage="intake", current_status="PASSED", controlled=True)
     (run / "20_contract/product_contract.yaml").unlink()
     entered = update_state(
         run,
@@ -846,7 +761,7 @@ def test_contract_registers_during_in_progress_contract_stage(tmp_path: Path) ->
         artifact_key="product_contract",
         role="product_contract_agent",
         invocation_ref="contractor-in-progress-registration",
-        body=yaml.safe_dump(_direct_contract(run), sort_keys=False),
+        body=yaml.safe_dump(_bound_contract(run), sort_keys=False),
         suffix=".yaml",
     )
 
@@ -856,29 +771,31 @@ def test_contract_registers_during_in_progress_contract_stage(tmp_path: Path) ->
 
 
 @pytest.mark.parametrize("terminal_status", ["PASSED", "FAILED", "BLOCKED"])
-def test_terminal_framing_requires_registered_problem_frame(
+def test_terminal_contract_requires_registered_product_contract(
     tmp_path: Path,
     terminal_status: str,
 ) -> None:
-    run = _write_run(tmp_path, current_stage="framing", current_status=terminal_status)
+    run = _write_run(tmp_path, current_stage="contract", current_status=terminal_status)
     state_path = run / "30_execution" / "run_state.json"
     state = json.loads(state_path.read_text(encoding="utf-8"))
-    state["active_artifacts"]["problem_frame"] = None
+    state["active_artifacts"]["product_contract"] = None
     state_path.write_text(json.dumps(state, indent=2) + "\n", encoding="utf-8")
-    (run / "10_framing" / "problem_frame.md").unlink()
+    (run / "20_contract" / "product_contract.yaml").unlink()
 
     validation = validate_run_directory(tmp_path, run)
 
     assert not validation.ok
-    assert "ACTIVE_ARTIFACT" in {item.code for item in validation.diagnostics}
+    assert any(
+        item.code == "ACTIVE_ARTIFACT" and item.path == "$.active_artifacts.product_contract"
+        for item in validation.diagnostics
+    )
 
 
 def test_role_boundary_and_persistence_cli_round_trip(
     tmp_path: Path,
     capsys: pytest.CaptureFixture[str],
 ) -> None:
-    run = _write_run(tmp_path, current_stage="intake", current_status="PASSED", direct=True)
-    _enable_boundary_control(run)
+    run = _write_run(tmp_path, current_stage="intake", current_status="PASSED", controlled=True)
     common = ["--project-root", str(tmp_path), "--format", "json"]
     assert main(
         common
@@ -915,7 +832,7 @@ def test_role_boundary_and_persistence_cli_round_trip(
     ) == 0
     finished = json.loads(capsys.readouterr().out)
     source = tmp_path / "cli_product_contract.yaml"
-    source.write_text(yaml.safe_dump(_direct_contract(run), sort_keys=False), encoding="utf-8")
+    source.write_text(yaml.safe_dump(_bound_contract(run), sort_keys=False), encoding="utf-8")
     assert main(
         common
         + [
@@ -940,14 +857,14 @@ def test_role_boundary_and_persistence_cli_round_trip(
 
 
 def test_release_is_blocked_when_active_verification_hash_changes_after_validation(tmp_path: Path) -> None:
-    run = _write_run(tmp_path, current_stage="intake", current_status="PASSED", direct=True)
+    run = _write_run(tmp_path, current_stage="intake", current_status="PASSED", controlled=True)
     assert _persist_fixture_artifact(
         tmp_path,
         run,
         artifact_key="product_contract",
         role="product_contract_agent",
         invocation_ref="contract-return-release",
-        body=yaml.safe_dump(_direct_contract(run), sort_keys=False),
+        body=yaml.safe_dump(_bound_contract(run), sort_keys=False),
         suffix=".yaml",
     ).ok
     report_persist = _persist_fixture_artifact(
@@ -1020,8 +937,7 @@ def test_legacy_completed_run_remains_read_compatible_without_boundary_metadata(
 
 
 def test_verifier_allowed_path_symlink_escape_is_rejected_when_supported(tmp_path: Path) -> None:
-    run = _write_run(tmp_path, current_stage="intake", current_status="PASSED", direct=True)
-    _enable_boundary_control(run)
+    run = _write_run(tmp_path, current_stage="intake", current_status="PASSED", controlled=True)
     started = start_role_boundary(
         tmp_path,
         run,
@@ -1052,7 +968,7 @@ def test_verifier_allowed_path_symlink_escape_is_rejected_when_supported(tmp_pat
 
 
 def test_update_state_applies_allowed_transition_atomically_and_rejects_jump(tmp_path: Path) -> None:
-    run = _write_run(tmp_path, current_stage="intake", current_status="PASSED", direct=True)
+    run = _write_run(tmp_path, current_stage="intake", current_status="PASSED", controlled=True)
     result = update_state(
         run,
         to_stage="contract",
@@ -1085,7 +1001,7 @@ def test_update_state_applies_allowed_transition_atomically_and_rejects_jump(tmp
 
 
 def test_update_bounce_back_creates_and_resolves_only_in_event_namespace(tmp_path: Path) -> None:
-    run = _write_run(tmp_path, current_stage="contract", current_status="IN_PROGRESS", direct=True)
+    run = _write_run(tmp_path, current_stage="contract", current_status="IN_PROGRESS", controlled=True)
     state_path = run / "30_execution" / "run_state.json"
     original = json.loads(state_path.read_text(encoding="utf-8"))
     create_payload = {
@@ -1154,7 +1070,7 @@ def test_update_bounce_back_creates_and_resolves_only_in_event_namespace(tmp_pat
 
 
 def test_update_bounce_back_rejects_invalid_candidate_without_changing_state(tmp_path: Path) -> None:
-    run = _write_run(tmp_path, current_stage="contract", current_status="IN_PROGRESS", direct=True)
+    run = _write_run(tmp_path, current_stage="contract", current_status="IN_PROGRESS", controlled=True)
     state_path = run / "30_execution" / "run_state.json"
     before = state_path.read_bytes()
     invalid_payload = {
@@ -1186,7 +1102,7 @@ def test_update_bounce_back_cli_reads_payload_and_reports_created_event(
     tmp_path: Path,
     capsys: pytest.CaptureFixture[str],
 ) -> None:
-    run = _write_run(tmp_path, current_stage="contract", current_status="IN_PROGRESS", direct=True)
+    run = _write_run(tmp_path, current_stage="contract", current_status="IN_PROGRESS", controlled=True)
     payload_path = tmp_path / "create_bounce_back.yaml"
     payload_path.write_text(
         yaml.safe_dump(
@@ -1239,7 +1155,7 @@ def test_update_bounce_back_cli_reads_payload_and_reports_created_event(
 
 
 def test_run_state_validator_rejects_bounce_back_inserted_into_stages() -> None:
-    state = _state("framing", "IN_PROGRESS")
+    state = _state("contract", "IN_PROGRESS")
     state["stages"].append(
         {
             "id": "BB-001",
@@ -1299,6 +1215,8 @@ def test_failed_tests_prevent_release_transition(tmp_path: Path) -> None:
 
 def test_repair_transition_counts_attempts_and_enforces_limit(tmp_path: Path) -> None:
     run = _write_run(tmp_path, current_stage="verification", current_status="FAILED")
+    state_path = run / "30_execution" / "run_state.json"
+    exhausted_state = json.loads(state_path.read_bytes())
     accepted = update_state(
         run,
         to_stage="repair",
@@ -1311,10 +1229,8 @@ def test_repair_transition_counts_attempts_and_enforces_limit(tmp_path: Path) ->
         timestamp="2026-08-15T13:05:00+09:00",
     )
     assert accepted.ok, accepted.as_dict()
-    state_path = run / "30_execution" / "run_state.json"
     assert json.loads(state_path.read_text(encoding="utf-8"))["repair"]["active_attempt"] == 1
 
-    exhausted_state = _state("verification", "FAILED")
     exhausted_state["repair"]["active_attempt"] = 2
     exhausted_state["repair"]["last_failure_ref"] = "verification-report@0"
     state_path.write_text(json.dumps(exhausted_state, indent=2) + "\n", encoding="utf-8")

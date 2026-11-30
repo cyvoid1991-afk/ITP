@@ -20,7 +20,7 @@ from pipeline_control.validation import validate_run_directory
 from pipeline_control.verifier_harness import prepare_verification
 from test_pipeline_control import (
     TIMESTAMP,
-    _direct_contract,
+    _bound_contract,
     _persist_fixture_artifact,
     _prepare_package_fixture,
     _verification_report,
@@ -188,7 +188,7 @@ def test_pre_verifier_harness_rejects_malformed_nonnull_report_entry(tmp_path: P
 
 
 def test_public_fresh_sequence_prepares_before_report_then_passes_verification(tmp_path: Path) -> None:
-    run = _write_run(tmp_path, current_stage="intake", current_status="PASSED", direct=True)
+    run = _write_run(tmp_path, current_stage="intake", current_status="PASSED", controlled=True)
     for relative in (
         "20_contract/product_contract.yaml",
         "40_verification/verification_report.md",
@@ -221,7 +221,7 @@ def test_public_fresh_sequence_prepares_before_report_then_passes_verification(t
         artifact_key="product_contract",
         role="product_contract_agent",
         invocation_ref="fresh-sequence-contract",
-        body=yaml.safe_dump(_direct_contract(run), sort_keys=False),
+        body=yaml.safe_dump(_bound_contract(run), sort_keys=False),
         suffix=".yaml",
     )
     assert contract.ok, contract.as_dict()

@@ -4,10 +4,9 @@ from __future__ import annotations
 
 import json
 import os
-from pathlib import Path, PurePosixPath
+from pathlib import Path
 import subprocess
 import sys
-import tarfile
 
 import pytest
 import yaml
@@ -17,10 +16,9 @@ import pipeline_control.finalize_journal as journal
 from pipeline_control.artifacts import finalize_semantic_return, persist_semantic_artifact
 from pipeline_control.boundary import finish_role_boundary, start_role_boundary
 from pipeline_control.io_utils import atomic_write_json, sha256_bytes, sha256_file
-from pipeline_control.procedures import load_role_assignment
-from pipeline_control.validation import validate_run_directory, validate_run_state_data
+from pipeline_control.validation import validate_run_directory
 from test_semantic_finalize import (
-    CONTRACT_HISTORY_V1, CONTRACT_PATH, FINALIZED_AT, STARTED_AT, _direct_contract, _write_contract_body, _write_run,
+    CONTRACT_HISTORY_V1, CONTRACT_PATH, FINALIZED_AT, STARTED_AT, _bound_contract, _write_contract_body, _write_run,
 )
 from test_pipeline_control import _verification_report
 
@@ -29,7 +27,7 @@ def _selected(root: Path) -> Path:
     run = _write_run(root)
     state_path = run / "30_execution/run_state.json"
     state = json.loads(state_path.read_bytes())
-    state["control"].update(semantic_role_boundary="1.1", intent_realization="1.0", semantic_registrations={}, latest_verification_result=None)
+    state["control"].update(semantic_role_boundary="1.1", semantic_registrations={}, latest_verification_result=None)
     state["repair"].update(maximum_attempts=4, rounds=[])
     atomic_write_json(state_path, state)
     assert validate_run_directory(root, run).ok
@@ -39,7 +37,7 @@ def _selected(root: Path) -> Path:
 def _contract_submission(
     root: Path, run: Path, name: str = "pc", version: int = 1, *, blocked: bool = False, input_refs: tuple = (),
 ) -> dict:
-    body = _direct_contract(run, version)
+    body = _bound_contract(run, version)
     if blocked:
         body["readiness"] = {"status": "BLOCKED", "rationale": "Owner reports unresolved intent ambiguity."}
     started = start_role_boundary(root, run, role="product_contract_agent", invocation_ref=name,
@@ -58,74 +56,6 @@ def _call(root: Path, run: Path, request: dict):
 
 def _tx(run: Path, request: dict) -> Path:
     return journal.transaction_path(run, request["role"], request["invocation_ref"])
-
-
-def historical_run(root: Path) -> Path:
-    archive_path = Path(__file__).with_name("fixtures") / "historical_a_finalize.tar.xz"
-    with tarfile.open(archive_path, "r:xz") as archive:
-        for member in archive:
-            relative = PurePosixPath(member.name)
-            assert member.isfile() and relative.parts[0] == "run" and ".." not in relative.parts
-            assert "\\" not in member.name and ":" not in member.name
-            target = root.joinpath(*relative.parts)
-            target.parent.mkdir(parents=True, exist_ok=True)
-            source = archive.extractfile(member)
-            assert source is not None
-            with source, target.open("xb") as output:
-                output.write(source.read())
-    run = root / "run"
-    for stage in ("20_contract", "40_verification", "50_release"):
-        (run / stage).mkdir()
-    return run
-
-
-def _historical_submission(run: Path, invocation: str) -> dict:
-    role = "intent_realizer"
-    tx_path = journal.transaction_path(run, role, invocation)
-    baseline_path = run / "30_execution/role_boundary/baselines" / tx_path.name
-    baseline = json.loads(baseline_path.read_bytes())
-    source = run / baseline["submission"]["path"]
-    return dict(artifact_key="problem_frame", role=role, invocation_ref=invocation,
-                baseline_sha256=sha256_file(baseline_path), source_path=source,
-                expected_source_sha256=sha256_file(source), timestamp=FINALIZED_AT)
-
-
-@pytest.mark.parametrize(("invocation", "current"), [("brief-v1", False), ("brief-v2", True)])
-def test_retired_workflow_records_validate_and_replay(tmp_path: Path, invocation: str, current: bool) -> None:
-    run = historical_run(tmp_path)
-    result = validate_run_directory(tmp_path, run)
-    assert result.ok, result.as_dict()
-    request = _historical_submission(run, invocation)
-    before = {path.relative_to(run): path.read_bytes() for path in run.rglob("*") if path.is_file()}
-    replay = _call(tmp_path, run, request)
-    assert replay.ok, replay.as_dict()
-    assert replay.data["replayed"] is True and replay.data["is_current"] is current
-    state = json.loads((run / "30_execution/run_state.json").read_bytes())
-    assert replay.data["receipt"] == state["control"]["semantic_registrations"][_tx(run, request).stem]
-    assert replay.data["receipt"]["producer_role"] == "intent_realizer"
-    assert before == {path.relative_to(run): path.read_bytes() for path in run.rglob("*") if path.is_file()}
-    state["active_artifacts"]["problem_frame"]["semantic_owner"] = "problem_framer"
-    assert "SEMANTIC_OWNER" in {item.code for item in validate_run_state_data(state)}
-
-
-def test_retired_workflow_cannot_start_load_or_activate_a_pending_submission(tmp_path: Path) -> None:
-    run = historical_run(tmp_path)
-    request = _historical_submission(run, "brief-pending")
-    before = {path.relative_to(run): path.read_bytes() for path in run.rglob("*") if path.is_file()}
-    results = [
-        start_role_boundary(tmp_path, run, role=role, invocation_ref="new", artifact_key="problem_frame")
-        for role in ("intent_realizer", "problem_framer")
-    ]
-    results.extend([
-        load_role_assignment(tmp_path, run, role=request["role"], invocation_ref=request["invocation_ref"],
-                             baseline_sha256=request["baseline_sha256"]),
-        _call(tmp_path, run, request),
-        persist_semantic_artifact(tmp_path, run, artifact_key="problem_frame", source_path=request["source_path"],
-                                  source_invocation_ref=request["invocation_ref"], boundary_evidence_ref="unused"),
-    ])
-    for result in results:
-        assert not result.ok and "WORKFLOW_A_RETIRED" in {item.code for item in result.diagnostics}, result.as_dict()
-    assert before == {path.relative_to(run): path.read_bytes() for path in run.rglob("*") if path.is_file()}
 
 
 def test_selected_receipt_and_read_only_replay(tmp_path: Path) -> None:
@@ -271,7 +201,7 @@ def test_actual_process_exit_is_recoverable(tmp_path: Path, point: str) -> None:
     serializable = {key: str(value) if isinstance(value, Path) else value for key, value in request.items()}
     script = """
 import json, os, sys
-from pathlib import Path, PurePosixPath
+from pathlib import Path
 import pipeline_control.artifacts as a
 import pipeline_control.finalize_journal as j
 root, run, request, point = Path(sys.argv[1]), Path(sys.argv[2]), json.loads(sys.argv[3]), sys.argv[4]

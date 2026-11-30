@@ -8,7 +8,7 @@ import yaml
 from pipeline_control.io_utils import sha256_file
 from test_agent_control import _request_source
 from test_agent_rollout import INITIALIZER, REPO, _cli, _json_process
-from test_two_workflows import _current_contract
+from test_pipeline_gates import _current_contract
 
 
 @pytest.fixture

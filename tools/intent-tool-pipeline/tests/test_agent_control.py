@@ -18,7 +18,7 @@ from pipeline_control.test_runner import run_test_plan
 from pipeline_control.validation import validate_control_metadata, validate_run_directory
 from pipeline_control.verifier_harness import prepare_verification
 from test_build_tool_pipeline_skill import _request
-from test_two_workflows import STAMP, initializer
+from test_pipeline_gates import STAMP, initializer
 
 
 def _request_source(root):
@@ -47,16 +47,30 @@ def test_explicit_initializer_preserves_each_control_revision(tmp_path, revision
         "1.0": "LEGACY", "1.1": "ARTIFACT_SUBMISSION", "1.2": "PROCEDURE_BOUND",
     }[revision]
     state = json.loads((run / "30_execution/run_state.json").read_text())
+    assert [stage["id"] for stage in state["stages"]] == [
+        "intake", "contract", "repository_analysis", "implementation", "verification", "repair", "release",
+    ]
+    assert [gate["id"] for gate in state["gates"]] == [
+        "GATE-INTAKE", "GATE-CONTRACT", "GATE-REPOSITORY", "GATE-IMPLEMENTATION",
+        "GATE-VERIFICATION", "GATE-REPAIR", "GATE-RELEASE",
+    ]
+    assert {path.name for path in run.iterdir() if path.is_dir()} == {
+        "00_intake", "20_contract", "30_execution", "40_verification", "50_release",
+    }
+    assert set(state["active_artifacts"]) == {"build_request", "product_contract", "run_state", "verification_report"}
+    control_fields = {"semantic_role_boundary", "verification_validation_identity"}
+    if revision != "1.0":
+        control_fields |= {"semantic_registrations", "latest_verification_result"}
+    assert set(state["control"]) == control_fields
     assert state["control"]["semantic_role_boundary"] == revision
     assert state["repair"]["maximum_attempts"] == maximum
-    assert ("semantic_registrations" in state["control"]) == (revision in {"1.1", "1.2"})
     assert ("rounds" in state["repair"]) == (revision in {"1.1", "1.2"})
     assert validate_run_directory(tmp_path, run).ok
 
 
 @pytest.mark.parametrize("revision", ["1.0", "1.1", "1.2"])
-@pytest.mark.parametrize("route", [None, "framing"], ids=["omitted", "framing"])
-def test_initializer_requires_explicit_workflow_b_route(tmp_path, revision, route):
+@pytest.mark.parametrize("route", [None, "implementation"], ids=["omitted", "wrong-stage"])
+def test_initializer_requires_explicit_contract_entry(tmp_path, revision, route):
     source = _request_source(tmp_path)
     body = yaml.safe_load(source.read_bytes())
     if route is None:
@@ -141,7 +155,9 @@ def test_initializer_rejects_unknown_without_allocating(tmp_path, revision):
 
 
 @pytest.mark.parametrize("change", [
-    lambda s: s["control"].pop("intent_realization"),
+    lambda s: s["control"].update(extra_control_field="unsupported"),
+    lambda s: s["active_artifacts"].update(extra_artifact=None),
+    lambda s: s["stages"].append({"id": "extra_stage", "status": "PENDING", "gate_id": "GATE-EXTRA"}),
     lambda s: s["control"].pop("semantic_registrations"),
     lambda s: s["control"].pop("latest_verification_result"),
     lambda s: s["control"].update(semantic_registrations=[]),
