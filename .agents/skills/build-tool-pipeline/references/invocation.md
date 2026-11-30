@@ -210,8 +210,8 @@ values. Do not copy a second divergent protocol into each prompt. A resumed or
 reused role receives fresh inputs and this binding again. Check its current
 authority, eligibility and effective instructions.
 
-Root follows [gate-map.md](gate-map.md) for role-boundary start, finalization,
-validation and state advancement. The agent owns its semantic return; Root
+Root uses the [role boundary](gate-map.md#semantic-invocation-boundary) and the
+[current stage](gate-map.md#stage-command-map) for registration and advancement. The agent owns its semantic return; Root
 persists it unchanged through the existing audited mechanism. A document or
 an agent assertion alone does not establish an active artifact or a gate PASS.
 The same rules apply to legacy owners selected by their recorded run state.

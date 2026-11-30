@@ -101,7 +101,7 @@ Control `1.0` follows the two-attempt procedure below. Controls `1.1` and `1.2` 
 - 중요한 미확정 사항, 필요한 담당 검토·사용자 승인 누락, 변경으로 무효화된 검증이 있으면 관련 단계·최종 전달을 완료 상태로 처리하지 않도록 기존 gate와 연동한다.
 
 실행 명령과 준비/직접 경로의 기존 상태 매핑은
-[gate map](../../../../.agents/skills/build-tool-pipeline/references/gate-map.md)을 따른다.
+[gate map](../../../../.agents/skills/build-tool-pipeline/references/gate-map.md#stage-command-map)의 해당 단계를 따른다.
 완료 전 PASS를 재검토할 때는 기존 후보 식별을 유지하고 새로운 Verifier 판정을
 받는다. 코드·계약을 바꾸어야 하면 정식 repair를 거친다. 이미 완료한 release는
 수정하지 않고 revision intake로 처리하며, 이전 archive와 현재 개발 소스를 구별한다.

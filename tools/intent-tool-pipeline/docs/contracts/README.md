@@ -55,7 +55,7 @@ artifacts before downstream progression. A recorded bounce-back tied to the
 exact report may reopen verification before release completes. Release then
 requires a current PASS for the exact candidate. Contract or candidate changes
 follow the applicable repair allowance and
-[gate map](../../../../.agents/skills/build-tool-pipeline/references/gate-map.md).
+[repair procedure](../../../../.agents/skills/build-tool-pipeline/references/gate-map.md#repair-an-eligible-failure).
 
 ## Artifact ownership
 
