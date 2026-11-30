@@ -166,7 +166,9 @@ Legacy `product_contract_agent` and `explorer` have no allowed run writes. `inde
 For control `1.2`, including the new-run default, these file/round rules also apply.
 After start, give the specialist [assignment-entry.md](assignment-entry.md) and
 the exact assignment identity. It loads mandatory procedures with
-`load-role-assignment`; finalization also validates its result binding. Current
+`load-role-assignment --view role`. Tell the agent to read stdout in memory.
+Any verifier scratch files, including redirected output and browser profiles,
+belong in its assigned probe directory. Finalization validates the result binding. Current
 procedure drift blocks forward mutations; replacement assignment and retained
 receipt recovery follow the [binding recovery rules](../../../../tools/intent-tool-pipeline/docs/contracts/procedure-binding.md#recovery-clarification-from-implementation-review).
 
