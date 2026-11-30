@@ -6,7 +6,7 @@ Root has a stage index, keeps implementation and RED/GREEN rules in the entry
 skill, and opens command, repair or recovery sections at the relevant decision.
 The entry dropped from 4,467 to 1,224 whitespace-delimited words. Four default
 new-product intake sections add 370 body words. The complete command reference
-grew from 4,485 to 4,965 words. These counts cover the skill and command map,
+grew from 4,485 to 4,990 words. These counts cover the skill and command map,
 excluding other policies, original intent, state and product evidence.
 
 For control 1.2, both registered and general-purpose specialists normally call
@@ -18,12 +18,20 @@ bound asset. Existing in-flight assignments retain the procedure-drift rules.
 
 In a prepared-request exercise, the same fresh Contractor assignment returned
 608,776 bytes in the full view and 34,937 in the role view. Product verification
-returned 610,327 and 35,878 bytes. The pre-revision full responses in the
+returned 610,326 and 35,875 bytes. The pre-revision full responses in the
 earlier exercise were 663,776 and 660,593 bytes. Sizes use the same indented
 JSON evidence-file format. They measure reading payload, not token use or cost.
 The earlier completed run passed read-only validation under the revised
 installation. The full framework suite passed 723 tests with seven
 Windows-specific skips.
+
+Two isolated runs used the same approved prepared request and 19 acceptance
+checks. The original product passed independent verification and release. Root
+withdrew an earlier Verifier assignment after a disclosed temporary write
+outside its allowed probe directory. The replacement verifier's initial report
+was rejected because its status included punctuation. The template now shows
+a status on its own line, and the reassigned Verifier retained its judgment on
+the same candidate. The gate admitted the corrected report.
 
 ## 2026-11-30 - ITP-20261130-CURRENT-PIPELINE - Unify intake, execution and evidence
 
