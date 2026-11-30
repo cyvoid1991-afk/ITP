@@ -314,13 +314,16 @@ The baseline file is hash-bound through the value returned by `start`. This is a
 ### `load-role-assignment`
 
 For `1.2`, the assigned executor calls this read-only command with the run path,
-role, invocation and baseline digest. It returns the bound procedure bodies,
-input identities, exact output path and `required_result_binding`.
+role, invocation and baseline digest. Use `--view role` for assigned work:
+the response includes the role's procedures, original input identities, permitted
+outputs and `required_result_binding`. Both views validate the complete binding.
+Omitting the option or passing `--view full` returns the full audit response,
+including its procedure snapshots.
 
 ```powershell
 ..\..\.venv\Scripts\python.exe pipeline_ops.py --format json load-role-assignment `
   --run-dir workspace/build_runs/<run_id> `
-  --role product_contract_agent `
+  --role product_contract_agent --view role `
   --invocation-ref contract-attempt-1 `
   --baseline-sha256 <start-result-sha256>
 ```

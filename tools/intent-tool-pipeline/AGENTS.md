@@ -40,12 +40,11 @@ before release. Put supplied intent and prepared handoffs in `intent_deliver/`.
   deliveries use repository-root `deliverables/`; governed releases retain the
   tool-local location and gates. A local delivery cannot bypass an unfinished
   or failed governed operation or become an eligible baseline.
-- At governed intake and resume, read the
-  [Root authority rules](docs/governance/Root_Autonomy_Instruction_v0.3.md),
-  [delegation and delta procedure](docs/governance/Root_Delegation_and_Delta_Procedure_v0.3.md),
-  relevant lightweight fields of the
-  [delegation contract](docs/governance/Task_Delegation_Contract_Template_v0.3.md), and the
-  applicable Skill. These record existing authority, not new user authority.
+- At intake or resume, use the [Root skill](../../.agents/skills/build-tool-pipeline/SKILL.md)
+  to select the current stage. Consult the [authority rules](docs/governance/Root_Autonomy_Instruction_v0.3.md)
+  when a decision affects user intent, the [delegation and delta procedure](docs/governance/Root_Delegation_and_Delta_Procedure_v0.3.md)
+  when assigning work or assessing a change, and the applicable
+  [handoff fields](docs/governance/Task_Delegation_Contract_Template_v0.3.md) when briefing a worker.
 - Root owns run state, product source, and release. Preserve semantic ownership
   and never bypass a failed deterministic gate.
 

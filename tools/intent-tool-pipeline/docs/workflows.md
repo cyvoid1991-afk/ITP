@@ -43,9 +43,9 @@ both the immediate change and cumulative behavior against user intent. Each
 changed artifact returns to its owner, and changed evidence is revalidated
 before the affected gate passes.
 
-Read the authority and delegation documents named in the
-[tool instructions](../AGENTS.md). Follow the [invocation procedure](../../../.agents/skills/build-tool-pipeline/references/invocation.md)
-and [gate map](../../../.agents/skills/build-tool-pipeline/references/gate-map.md).
+Start with the [Root skill](../../../.agents/skills/build-tool-pipeline/SKILL.md).
+It links each stage to its commands and identifies when to consult the authority,
+delegation and recovery procedures.
 `pipeline_ops.py` checks transitions and release evidence. A failed command stops
 the affected gate.
 
