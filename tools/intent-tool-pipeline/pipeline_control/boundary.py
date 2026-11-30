@@ -23,13 +23,7 @@ from .io_utils import (
 )
 from .result import CommandResult
 from .submissions import assert_plain_path, create_submission_assignment, preflight_submission_path
-from .workflow import (
-    WORKFLOW_A_ARTIFACT,
-    WORKFLOW_A_ROLES,
-    retired_workflow_a,
-    validate_run_state_context,
-    workflow_b_intake_diagnostics,
-)
+from .workflow import validate_run_state_context
 
 BOUNDARY_DIRECTORY = "30_execution/role_boundary"
 SEMANTIC_FINALIZE_DIRECTORY = "30_execution/semantic_finalize"
@@ -118,8 +112,6 @@ class BoundaryPolicy:
 
 
 ROLE_BOUNDARY_POLICIES: dict[str, BoundaryPolicy] = {
-    "problem_framer": BoundaryPolicy(),
-    "intent_realizer": BoundaryPolicy(),
     "product_contract_agent": BoundaryPolicy(),
     "independent_verifier": BoundaryPolicy(allowed_ephemeral_roots=("40_verification/probes",)),
     "explorer": BoundaryPolicy(),
@@ -458,9 +450,6 @@ def start_role_boundary(
     result = CommandResult(command="role-boundary start")
     from .mutation_guard import run_mutation_diagnostics
 
-    if role in WORKFLOW_A_ROLES or artifact_key == WORKFLOW_A_ARTIFACT:
-        result.extend([retired_workflow_a("role" if role in WORKFLOW_A_ROLES else "artifact")])
-        return result
     result.extend(run_mutation_diagnostics(run_dir))
     if not result.ok:
         return result
@@ -486,9 +475,6 @@ def start_role_boundary(
         return result
     if not selected and (artifact_key is not None or review_event_id is not None or input_refs):
         result.add("SUBMISSION_CONTROL", "artifact", "submission assignments require boundary control revision 1.1")
-        return result
-    result.extend(workflow_b_intake_diagnostics(project_root, run_dir, state))
-    if not result.ok:
         return result
     audit_id = _audit_id(role, invocation_ref)
     baseline_path, final_path, _ = _boundary_paths(run_dir, audit_id)

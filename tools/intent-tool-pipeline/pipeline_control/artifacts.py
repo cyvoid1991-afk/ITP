@@ -27,22 +27,16 @@ from .finalize_journal import (
     prepare_transaction, read_transaction, snapshot_bytes, transaction_path,
 )
 from .workflow import (
-    WORKFLOW_A_ARTIFACT,
-    WORKFLOW_A_ROLES,
-    retired_workflow_a,
+    intake_identity_diagnostics,
     validate_contract_sources,
     validate_run_state_context,
-    workflow_b_intake_diagnostics,
 )
 from .validation import (
-    PROBLEM_FRAME_HEADINGS,
     VERIFICATION_HEADINGS,
     is_controlled_run_state,
     is_agent_artifact_run,
     markdown_metadata,
     parse_verification_results,
-    semantic_artifact_owner,
-    validate_frame_declaration,
     validate_markdown_headings,
     validate_product_contract_data,
     validate_control_metadata,
@@ -51,11 +45,6 @@ from .validation import (
 
 
 SEMANTIC_ARTIFACTS: dict[str, dict[str, str]] = {
-    "problem_frame": {
-        "artifact_id": "problem-frame",
-        "semantic_owner": "problem_framer",
-        "path": "10_framing/problem_frame.md",
-    },
     "product_contract": {
         "artifact_id": "product-contract",
         "semantic_owner": "product_contract_agent",
@@ -100,17 +89,13 @@ def _validate_body(source_path: Path, artifact_key: str, payload: bytes, expecte
         artifact_id = artifact.get("artifact_id") if isinstance(artifact, dict) else None
         semantic_owner = artifact.get("owner_role") if isinstance(artifact, dict) else None
     else:
-        headings = PROBLEM_FRAME_HEADINGS if artifact_key == "problem_frame" else VERIFICATION_HEADINGS
-        diagnostics.extend(validate_markdown_headings(text, headings, str(source_path)))
+        diagnostics.extend(validate_markdown_headings(text, VERIFICATION_HEADINGS, str(source_path)))
         metadata = markdown_metadata(text)
         version = metadata.get("version")
         artifact_id = metadata.get("artifact_id")
         semantic_owner = metadata.get("semantic_owner")
-        if artifact_key == "problem_frame":
-            diagnostics.extend(validate_frame_declaration(text, str(source_path)))
-        else:
-            _, _, parsed = parse_verification_results(text)
-            diagnostics.extend(parsed)
+        _, _, parsed = parse_verification_results(text)
+        diagnostics.extend(parsed)
     if artifact_id != config["artifact_id"]:
         diagnostics.append(
             Diagnostic(
@@ -154,7 +139,7 @@ def _state_candidate(
         "version": version,
         "path": config["path"],
         "content_sha256": content_sha256,
-        "semantic_owner": semantic_artifact_owner(state, artifact_key),
+        "semantic_owner": config["semantic_owner"],
         "persistence_owner": "root_codex",
         "source_invocation_ref": source_invocation_ref,
         "boundary_evidence_ref": boundary_evidence_ref,
@@ -400,7 +385,7 @@ def _recover_selected_transaction(
                     try:
                         validate_procedure_binding(
                             project_root, run_dir, _original_state(baseline), baseline,
-                            current=request["artifact_key"] != WORKFLOW_A_ARTIFACT,
+                            current=True,
                         )
                     except (InputError, OSError, ValueError, TypeError) as exc:
                         result.add("PROCEDURE_CURRENT", str(tx_path), str(exc))
@@ -422,12 +407,7 @@ def _recover_selected_transaction(
                 else:
                     atomic_write_bytes(target, prior_artifact)
                 finish_transaction(tx_path, transaction, "ROLLED_BACK", recovery="exact prior bytes restored")
-                followup = (
-                    "the historical Workflow A registration is closed"
-                    if request["artifact_key"] == WORKFLOW_A_ARTIFACT
-                    else "reissue matching finalization for a freshly snapshotted attempt"
-                )
-                result.add("FINALIZE_RECOVERED_ROLLBACK", str(tx_path), f"Prior bytes restored. {followup.capitalize()}.")
+                result.add("FINALIZE_RECOVERED_ROLLBACK", str(tx_path), "Prior bytes restored. Reissue matching finalization for a fresh attempt.")
                 return result
         if state.get("control", {}).get("semantic_registrations", {}).get(tx_path.stem) != receipt:
             raise InputError("current state is missing or altered immutable registration receipt")
@@ -495,17 +475,11 @@ def finalize_semantic_return(
     assignment: dict[str, Any] | None = None
     transaction: dict[str, Any] | None = None
     tx_path = transaction_path(run_dir, role, invocation_ref)
-    retired_return = artifact_key == WORKFLOW_A_ARTIFACT or role in WORKFLOW_A_ROLES
-    if retired_return and not tx_path.is_file():
-        result.extend([retired_workflow_a("artifact")])
-        return result
     try:
         attempted_at = _timestamp(timestamp)
     except InputError as exc:
         attempted_at = datetime.now(timezone.utc).isoformat(timespec="seconds")
         result.add("TIMESTAMP", "timestamp", str(exc))
-        if retired_return:
-            return result
         from .mutation_guard import run_mutation_diagnostics
         guard = run_mutation_diagnostics(run_dir)
         if not guard:
@@ -514,7 +488,7 @@ def finalize_semantic_return(
             except InputError as read_error:
                 result.add("STATE_READ", str(state_path), str(read_error))
                 return result
-            guard = workflow_b_intake_diagnostics(project_root, run_dir, state)
+            guard = intake_identity_diagnostics(project_root, run_dir, state)
         if guard:
             result.extend(guard)
             return result
@@ -585,9 +559,6 @@ def finalize_semantic_return(
             transaction = read_transaction(tx_path)
             if not selected:
                 raise InputError("selected finalization journal requires boundary control 1.1")
-        if retired_return and (transaction is None or transaction["status"] not in {"PREPARED", "COMMITTED"}):
-            result.extend([retired_workflow_a("artifact")])
-            return result
         if selected and expected_source_sha256 is None:
             raise InputError("expected_source_sha256 is mandatory for selected finalization")
         if expected_source_sha256 is not None and (
@@ -620,7 +591,7 @@ def finalize_semantic_return(
                     raise InputError("host return conflicts with retained transaction")
             if transaction["status"] in {"PREPARED", "COMMITTED"}:
                 return _recover_selected_transaction(project_root, run_dir, tx_path, transaction, source_path if source_path.is_absolute() else project_root / source_path)
-        result.extend(workflow_b_intake_diagnostics(project_root, run_dir, initial_state or current_state))
+        result.extend(intake_identity_diagnostics(project_root, run_dir, initial_state or current_state))
         if not result.ok:
             return result
         # A different PREPARED journal, or an unsupported selector, must block
@@ -651,21 +622,6 @@ def finalize_semantic_return(
             f"role must equal the owner {config['semantic_owner']!r} for {artifact_key}",
         )
         return fail("preflight")
-    # Resolve against the hash-bound start snapshot, not possibly tampered
-    # current state: boundary finish must still restore a damaged run state.
-    try:
-        initial_state = boundary_initial_state(run_dir, role=role, invocation_ref=invocation_ref, baseline_sha256=baseline_sha256)
-    except (InputError, OSError, ValueError):
-        initial_state = None  # finish_role_boundary diagnoses invalid audit identity.
-    if initial_state is not None:
-        try:
-            expected_owner = semantic_artifact_owner(initial_state, artifact_key)
-        except InputError as exc:
-            result.add("INTENT_REALIZATION_REVISION", "$.control.intent_realization", str(exc))
-            return fail("preflight")
-        if role != expected_owner:
-            result.add("SEMANTIC_ROLE", "role", f"role must equal the owner {expected_owner!r} for {artifact_key}")
-            return fail("preflight")
     if not invocation_ref.strip():
         result.add("INVOCATION_REF", "invocation_ref", "must be non-empty")
         return fail("preflight")
@@ -782,7 +738,6 @@ def finalize_semantic_return(
             "semantic finalize is available only for boundary-control runs",
         )
         return fail("prior_run_validation")
-    config = {**config, "semantic_owner": semantic_artifact_owner(state, artifact_key)}
     if role != config["semantic_owner"]:
         result.add("SEMANTIC_ROLE", "role", "role does not match the run's semantic owner")
         return fail("prior_run_validation")
@@ -1043,9 +998,6 @@ def persist_semantic_artifact(
     """Persist complete returned bytes and activate their identity as one Root action."""
 
     result = CommandResult(command="persist-artifact")
-    if artifact_key == WORKFLOW_A_ARTIFACT:
-        result.extend([retired_workflow_a("artifact")])
-        return result
     from .mutation_guard import run_mutation_diagnostics
     result.extend(run_mutation_diagnostics(run_dir))
     if not result.ok:
@@ -1074,7 +1026,6 @@ def persist_semantic_artifact(
         result.add("STATE_TYPE", str(state_path), "run state must be an object")
         return result
     result.extend(validate_run_state_context(project_root, run_dir, state))
-    result.extend(workflow_b_intake_diagnostics(project_root, run_dir, state))
     if not result.ok:
         return result
     if not is_controlled_run_state(state):
@@ -1089,7 +1040,6 @@ def persist_semantic_artifact(
     if not current_validation.ok:
         result.extend(current_validation.diagnostics)
         return result
-    config = {**config, "semantic_owner": semantic_artifact_owner(state, artifact_key)}
     target = run_dir / config["path"]
     if source_path.resolve(strict=False) == target.resolve(strict=False):
         result.add("SOURCE_IS_CANONICAL", str(source_path), "source must be a separate Root-held returned-body draft")

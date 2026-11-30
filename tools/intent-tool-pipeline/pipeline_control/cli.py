@@ -55,7 +55,7 @@ def build_parser() -> argparse.ArgumentParser:
 
     state = subparsers.add_parser("update-state", help="Validate and atomically apply one allowed state transition.")
     state.add_argument("--run-dir", required=True, help="Run directory containing 30_execution/run_state.json.")
-    state.add_argument("--to-stage", required=True, choices=STAGE_IDS, help="Target Workflow B stage. Framing is historical.")
+    state.add_argument("--to-stage", required=True, choices=STAGE_IDS, help="Target Workflow B stage.")
     status_mode = state.add_mutually_exclusive_group(required=True)
     status_mode.add_argument("--stage-status", choices=sorted(STAGE_STATUSES),
                              help="Explicit target stage status. Requires --gate-status.")

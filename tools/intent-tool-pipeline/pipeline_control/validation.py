@@ -19,27 +19,22 @@ STAGE_STATUSES = {"PENDING", "IN_PROGRESS", "PASSED", "FAILED", "BLOCKED"}
 REQUIREMENT_RESULTS = {"PASS", "FAIL", "UNVERIFIED"}
 VERIFICATION_STAGE_STATUSES = {"READY": "PASSED", "NOT_READY": "FAILED", "UNVERIFIED": "BLOCKED"}
 OVERALL_RESULTS = set(VERIFICATION_STAGE_STATUSES)
-CONTROL_REVISION = "1.0"
 SUPPORTED_BOUNDARY_REVISIONS = ("1.0", "1.1", "1.2")
 SHA256_PATTERN = re.compile(r"^[0-9a-f]{64}$")
 SEMANTIC_ARTIFACT_OWNERS = {
-    "problem_frame": "problem_framer",
     "product_contract": "product_contract_agent",
     "verification_report": "independent_verifier",
 }
-
-
-def semantic_artifact_owner(state: Any, key: str) -> str | None:
-    """Resolve ownership per run; absence of the opt-in marker preserves history."""
-    control = state.get("control") if isinstance(state, dict) else None
-    if isinstance(control, dict) and "intent_realization" in control:
-        if control["intent_realization"] != CONTROL_REVISION:
-            raise InputError("control.intent_realization must equal '1.0' when present")
-        if not is_controlled_run_state(state):
-            raise InputError("intent realization requires semantic boundary control")
-        if key == "problem_frame":
-            return "intent_realizer"
-    return SEMANTIC_ARTIFACT_OWNERS.get(key)
+ACTIVE_ARTIFACT_IDS = {
+    "build_request": "build-request",
+    "product_contract": "product-contract",
+    "run_state": "run-state",
+    "verification_report": "verification-report",
+}
+CONTROL_FIELDS = {
+    "semantic_role_boundary", "host_dispatch", "semantic_registrations",
+    "latest_verification_result", "verification_validation_identity", "revision_baseline",
+}
 DECISION_STATUSES = {"APPROVED", "AGENT_DECIDED", "REJECTED", "DEFERRED", "SUPERSEDED"}
 ISSUE_STATUSES = {"OPEN", "RESOLVED", "ACCEPTED", "DEFERRED"}
 APPROVAL_STATUSES = {"PENDING", "APPROVED", "REJECTED", "DEFERRED", "SUPERSEDED"}
@@ -48,7 +43,6 @@ EVIDENCE_METHODS = {"TEST", "INSPECTION", "ANALYSIS", "DEMONSTRATION"}
 
 STAGE_IDS = [
     "intake",
-    "framing",
     "contract",
     "repository_analysis",
     "implementation",
@@ -85,24 +79,6 @@ RETRY_CHANGE_BASES = {
     "DECISION_CHANGED",
 }
 
-PROBLEM_FRAME_HEADINGS = [
-    "Contract Metadata",
-    "Completion Status",
-    "Input Reviewed",
-    "Active Problem",
-    "Objective and User Need",
-    "Target UX Flow",
-    "Scope",
-    "Non-Scope",
-    "Inputs and Outputs",
-    "Failure Behavior",
-    "Constraints",
-    "Assumptions",
-    "Decisions",
-    "Open Issues and Blockers",
-    "Validation Needs",
-    "Handoff Readiness",
-]
 VERIFICATION_HEADINGS = [
     "Contract Metadata",
     "Overall Assessment",
@@ -182,6 +158,12 @@ def validate_control_metadata(data: Any) -> list[Diagnostic]:
     if not isinstance(data, dict):
         validator.error("STATE_TYPE", "$", "run state must be an object")
         return validator.diagnostics
+    active = data.get("active_artifacts")
+    if isinstance(active, dict) and set(active) - set(ACTIVE_ARTIFACT_IDS):
+        validator.error("RUN_LAYOUT", "$.active_artifacts", "contains unsupported artifact keys")
+    stages = data.get("stages")
+    if isinstance(stages, list) and any(isinstance(item, dict) and item.get("id") not in STAGE_IDS for item in stages):
+        validator.error("RUN_LAYOUT", "$.stages", "contains unsupported stage IDs")
     from .continuation import validate_continuation_metadata
 
     validator.diagnostics.extend(validate_continuation_metadata(data))
@@ -194,6 +176,8 @@ def validate_control_metadata(data: Any) -> list[Diagnostic]:
     if not isinstance(control, dict):
         validator.error("CONTROL_REQUIRED", "$.control", "control must be an object")
         return validator.diagnostics
+    if set(control) - CONTROL_FIELDS:
+        validator.error("RUN_LAYOUT", "$.control", "contains unsupported control fields")
     from .dispatch import check_receipt, validate_profile
     try:
         validate_profile(data)
@@ -205,15 +189,11 @@ def validate_control_metadata(data: Any) -> list[Diagnostic]:
         validator.error("CONTROL_REVISION", "$.control.semantic_role_boundary", "supported revisions are '1.0', '1.1' and '1.2'")
     if not controlled_schema:
         validator.error("CONTROL_SCHEMA", "$.schema_version", "boundary control requires run-state 1.1+")
-    if "intent_realization" in control and control["intent_realization"] != CONTROL_REVISION:
-        validator.error("INTENT_REALIZATION_REVISION", "$.control.intent_realization", "must equal '1.0'")
     repair = data.get("repair")
     if revision not in ("1.1", "1.2"):
         if any(key in control for key in ("semantic_registrations", "latest_verification_result")) or isinstance(repair, dict) and "rounds" in repair:
             validator.error("CONTROL_METADATA", "$.control", "agent artifact metadata requires revision '1.1'")
         return validator.diagnostics
-    if control.get("intent_realization") != CONTROL_REVISION:
-        validator.error("INTENT_REALIZATION_REVISION", "$.control.intent_realization", "revision '1.1' requires intent realization '1.0'")
     validator.required(control, ["semantic_registrations", "latest_verification_result"], "$.control")
     receipts = validator.mapping(control.get("semantic_registrations"), "$.control.semantic_registrations")
     if receipts is not None:
@@ -237,7 +217,7 @@ def validate_control_metadata(data: Any) -> list[Diagnostic]:
             elif "procedure_binding" in record:
                 validator.error("REGISTRATION_PROCEDURE", path, "procedure receipt requires selected revision 1.2")
             key = record.get("artifact_key")
-            owner = {"problem_frame": "intent_realizer", "product_contract": "product_contract_agent", "verification_report": "independent_verifier"}.get(key) if isinstance(key, str) else None
+            owner = SEMANTIC_ARTIFACT_OWNERS.get(key) if isinstance(key, str) else None
             if owner is None or record.get("producer_role") != owner:
                 validator.error("REGISTRATION_OWNER", path, "receipt must identify the selected semantic owner")
             invocation = record.get("source_invocation_ref")
@@ -752,7 +732,7 @@ def validate_product_contract_data(data: Any) -> list[Diagnostic]:
     return validator.diagnostics
 
 
-def validate_run_state_data(data: Any, *, direct_entry: bool = False) -> list[Diagnostic]:
+def validate_run_state_data(data: Any) -> list[Diagnostic]:
     validator = Validator()
     root = validator.mapping(data, "$")
     if root is None:
@@ -767,9 +747,6 @@ def validate_run_state_data(data: Any, *, direct_entry: bool = False) -> list[Di
 
     controlled_schema = (_schema_minor(root.get("schema_version")) or 0) >= 1
     control = root.get("control")
-    if isinstance(control, dict) and "intent_realization" in control:
-        if control["intent_realization"] != CONTROL_REVISION or not controlled_schema or not is_controlled_run_state(root):
-            validator.error("INTENT_REALIZATION_REVISION", "$.control.intent_realization", "must equal '1.0' on a boundary-controlled 1.1+ run")
     if controlled_schema:
         if not isinstance(control, dict):
             validator.error("CONTROL_REQUIRED", "$.control", "run-state 1.1+ requires boundary-control metadata")
@@ -928,15 +905,8 @@ def validate_run_state_data(data: Any, *, direct_entry: bool = False) -> list[Di
 
     active_artifacts = validator.mapping(root.get("active_artifacts"), "$.active_artifacts")
     if active_artifacts is not None:
-        artifact_ids = {
-            "build_request": "build-request",
-            "problem_frame": "problem-frame",
-            "product_contract": "product-contract",
-            "run_state": "run-state",
-            "verification_report": "verification-report",
-        }
-        validator.required(active_artifacts, artifact_ids, "$.active_artifacts")
-        for key, expected_id in artifact_ids.items():
+        validator.required(active_artifacts, ACTIVE_ARTIFACT_IDS, "$.active_artifacts")
+        for key, expected_id in ACTIVE_ARTIFACT_IDS.items():
             entry = active_artifacts.get(key)
             if entry is None:
                 if key in {"build_request", "run_state"}:
@@ -971,10 +941,7 @@ def validate_run_state_data(data: Any, *, direct_entry: bool = False) -> list[Di
                         f"$.active_artifacts.{key}.content_sha256",
                         "must be a lowercase SHA-256 value",
                     )
-                try:
-                    expected_owner = semantic_artifact_owner(root, key)
-                except InputError:
-                    expected_owner = None  # The invalid marker is diagnosed above.
+                expected_owner = SEMANTIC_ARTIFACT_OWNERS[key]
                 if mapping.get("semantic_owner") != expected_owner:
                     validator.error(
                         "SEMANTIC_OWNER",
@@ -1162,9 +1129,7 @@ def validate_run_state_data(data: Any, *, direct_entry: bool = False) -> list[Di
                 "a passed verification stage requires a captured validation identity",
             )
     if release.get("status") == "PASSED":
-        required_passed = ["intake", "framing", "contract", "repository_analysis", "implementation", "verification"]
-        if direct_entry:
-            required_passed.remove("framing")
+        required_passed = ["intake", "contract", "repository_analysis", "implementation", "verification"]
         incomplete = [stage_id for stage_id in required_passed if stage_by_id.get(stage_id, {}).get("status") != "PASSED"]
         if incomplete:
             validator.error("FALSE_RELEASE", "$.stages.release", f"prior stages are not PASSED: {incomplete}")
@@ -1226,19 +1191,6 @@ def _declared_status(text: str, heading: str, allowed: set[str]) -> str | None:
         if other and other["status"] in allowed:
             return None
     return first["status"]
-
-
-def parse_problem_frame_readiness(text: str) -> str | None:
-    return _declared_status(text, "Completion Status", READINESS_STATUSES)
-
-
-def validate_frame_declaration(text: str, artifact_path: str) -> list[Diagnostic]:
-    if parse_problem_frame_readiness(text) is not None:
-        return []
-    return [Diagnostic(
-        "FRAME_READINESS", artifact_path,
-        "declare one PASS, PASS_WITH_ASSUMPTIONS, or BLOCKED on the first nonempty line of Completion Status",
-    )]
 
 
 def _table_cells(line: str) -> list[str]:
@@ -1620,7 +1572,6 @@ def validate_stage_artifact_readiness(
         return validator.diagnostics
     artifact_key = {
         "intake": "build_request",
-        "framing": "problem_frame",
         "contract": "product_contract",
         "verification": "verification_report",
     }.get(stage_id)
@@ -1641,11 +1592,6 @@ def validate_stage_artifact_readiness(
             readiness = data.get("handoff", {}).get("readiness") if isinstance(data, dict) and isinstance(data.get("handoff"), dict) else None
             if readiness not in {"PASS", "PASS_WITH_ASSUMPTIONS"}:
                 validator.error("STAGE_READINESS", str(path), f"intake handoff readiness must permit progression; found {readiness!r}")
-        elif stage_id == "framing":
-            text = path.read_text(encoding="utf-8")
-            readiness = parse_problem_frame_readiness(text)
-            if readiness not in {"PASS", "PASS_WITH_ASSUMPTIONS"}:
-                validator.error("STAGE_READINESS", str(path), f"problem frame readiness must permit progression; found {readiness!r}")
         elif stage_id == "contract":
             data = read_structured(path)
             validator.diagnostics.extend(validate_product_contract_data(data))
@@ -1712,7 +1658,6 @@ def validate_run_directory(
 
     required_directories = [
         "00_intake",
-        "10_framing",
         "20_contract",
         "30_execution",
         "40_verification",
@@ -1753,16 +1698,9 @@ def validate_run_directory(
         artifacts = state_data.get("active_artifacts")
         if isinstance(artifacts, dict):
             paths: dict[str, Path | None] = {}
-            for key in ("build_request", "problem_frame", "product_contract", "run_state", "verification_report"):
+            for key in ACTIVE_ARTIFACT_IDS:
                 paths[key] = _active_artifact_path(project_root, run_dir, artifacts.get(key), key, validator)
 
-            expected = {
-                "build_request": "build-request",
-                "problem_frame": "problem-frame",
-                "product_contract": "product-contract",
-                "run_state": "run-state",
-                "verification_report": "verification-report",
-            }
             for key in ("build_request", "run_state"):
                 entry = artifacts.get(key)
                 if entry is None:
@@ -1778,7 +1716,6 @@ def validate_run_directory(
                 # owning artifact may be absent before persist-artifact and
                 # active afterward. Terminal semantic states require the
                 # registered artifact that justifies their conclusion.
-                "framing": ("problem_frame", {"PASSED", "FAILED", "BLOCKED"}),
                 "contract": ("product_contract", {"PASSED", "FAILED", "BLOCKED"}),
                 "verification": ("verification_report", {"PASSED", "FAILED", "BLOCKED"}),
                 # Release consumes an already registered verification report;
@@ -1809,7 +1746,7 @@ def validate_run_directory(
                         validator.diagnostics.extend(validate_product_contract_data(data))
                     artifact = data.get("artifact") if isinstance(data, dict) else None
                     if isinstance(artifact, dict) and isinstance(entry, dict):
-                        if artifact.get("artifact_id") != expected[key] or artifact.get("artifact_id") != entry.get("artifact_id"):
+                        if artifact.get("artifact_id") != ACTIVE_ARTIFACT_IDS[key] or artifact.get("artifact_id") != entry.get("artifact_id"):
                             validator.error("ACTIVE_ARTIFACT_ID", f"$.active_artifacts.{key}", "active reference does not match artifact metadata")
                         if artifact.get("version") != entry.get("version"):
                             validator.error("ACTIVE_ARTIFACT_VERSION", f"$.active_artifacts.{key}", "active version does not match artifact metadata")
@@ -1819,13 +1756,10 @@ def validate_run_directory(
                     except (OSError, UnicodeError) as exc:
                         validator.error("ARTIFACT_READ", str(path), str(exc))
                         continue
-                    headings = PROBLEM_FRAME_HEADINGS if key == "problem_frame" else VERIFICATION_HEADINGS
-                    validator.diagnostics.extend(validate_markdown_headings(text, headings, str(path)))
-                    if key == "problem_frame":
-                        validator.diagnostics.extend(validate_frame_declaration(text, str(path)))
+                    validator.diagnostics.extend(validate_markdown_headings(text, VERIFICATION_HEADINGS, str(path)))
                     metadata = markdown_metadata(text)
                     if isinstance(entry, dict):
-                        if is_controlled_run_state(state_data) and state_data["control"].get("intent_realization") == CONTROL_REVISION and metadata.get("semantic_owner") != entry.get("semantic_owner"):
+                        if is_controlled_run_state(state_data) and metadata.get("semantic_owner") != entry.get("semantic_owner"):
                             validator.error("SEMANTIC_OWNER", f"$.active_artifacts.{key}.semantic_owner", "active owner does not match Markdown metadata")
                         if metadata.get("artifact_id") != entry.get("artifact_id"):
                             validator.error("ACTIVE_ARTIFACT_ID", f"$.active_artifacts.{key}", "active reference does not match Markdown metadata")
@@ -1897,7 +1831,7 @@ def validate_run_directory(
 
     if state_data is not None:
         stage_map = {item.get("id"): item for item in state_data.get("stages", []) if isinstance(item, dict)}
-        for semantic_stage in ("intake", "framing", "contract", "verification"):
+        for semantic_stage in ("intake", "contract", "verification"):
             if stage_map.get(semantic_stage, {}).get("status") == "PASSED":
                 validator.diagnostics.extend(
                     validate_stage_artifact_readiness(project_root, run_dir, state_data, semantic_stage)

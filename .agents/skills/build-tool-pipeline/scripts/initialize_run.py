@@ -40,7 +40,6 @@ from pipeline_control.validation import (  # noqa: E402
 PROJECT_ID_PATTERN = re.compile(r"^[a-z0-9]+(?:-[a-z0-9]+)*$")
 GATE_IDS = {
     "intake": "GATE-INTAKE",
-    "framing": "GATE-FRAMING",
     "contract": "GATE-CONTRACT",
     "repository_analysis": "GATE-REPOSITORY",
     "implementation": "GATE-IMPLEMENTATION",
@@ -112,7 +111,6 @@ def _state(
                 "version": 1,
                 "path": "00_intake/build_request.yaml",
             },
-            "problem_frame": None,
             "product_contract": None,
             "run_state": {
                 "artifact_id": "run-state",
@@ -123,7 +121,6 @@ def _state(
         },
         "control": {
             "semantic_role_boundary": control_revision,
-            "intent_realization": "1.0",
             "verification_validation_identity": None,
         },
         "repair": {
@@ -223,7 +220,6 @@ def initialize(project_root: Path, request_path: Path, run_id: str | None, times
     staging = runs_root / f".init-{uuid.uuid4().hex[:8]}"
     stage_directories = [
         "00_intake",
-        "10_framing",
         "20_contract",
         "30_execution",
         "40_verification",

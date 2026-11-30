@@ -25,14 +25,7 @@ from .rounds import (
     evidence_recovery_event, modification_event, reserve_round,
 )
 from .mutation_guard import run_mutation_diagnostics, run_forward_diagnostics
-from .workflow import (
-    WORKFLOW_A_ROLES,
-    entry_context,
-    retired_workflow_a,
-    validate_contract_sources,
-    validate_run_state_context,
-    workflow_b_intake_diagnostics,
-)
+from .workflow import validate_contract_sources, validate_run_state_context
 from .validation import (
     STAGE_IDS,
     STAGE_STATUSES,
@@ -45,14 +38,22 @@ from .validation import (
 
 
 ALLOWED_TRANSITIONS = {
-    "intake": {"intake"},
-    "framing": {"contract"},
+    "intake": {"intake", "contract"},
     "contract": {"contract", "repository_analysis"},
     "repository_analysis": {"repository_analysis", "implementation"},
     "implementation": {"implementation", "verification"},
     "verification": {"verification", "repair", "release"},
     "repair": {"repair", "verification"},
     "release": {"release"},
+}
+SEMANTIC_PREREQUISITES = {
+    "intake": ("intake",),
+    "contract": ("intake", "contract"),
+    "repository_analysis": ("intake", "contract"),
+    "implementation": ("intake", "contract"),
+    "verification": ("intake", "contract", "verification"),
+    "repair": ("intake", "contract"),
+    "release": ("intake", "contract", "verification"),
 }
 
 BOUNCE_BACK_CREATE_FIELDS = {
@@ -306,10 +307,6 @@ def update_bounce_back(
     result.extend(validate_run_state_context(effective_root, run_dir, raw))
     if not result.ok:
         return result
-    result.extend(workflow_b_intake_diagnostics(effective_root, run_dir, raw))
-    if not result.ok:
-        return result
-
     effective_timestamp = timestamp or datetime.now(timezone.utc).isoformat(timespec="seconds")
     updated = deepcopy(raw)
     events = updated["bounce_back_events"]
@@ -326,14 +323,6 @@ def update_bounce_back(
         retry_fields = {"agent_role", "prior_invocation_ref"}
         retry_payload = _validate_payload_fields(result, retry, required=retry_fields)
         if retry_payload is None:
-            return result
-        affected = create_payload["affected_stages"]
-        if (
-            create_payload["assigned_to"] in WORKFLOW_A_ROLES
-            or retry_payload["agent_role"] in WORKFLOW_A_ROLES
-            or (isinstance(affected, list) and "framing" in affected)
-        ):
-            result.extend([retired_workflow_a("payload")])
             return result
         event_id = _next_bounce_back_id(events)
         events.append(
@@ -397,12 +386,6 @@ def update_bounce_back(
         retry_fields = {"allowed", "change_basis"}
         retry_payload = _validate_payload_fields(result, retry, required=retry_fields)
         if retry_payload is None:
-            return result
-        if retry_payload["allowed"] is True and (
-            event["retry"]["agent_role"] in WORKFLOW_A_ROLES or event["assigned_to"] in WORKFLOW_A_ROLES
-            or "framing" in event["affected_stages"]
-        ):
-            result.extend([retired_workflow_a("payload.retry")])
             return result
         proposed_resolution = {
             "resolved_at": event["resolution"]["resolved_at"] if replaying else effective_timestamp,
@@ -483,9 +466,6 @@ def update_state(
     from_verifier: bool = False,
 ) -> CommandResult:
     result = CommandResult(command="update-state")
-    if to_stage == "framing":
-        result.extend([retired_workflow_a("to_stage")])
-        return result
     if from_verifier and (to_stage != "verification" or stage_status is not None or gate_status is not None):
         result.add("VERIFIER_MODE", "from_verifier", "requires the verification stage and no explicit statuses")
         return result
@@ -515,10 +495,6 @@ def update_state(
     if existing_diagnostics:
         result.extend(existing_diagnostics)
         return result
-    if reserving_repair:
-        result.extend(workflow_b_intake_diagnostics(effective_root, run_dir, raw))
-        if not result.ok:
-            return result
     if to_stage not in STAGE_IDS:
         result.add("STAGE_ID", "to_stage", f"must be one of {STAGE_IDS}")
     if not from_verifier and stage_status not in STAGE_STATUSES:
@@ -557,7 +533,6 @@ def update_state(
         return result
 
     current_stage = raw["run"]["current_stage"]
-    direct, _ = entry_context(effective_root, run_dir, raw)
     stages = _stage_map(raw)
     selected = is_agent_artifact_run(raw)
     effective_timestamp = timestamp or datetime.now(timezone.utc).isoformat(timespec="seconds")
@@ -623,8 +598,6 @@ def update_state(
         and _revalidation_event(raw, failure_ref)
     )
     allowed = set(ALLOWED_TRANSITIONS[current_stage])
-    if direct and current_stage == "intake":
-        allowed = {"intake", "contract"}
     if reopening:
         allowed.add("verification")
     if round_start:
@@ -664,40 +637,17 @@ def update_state(
         if current_stage == "repair" and to_stage == "verification" and not _repair_retry_is_changed(raw):
             result.add("UNCHANGED_RETRY", "bounce_back_events", "repair retry requires a resolved defect/contradiction event with an allowed changed-basis retry")
 
-        semantic_stages = {
-            "intake": ["intake"],
-            "framing": ["intake", "framing"],
-            "contract": ["intake", "framing", "contract"],
-            "repository_analysis": ["intake", "framing", "contract"],
-            "implementation": ["intake", "framing", "contract"],
-            "verification": ["intake", "framing", "contract", "verification"],
-            "repair": ["intake", "framing", "contract"],
-            "release": ["intake", "framing", "contract", "verification"],
-        }[current_stage]
+        semantic_stages = SEMANTIC_PREREQUISITES[current_stage]
         if to_stage == "repair" and (current_stage == "verification" or round_start):
-            semantic_stages = ["intake", "framing", "contract"]
-        if direct:
-            semantic_stages = [stage for stage in semantic_stages if stage != "framing"]
+            semantic_stages = SEMANTIC_PREREQUISITES["repair"]
         result.extend(validate_semantic_prerequisites(effective_root, run_dir, raw, semantic_stages))
 
     if stage_status == "PASSED":
-        semantic_stages = {
-            "intake": ["intake"],
-            "framing": ["intake", "framing"],
-            "contract": ["intake", "framing", "contract"],
-            "repository_analysis": ["intake", "framing", "contract"],
-            "implementation": ["intake", "framing", "contract"],
-            "verification": ["intake", "framing", "contract", "verification"],
-            "repair": ["intake", "framing", "contract"],
-            "release": ["intake", "framing", "contract", "verification"],
-        }[to_stage]
-        if direct:
-            semantic_stages = [stage for stage in semantic_stages if stage != "framing"]
-        result.extend(validate_semantic_prerequisites(effective_root, run_dir, raw, semantic_stages))
+        result.extend(validate_semantic_prerequisites(effective_root, run_dir, raw, SEMANTIC_PREREQUISITES[to_stage]))
 
     if (
         (advancing and not reopening and to_stage in {"repository_analysis", "implementation", "verification", "release"})
-        or (stage_status == "PASSED" and to_stage not in {"intake", "framing"})
+        or (stage_status == "PASSED" and to_stage != "intake")
     ):
         result.extend(validate_contract_sources(effective_root, run_dir, raw))
 
@@ -754,9 +704,7 @@ def update_state(
         if verification.get("status") != "PASSED" or verification_gate.get("status") != "PASSED":
             result.add("RELEASE_PRECONDITION", "stages.verification", "verification and its gate must be PASSED before release")
         if stage_status == "PASSED":
-            required_passed = ["intake", "framing", "contract", "repository_analysis", "implementation", "verification"]
-            if direct:
-                required_passed.remove("framing")
+            required_passed = ["intake", "contract", "repository_analysis", "implementation", "verification"]
             incomplete = [stage_id for stage_id in required_passed if stages.get(stage_id, {}).get("status") != "PASSED"]
             if incomplete:
                 result.add("RELEASE_PRECONDITION", "stages", f"release requires prior stages to pass: {incomplete}")
