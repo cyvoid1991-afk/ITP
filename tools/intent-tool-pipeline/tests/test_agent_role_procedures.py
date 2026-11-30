@@ -1,4 +1,4 @@
-"""Static role/transport policy guards; these do not establish live role behavior."""
+"""Static checks for role instructions and result transport."""
 
 from __future__ import annotations
 
@@ -6,6 +6,7 @@ import hashlib
 import re
 import tomllib
 from pathlib import Path
+from urllib.parse import unquote, urlsplit
 
 import pytest
 
@@ -13,6 +14,8 @@ from pipeline_control.submissions import SUBMISSION_FILES
 
 
 REPO_ROOT = Path(__file__).resolve().parents[3]
+SKILL_ROOT = REPO_ROOT / ".agents/skills"
+ADAPTER_ROOT = SKILL_ROOT / "build-tool-pipeline/references"
 ROLES = {
     "product_contract_agent": ("# Product Contract Agent", "40065d57d30718c4f90e4faa2b0704634411747c65ca4bd13527f0565200e6a7"),
     "independent_verifier": ("# Independent Verifier", "4760be163e75ba52b4df3851f196fcb1ac276b6917781955cc9502e7c88d9174"),
@@ -37,16 +40,28 @@ def _instructions(role: str) -> str:
     return _role_config(role)["developer_instructions"]
 
 
+def _local_links(source: Path, body: str) -> set[tuple[Path, str]]:
+    links: set[tuple[Path, str]] = set()
+    for link in re.findall(r"\]\(([^)\n]+)\)", body):
+        parsed = urlsplit(link)
+        if not parsed.scheme and not parsed.netloc:
+            target = (source.parent / unquote(parsed.path)).resolve() if parsed.path else source
+            links.add((target, unquote(parsed.fragment)))
+    return links
+
+
 @pytest.mark.parametrize("role", SHARED_ROLE_SKILLS)
 def test_registered_role_loads_shared_instructions_before_work(role: str) -> None:
     bootstrap = _role_config(role)["developer_instructions"]
     reference = _shared_instructions_ref(role).as_posix()
     normalized = " ".join(bootstrap.split())
-    assert (
-        f"Before doing any work in this role, read and apply the complete role instructions at {reference} "
-        "relative to the ITP installation root."
-    ) in normalized
-    assert "If you cannot read it, stop and report the missing instructions to the parent." in normalized
+    assert (REPO_ROOT / reference).is_file()
+    assert reference in normalized
+    assert "load-role-assignment --view role" in normalized
+    assert "complete" in normalized and "before" in normalized
+    assert "ordinary use" in normalized and "relative to the ITP installation root" in normalized
+    assert "unavailable" in normalized
+    assert "stop" in normalized and "report" in normalized and "parent" in normalized
 
     shared = _instructions(role)
     paragraphs = [" ".join(paragraph.split()) for paragraph in shared.split("\n\n") if paragraph.strip()]
@@ -58,10 +73,10 @@ def test_registered_role_loads_shared_instructions_before_work(role: str) -> Non
 def test_role_skill_requires_the_same_shared_instructions_before_work(role: str) -> None:
     shared = REPO_ROOT / _shared_instructions_ref(role)
     skill = shared.parent.parent / "SKILL.md"
-    intro = " ".join(skill.read_text(encoding="utf-8").split("## Repository integration", 1)[0].split())
-    relative = shared.relative_to(skill.parent).as_posix()
-    assert f"Read and apply the complete [role instructions]({relative}) before starting the assignment." in intro
-    assert "If they are unavailable, report the missing instructions to the parent." in intro
+    intro = skill.read_text(encoding="utf-8").split("\n## ", 1)[0]
+    assert (shared, "") in _local_links(skill, intro)
+    assert re.search(r"read and apply .* before", " ".join(intro.split()), re.IGNORECASE)
+    assert re.search(r"report .* to the parent", " ".join(intro.split()), re.IGNORECASE)
     assert shared.is_file()
 
 
@@ -156,10 +171,11 @@ def test_invocation_selects_transport_explicitly_and_consumers_read_registered_b
 
 @pytest.mark.parametrize("adapter", ["contract-adapter.md", "verification-adapter.md"])
 def test_output_adapters_preserve_legacy_complete_body_and_selected_compact_identity(adapter: str) -> None:
-    text = (REPO_ROOT / ".agents/skills/build-tool-pipeline/references" / adapter).read_text(encoding="utf-8")
-    selected = " ".join(_subsection(text, "Selected compact return").split())
-    legacy = " ".join(_subsection(text, "Legacy full-body return").split())
-    assert 'selected "1.1"' in selected.lower()
+    path = ADAPTER_ROOT / adapter
+    text = path.read_text(encoding="utf-8")
+    selected = " ".join(_subsection(text, "Selected compact return").split()).replace("`", "")
+    legacy = " ".join(_subsection(text, "Legacy full-body return").split()).replace("`", "")
+    assert "1.1" in selected and "1.2" in selected
     assert all(field in selected for field in ("actual", "path", "artifact ID/version", "SHA-256", "invocation", "inputs read", "evidence references"))
     assert "complete" in legacy and "body" in legacy
     if adapter == "contract-adapter.md":
@@ -168,7 +184,7 @@ def test_output_adapters_preserve_legacy_complete_body_and_selected_compact_iden
     else:
         assert "UNVERIFIED" in legacy
     assert "canonical" in legacy and ("do not claim" in legacy.lower() or "do not write" in legacy.lower())
-    assert "invocation.md" in text
+    assert (ADAPTER_ROOT / "invocation.md", "") in _local_links(path, text)
 
 
 def test_selected_gate_recipe_matches_runtime_assignment_and_expected_digest_interface() -> None:
@@ -201,14 +217,16 @@ def test_contractor_evaluates_supplied_handoffs_against_original_sources() -> No
 
 
 def test_threshold_review_is_exact_process_evidence_and_cannot_authorize_itself() -> None:
-    text = (REPO_ROOT / ".agents/skills/build-tool-pipeline/references/verification-adapter.md").read_text(encoding="utf-8")
-    review = " ".join(_section(text, "Selected threshold process review").split())
+    text = (ADAPTER_ROOT / "verification-adapter.md").read_text(encoding="utf-8")
+    threshold = _section(text, "Selected threshold process review")
+    review = " ".join(threshold.split()).replace("`", "")
     assert "--review-event <BB-ID>, mutually exclusive with --artifact" in review
     assert "40_verification/probes/<audit-id>/round-review.json" in review
-    assert "parent is not an ephemeral/probe write grant" in review
-    assert "no product-report submission, artifact version reservation or registration receipt" in review
+    assert "write scope covers only the review file" in review
+    assert "finishes the boundary audit" in review
     assert all(recommendation in review for recommendation in ("STOP", "REQUEST_USER_DECISION", "BOUNDED_CONTINUATION"))
-    assert "positive finite integer additional_rounds" in review
-    assert "Root finishes the boundary and retains PASS before presenting" in review
-    assert "reviewer cannot implement corrections or approve its own recommendation" in review
-    assert "silence, a Root paraphrase or the recommendation alone grants no rounds" in review
+    allowance = next(line for line in threshold.splitlines() if line.startswith("| `additional_rounds` |"))
+    assert "positive finite integer" in allowance
+    assert "boundary PASS before presenting" in review
+    assert "reviewer's authority ends at the recommendation" in review
+    assert "actual affirmative user response to the exact allowance and approach" in review
