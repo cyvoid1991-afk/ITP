@@ -5,463 +5,175 @@ description: Deliver an approved local tool under codex_workspace/ through contr
 
 # Build Tool Pipeline
 
-## Repository integration
-
-For pipeline work, first read [the tool rules](../../../tools/intent-tool-pipeline/AGENTS.md).
-The pipeline project root is `tools/intent-tool-pipeline/`, not the Nexus_AI root.
-Paths such as `docs/`, `codex_workspace/`, `workspace/`, `intent_deliver/`,
-`test_workspace/` and `deliverables/` in this workflow are relative to that tool root.
-Shared `.agents/` and `.codex/` paths are relative to the Nexus_AI root.
-Run workflow command examples from the tool directory; use the root virtual environment.
-General research and standalone role use stay outside governed delivery.
-
-
-Turn one approved build request into a verified local deliverable while preserving user authority, semantic-agent independence, deterministic gates, and a resumable evidence trail.
-
-## Establish Control
-
-1. Read the nearest `AGENTS.md` files and preserve unrelated work.
-2. Read [gate-map.md](references/gate-map.md) before the first run-state change.
-   Read the repository-relative `docs/governance/Root_Autonomy_Instruction_v0.3.md`,
-   `docs/governance/Root_Delegation_and_Delta_Procedure_v0.3.md`, and
-   `docs/governance/Task_Delegation_Contract_Template_v0.3.md` at intake and resume. They define
-   decision authority and handoff content; this skill maps them to runtime gates.
-3. Confirm that the request identifies a concrete tool or code deliverable. If it does not, return to ordinary repository handling.
-4. Keep Root Codex in charge of run state, changes applied to the official product tree, and release.
-5. Give each owned artifact one active writer. Workers prepare implementation changes in isolated workspaces.
-6. A nonzero control-plane result stops the affected gate. A planned RED test attempt records the expected missing behavior while implementation remains in progress.
-7. Follow [invocation.md](references/invocation.md) for Contractor, Verifier and read-only explorer work. Name the applicable skill and adapter, supply current inputs, and start the audit with `role-boundary start`. Use `finalize-semantic-return` to audit and register owner-authored semantic artifacts in one transaction. Complete an explorer or threshold process review with `role-boundary finish`. A boundary violation blocks artifact activation and advancement.
-8. Keep top-level delegation Root-owned. Root may spawn bounded agents for independent work. Semantic role assignments prohibit further delegation for every executor. Built-in workers and explorers retain the execution environment's current delegation authority.
-
-### Control revision and result transport
-
-New runs default to control `1.2`. Root supplies the task and exact assignment
-identity. The agent follows the [assignment entry](references/assignment-entry.md)
-to load the mandatory procedures and original inputs. Select `1.0` or `1.1` for a
-new run only with `--control-revision`. Resume existing runs with their recorded
-revision. See [invocation.md](references/invocation.md) for result transport and
-the [recovery procedure](../../../tools/intent-tool-pipeline/docs/contracts/agent-rollout.md)
-for procedure drift and interrupted registration.
-
-| Control | Owner-authored semantic output | Modification bound |
-| --- | --- | --- |
-| Legacy "1.0" / supported historical control | Complete body returned; Root saves and finalizes unchanged | Existing two-attempt policy |
-| Selected "1.1" / "1.2" | Complete file at start-result submission_path; compact actual identity/status return; Root registers exact digest; "1.2" also binds original procedures | Four lifetime rounds initially, with finite continuation only after independent review and explicit user approval |
-
-Root reads actual registered artifacts and ensures that downstream consumers do
-the same. A compact return, file existence or registration receipt is not a
-semantic readiness verdict. Coordinate source/authority and deterministic checks
-without routinely duplicating specialist adjudication or transcribing bodies.
-
-### Budget and reuse agent threads
-
-Treat spawned agents as task-scoped, reusable threads. A completed turn does not
-prove that the runtime released the agent or its thread slot, and Root must not
-assume that it did.
-
-- Before initializing a run and before every spawn, check the host's callable
-  types, live agent inventory, and available capacity. Account for retained
-  threads even when their most recent turn is complete.
-- Select Contractor and Verifier executors individually using the
-  [dispatch procedure](references/invocation.md#select-semantic-executors).
-  Check effective instructions and assigned-file permissions. Refresh a stale
-  custom role's context before relying on that registration.
-- Reserve slots for required roles before assigning optional workers or explorers.
-  Contractor and Verifier may run sequentially in distinct instances. Plan before
-  initializing a run that needs both. If an existing run cannot obtain an eligible
-  Verifier, record the reason and leave verification and release gated.
-- Reuse a compatible retained agent for its governed role through
-  `followup_task` when the host supports it and that instance remains eligible.
-  Send the new invocation, current inputs and binding. Record the reason and
-  capacity impact when a fresh instance is needed. Keep each fixed custom type
-  on its registered role and each reused generic instance on its assigned role.
-- Exclude Root, Contractor, and any implementer, integrator or
-  repairer from the Verifier instance. A new prompt or invocation reference does
-  not change an instance's identity or history.
-- Confirm the selected agent or a new slot before starting the role boundary.
-  If dispatch fails after a baseline and protected bytes subsequently change,
-  use a new invocation and baseline on resume.
-
-Accept the user's best available intent, including UX-only input. Root and
-Contractor resolve missing conditions during intake and contract authoring with
-bounded evidence gathering. The user supplies the intended outcome and any
-material decisions reserved to them. Keep open-ended research and new objectives
-outside this delivery pipeline. When a decision blocks progress, return the
-specific question and the evidence gathered so far. Reserve repair attempts for
-eligible failures.
-
-## Optional documentation work
-Before candidate packaging, assess the product documentation using
-[optional workflows](../intent-tool-pipeline/references/optional-workflows.md).
-Required documentation defects remain implementation obligations. Suggest
-optional restructuring; execute only within existing user authorization.
-Use this procedure for a requested verified release of a documentation revision,
-including when executable behavior stays the same.
-Keep all existing contract, test, candidate and verification gates.
-Documentation-only editing without release uses the rework skill.
-
-## Create the Run
-
-Start with Root and Contractor. Set `handoff.next_stage: contract` on every
-new request. Bind any supplied handoff and authorized original sources in
-`source_context`.
-
-Normalize the user request into an active artifact-contract `1.0` `build_request.yaml`. Preserve the user's words through source references, distinguish approved decisions from assumptions, and expose blockers. Choose exactly one initialization mode:
-
-- `NEW_PRODUCT`: set `project.request_kind` to `NEW_PRODUCT` and omit `revision_of` and `delta_request`.
-- Exact-baseline `REVISION`: set `project.request_kind` to `REVISION`; provide `revision_of` with `run_id`, `archive_sha256`, `product_contract_ref`, `product_contract_sha256`, `verification_report_ref`, and `verification_report_sha256`; and provide `delta_request` with `scope_classification: BOUNDED`, at least one `requested_changes` item, `explicit_non_changes`, and `feedback_evidence`.
-
-For `REVISION`, the initializer resolves the named completed run, same target repository, `READY` all-requirement PASS report, active contract/report bytes, passing release and verification gates, and the captured contract/manifest/inspection/archive candidate binding. Any missing, ambiguous, broad, incompatible, stale, or hash-mismatched baseline returns `FRESH_REQUIRED` and creates no revision run. Never silently convert it to a fresh build.
-
-Before normalizing a revision request, inspect the target product's authoritative revision history for entries after the exact baseline marked `Disposition: PRE_EXISTING_DELTA_NOT_VERIFIED_BASELINE`. Compare the exact baseline archive with the current product tree, preserve every such entry as source/feedback evidence, and include its behavior in the cumulative delta request and complete current contract. Treat affected baseline requirements as impacted even when the new request asks only to preserve the already implemented behavior. These entries are never eligible baselines by themselves; the current candidate must pass applicable tests, packaging, inspection, and independent verification as one combined revision. If the exact baseline is ineligible, follow `FRESH_REQUIRED` without promoting a minor revision or refreshing hashes.
-
-Collect each history link written as `Local delivery record: ` followed by a
-backtick-enclosed repository-relative manifest JSON path. Follow the
-[local-delivery intake procedure](../minor-tool-revision/references/local-delivery.md)
-to validate each record, supply exact-byte snapshots for external source, and
-bind record hashes in `source_context`. Carry source behavior, package scope and
-limitations into cumulative delta evidence. Local package records confer no
-verified baseline or authority to bypass a failed gate.
-
-The initializer records `control.revision_baseline` only for an eligible
-revision. Exact delta-baseline eligibility still requires the fully captured
-verified-candidate binding.
-
-Initialize the fixed run hierarchy with:
-
-```powershell
-..\..\.venv\Scripts\python.exe ..\..\.agents\skills\build-tool-pipeline\scripts\initialize_run.py `
-  --request <repository-relative-build-request>
-```
-
-To opt into dispatch evidence for a new control `1.2` run, add
-`--dispatch-root-id <host-root-id>` as described by the
-[dispatch procedure](references/invocation.md#select-semantic-executors).
-
-Never reuse or overwrite an existing run directory. Resume an existing run from its active artifacts instead.
-
-Preserve earlier handoffs and plans. Cite useful material through
-`source_context` and build a complete current request and contract.
-`SUPERSEDED_CONTEXT` remains a prose migration label. Use the existing
-authority values and exact revision-baseline checks.
-
-## Execute the Stages
-
-Run the applicable stages in this order:
-
-1. `intake`
-2. `contract`
-3. `repository_analysis`
-4. `implementation`
-5. candidate packaging and inspection
-6. `verification`
-7. `repair` only after an eligible verifier failure
-8. `release`
-
-At every stage:
-
-1. Read the active upstream artifacts and `run_state.json`.
-2. Perform only the current stage's work.
-3. Use the selected transport from invocation.md: legacy Root saves the complete returned body; selected "1.1" uses the specialist's exact assigned file and actual digest. Root calls finalize-semantic-return with the start baseline and selected --expected-source-sha256. The command audits, validates, archives, registers and activates recoverably. Never transcribe selected bodies, manually activate them or treat registration as readiness.
-4. Record active artifact versions, decisions, blockers, approvals, invocation references, and bounce-back events before retrying or redirecting work. Create and resolve bounce-backs only through `update-bounce-back`; never edit their run-state array directly.
-5. Validate the run and execute the mapped deterministic command.
-6. Advance only after the stage and gate are both `PASSED`.
-
-### Intake
-
-Have Root own and persist `00_intake/build_request.yaml`. Preserve the user's
-original request/source references, outcome, target, constraints and delegated
-decisions. Root and Contractor identify unresolved conditions against the
-original intent and any supplied handoff. A fundamentally unclear outcome needs
-focused discussion before starting governed delivery.
-
-### Root coordination and critical review
-
-Root normalizes intent, resolves outstanding specialist questions using the
-original intent, prior decisions and implementation context, and obtains bounded
-technical evidence or makes choices within existing delegated authority. Use an
-explorer only for a concrete independent repository question
-when it fits the retained-agent budget; otherwise Root reads the code directly.
-Never run protected-tree writes during a read-only boundary audit.
-
-Contractor authors the contract and the Verifier owns independent judgment.
-Root owns implementation and integration. If a required role has no eligible
-executor, preserve the run and its blocker.
-
-Contractor corrects contract omissions when evidence settles them. For an
-outstanding issue, Contractor gives Root the sources checked, precise question,
-practical differences between plausible
-answers, and a recommendation when supported. Root brings a material user-reserved
-choice to the user after checking existing evidence and authority. The specialist
-incorporates the answer and reevaluates readiness. Record the sources, question,
-consequences, answer, decision authority, changed basis and next owner using the
-existing bounce-back summary and references and the affected artifact.
-If a repeated question has no changed basis, stop the unchanged retry and isolate
-the actual decision. Do not invent an additional automatic repair allowance.
-
-### Contract
-
-At intake, compare the original source intent, delegation and cumulative changes
-against the request and any supplied handoff. Contractor corrects obligations
-when the sources settle them and sends outstanding questions to Root. Root
-resolves gaps within existing authority and brings material user-reserved
-choices to the user. Implementation discrepancies enter bounded repair after
-an eligible Verifier failure.
-
-Assign the `product_contract_agent` role to the selected Contractor executor.
-Name [contract-adapter.md](references/contract-adapter.md) and require the
-author-product-contract procedure and one complete artifact-contract 1.0 contract.
-Legacy calls return the full body. Selected `1.1` and `1.2` calls write only the
-assigned submission and return its identity and status. Audit and register the
-unchanged contract using `finalize-semantic-return`, then run `validate-contract`.
-
-Supply original authorized intent sources, delegated decisions, the request
-and any supplied handoff. Cite the exact `build-request` version and hash in
-contract `source_artifacts`. Bind local intent, delegation and supplied handoff
-snapshots by path and SHA-256 in the request's `source_context`. Root checks
-consumed-input currency at adoption and
-advancement. Contractor evaluates supplied proposals independently against source
-intent, proposed defaults, failure modes and practical constraints.
-
-Contractor designs the behavioral acceptance criteria in the contract. Write
-observable, source-linked `REQ-###` requirements and link each to its `ACC-###`
-checks. Define inputs, expected outputs or state changes, and how to check them.
-Cover a representative success case, consequential boundaries or failure paths,
-and a falsifying case that would expose a plausible wrong implementation. For
-example, when an empty file must be rejected, specify both a valid file that
-produces the expected result and an empty file that emits the exact diagnostic
-and exits with code 2. Use executable checks where the behavior can be measured,
-and name the applicable inspection, analysis or demonstration for other
-obligations. Tie cases to actual requirements and risks.
-
-For a `REVISION`, require the full current contract plus `revision_control.mode: DELTA`, the exact `revision_control.baseline`, hash-bound `unchanged_requirements`, and an `impact_map` that covers every requested change and explicit non-change exactly once. Each map entry records its disposition, baseline/current requirement references, source/test/documentation/packaging references, migration impact, and `ALL_APPLICABLE_REQUIREMENTS` reverification scope. Classify every baseline and current requirement exactly once as unchanged or impacted, keep those sets disjoint, and treat a changed shared acceptance record as impacting every linked requirement. A delta contract still requires verification of all applicable requirements.
-
-When revising any active semantic artifact, use `finalize-semantic-return` rather than an ad hoc archive/swap. It copies the active bytes to history, verifies a same-directory temporary payload, atomically replaces the canonical path, activates the validated identity, and restores exact prior bytes on failure. `role-boundary finish` followed by `persist-artifact` remains available only for migration-compatible older orchestration. Never leave `run_state.json` pointing at a missing artifact during an archive/swap.
-
-Implementation starts only when contract readiness is `PASS` or
-`PASS_WITH_ASSUMPTIONS` and the carried assumptions are visible. Root passes the
-registered contract, relevant REQ and ACC IDs, agreed interfaces, scope and
-expected evidence in the implementation brief. Each worker receives its
-acceptance cases and exclusive file ownership.
-
-Reject a self-referential acceptance sequence. An applicable requirement judged before release may require the inspected candidate package and may require proof that release is still pending, but it must not require the verifier's already-completed report or Root's future final release-gate decision as input to that same verification. Keep final release authorization as a Root orchestration invariant evaluated after `READY`.
-
-### Repository Analysis
-
-Use a read-only explorer for focused codebase questions when the target already exists or repository conventions affect implementation. Apply the no-write role-boundary audit and have Root record the analyzed paths, constraints, selected implementation boundary, and evidence reference.
-
-Do not turn repository analysis into a second product-framing or contract-authoring stage.
-
-### Implementation
-
-Root implements the active contract, owns architecture decisions affecting multiple
-components, and integrates accepted changes into the official product tree. Add or
-update tests and user documentation, preserve the deliverable's revision history,
-and use the repository virtual environment.
-
-Before writing source, identify the implementation's main responsibilities and choose cohesive module boundaries. Separate domain computation from configuration or input validation, orchestration, rendering, and persistence or publication when they can change independently. If one module would combine three or more such concerns, split it or record why a cohesive single-module design is preferable. Keep a thin stable facade when useful, retain a small cohesive script when separation would add only indirection, and never split solely to meet a line-count target. Treat this as an implementation-quality check, not a product-contract requirement unless observable behavior, feasibility, compatibility, risk, or acceptance depends on the boundary.
-
-Record reversible implementation choices as `AGENT_DECIDED` only when they preserve observable behavior, scope, compatibility, and acceptance. Escalate material choices instead.
-
-After contract readiness and before editing product files, assess what can proceed
-independently using the [delegation policy](../../delegation-policy.md).
-For each worthwhile assignment, agree the interface, give the worker exclusive
-file ownership and an isolated workspace, and define one observable integration
-result. If the live inventory leaves capacity after reserving required roles,
-dispatch the worker and proceed with Root's complementary task. Root integrates
-and tests the combined work. Record a material reason for direct work or the split
-in the existing implementation notes. The Verifier judges the integrated candidate
-from a separate context.
-
-For new or changed executable behavior, use the contract's relevant acceptance
-cases to write or adapt tests before changing production code. Run them against
-the pre-change implementation and retain RED evidence when a test fails for
-the expected behavioral reason. If a case already passes, record that result
-and determine whether the behavior already exists or the test misses the
-contract. For non-executable criteria, collect evidence with the named method.
-Then implement the change and rerun the same behavioral assertions for GREEN.
-Keep positive, falsifying and applicable regression cases in the integrated
-suite. Correct test infrastructure failures before assessing RED.
-
-Run the active shell-free test plan on the official product tree with
-`run-tests --attempt-id <unique-id>` before requesting implementation `PASSED`.
-The command writes immutable evidence under
-`30_execution/test_attempts/<attempt-id>/test_results.json` and updates the
-canonical `30_execution/test_results.json` with the attempt identity and hash.
-Use a fresh attempt ID for each run. The control plane checks recorded passing
-evidence when recording implementation `PASSED` and when advancing from that pass
-into verification. Keep implementation current through candidate packaging,
-inspection and `prepare-verification`.
-
-Create and inspect the contract-bound candidate archive with `package --inspect`
-before invoking the verifier. Review both steps in the returned result and use
-`inspect-package` for reinspection of an existing candidate. Keep the release stage `PENDING`
-while the archive, manifest and passing inspection serve as candidate evidence.
-Packaging invalidates prior inspection. Regenerate and reinspect the candidate
-whenever attributable source, tests, package specification or contract approval
-binding changes.
-
-### Verification
-
-After implementation, tests, candidate packaging, and package inspection pass, run `prepare-verification` against a plan bound to the exact active contract, manifest, inspection, and archive paths and SHA-256 values. Require an immutable PASS attempt, one extraction, complete fresh command repetition, PASS cleanup evidence, no undeclared-dependency or protected-mutation diagnostic, and `python_audit_status: PASS` for every recognized Python command. A missing or disabled Python audit activation is a failed attempt, not an optional evidence gap. The harness prepares deterministic evidence only: `independent_verifier_judgment` remains `NOT_PERFORMED`, and its layered argv/environment/entrypoint/Python-audit controls are not an OS sandbox.
-
-A null current verification report is normal before the Verifier returns. Protect
-the active request, contract, run state, source, manifest, inspection and archive.
-During a later attempt, also protect any
-already active verification report. A malformed report reference stops the gate.
-
-After the harness passes, enter verification as `IN_PROGRESS` to open the
-report-registration window. Start the `independent_verifier` role boundary for
-the eligible executor identified by the [dispatch procedure](references/invocation.md#select-semantic-executors).
-Give it original governed inputs, the registered contract, exact candidate
-identities, harness attempt and cleanup evidence, test evidence, release
-manifest, package inspection, documentation, and repair history. Require
-it to use the independent-verification workflow and explicitly named
-[verification-adapter.md](references/verification-adapter.md). The Verifier
-independently assesses every applicable requirement, including whether the
-acceptance checks distinguish expected behavior from plausible wrong behavior.
-Use passing tests and RED/GREEN evidence alongside direct candidate checks or
-authorized probes where needed. The legacy probe
-allowance is `40_verification/probes/**`. Selected `1.1` and `1.2` artifact calls
-use only the exact assigned report file and their own
-`40_verification/probes/<audit-id>/` directory. Symlink or junction escape is a
-boundary violation.
-
-Finalize the verifier-owned report through `finalize-semantic-return` to activate
-its hash-bound run-state reference unchanged. After `validate-run`, record the
-terminal result with `update-state --to-stage verification --from-verifier`. The
-control plane maps `READY` with complete `PASS` coverage to `PASSED`, `NOT_READY`
-to `FAILED`, and `UNVERIFIED` to `BLOCKED` for both the stage and gate. Root uses
-the recorded result to decide what evidence to acquire or implementation to
-repair. Verification PASS captures both the report identity and the exact
-contract/manifest/inspection/archive candidate binding used for release
-reconciliation and future revision eligibility.
-
-### Repair
-
-For selected "1.1" or "1.2" runs, use the four-round procedure under Enforce the Repair
-Bound and the gate-map. After any terminal result, reserve an IN_PROGRESS round
-before adopting subject changes, including contract-plus-code corrections,
-previous PASS or incomplete-release changes. Bind --failure-ref to the exact
-latest report and repeat --evidence-ref for the existing modification-event IDs.
-Several issues, role calls, earlier-stage visits and resumed edits can share that
-round; the fresh round-bound terminal report completes it without another count.
-Do not reuse a report produced before reservation. Clear/rebuild affected release
-authority through existing commands and retain immutable prior report bindings.
-
-Evidence-only recovery consumes no round only when contract, archive and source
-identity are known and unchanged. Missing identity or drift cannot establish
-equality. A fresh null-round recovery report may become the threshold basis only
-through authenticated EVIDENCE_GAP lineage to the exhausted completed result;
-preserve that result and bind review/approval to the exact latest report.
-
-The remaining repair text in this subsection describes legacy control "1.0":
-
-When new intent/evidence invalidates a prior PASS before completed release, record
-the current verifier reference and changed basis in an open bounce-back, then use
-the gate-map's controlled verification revalidation entry. The old candidate
-binding remains historical/current review context, not release permission.
-Evidence-only review needs a fresh Verifier return. Code or contract changes require
-an eligible FAILED/BLOCKED verdict and formal repair before adoption; revalidation
-does not reset or bypass the two-attempt limit. A completed release is immutable:
-subsequent governed candidate or formal release changes use revision intake.
-Separately authorized bounded local changes may use `$minor-tool-revision` with
-carry-forward evidence; they cannot alter this run or its released evidence.
-Never edit gate statuses by hand.
-
-Enter repair only for an evidence-backed implementation defect or contract contradiction. Follow the bounded repair policy below, rerun attributable tests, regenerate and reinspect the candidate package, resolve the bounce-back with a changed basis, and return to the verifier.
-
-Do not enter repair merely because an expected candidate package or inspection was not supplied to the verifier. Acquire that evidence while implementation remains the current passed stage, then re-invoke verification. A contract change still requires the product-contract owner and a version increment; if such a semantic change is necessary, it is a contract repair and uses one bounded repair attempt even when product hashes remain unchanged.
-
-### Release
-
-Enter release only after verification is `READY`, every applicable requirement is `PASS`, default-path test evidence and the currently inspected candidate package still pass, and no blocking issue or pending approval remains.
-
-Revalidate that the active source, test-plan attempt, contract approval binding, release manifest, archive, package inspection, harness attempt, and verification report are the exact candidate evidence the verifier judged. `update-state` and `validate-run` reconcile current bytes with the report and `candidate_binding` captured at verification PASS. Enter release, attach that evidence, and pass the release gate without rebuilding the archive after verification. Any material change makes verification stale and returns the run to tests, candidate packaging, inspection, harness preparation, and independent verification. Never package a governed candidate or formal release through an ad hoc archive command and never claim release success before inspection and verification both pass. Separately authorized local delivery follows the minor skill and repository-root `deliverables/` ownership; it confers no release-gate or exact-baseline eligibility.
-
-## Preserve Artifact Ownership
-
-Keep these semantic and persistence boundaries:
-
-| Artifact | Semantic owner | Persistence owner |
-| --- | --- | --- |
-| `build_request.yaml` | User intent; Root normalization | Root |
-| `product_contract.yaml` | `product_contract_agent` | Root |
-| `run_state.json` | Root and approved control-plane transitions | Root/control plane |
-| `verification_report.md` | `independent_verifier` | Root |
-
-Treat `test_results.json`, `release_manifest.json`, `package_inspection.json`, and the completion report as deterministic or reporting evidence, not new semantic coordination artifacts.
-
-Each active `product_contract` and `verification_report` reference carries the
-artifact version, canonical path, SHA-256, semantic owner, `root_codex`
-persistence owner, source invocation and matching boundary PASS evidence.
-
-## Decide or Escalate
-
-Resolve discoverable context and reversible implementation choices without interrupting the user. Record the decision and rationale when it affects later work.
-
-Stop and ask the user when progress requires a material unresolved behavior, scope or UX decision outside existing intent and delegated authority, new external authority, an unsafe action, an incompatible contract change, a waiver, or acceptance of material risk. Routine choices already covered by delegation do not require another approval. Record the blocker or approval in `run_state.json`; do not rely on chat history alone.
-
-First investigate the question with bounded evidence gathering. When the unresolved
-matter requires open-ended theoretical experimentation, model exploration, or a
-new product objective, preserve the resolved parts and return the exact decision
-for separate discussion. Missing technical guidance alone is not a blocker.
-
-Use the execution environment's current delegation authority for internal custom-agent calls. If an invocation would transmit artifacts outside the currently authorized boundary, obtain artifact-specific approval and record it before transmission.
-
-## Enforce the Repair Bound
-
-Legacy control retains at most two automatic repair attempts. Selected "1.1"
-starts with repair.maximum_attempts: 4 and repair.active_attempt: 0; active_attempt
-counts rounds started and its existing rounds ledger substantiates the count.
-Use update-state to reserve before modification; never edit the count, ceiling
-or ledger by hand, reset them on resume or create a replacement run to obtain
-free allowance for the same unfinished work.
-
-Before retrying verification:
-
-- resolve the originating bounce-back through `update-bounce-back`;
-- record changed artifacts or evidence;
-- set at least one allowed change basis;
-- rerun the affected tests;
-- regenerate and reinspect the candidate archive;
-- update source and archive identity;
-- request focused revalidation plus any dependency scope named by the verifier.
-
-If the same root cause repeats, investigate non-progress or a contract/architecture
-problem early; do not consume remaining allowance on unchanged patches. Legacy
-control stops after its second unsuccessful attempt with REPAIR_LIMIT_EXHAUSTED
-and escalation.
-
-For selected "1.1", the fourth in-progress round may finish and a fourth PASS
-may advance through ordinary quality/release gates. Before any later modification
-at exhaustion, create REPAIR_LIMIT_EXHAUSTED through update-bounce-back. Obtain a
-separate independent_verifier process review using --review-event, finish its
-exact-file audit and retain PASS, then present a bounded recommendation and its
-changed approach for explicit user approval. Root cannot approve or paraphrase
-the user's response into authority. Resolve only the specific finite allowance
-and unchanged-intent approach through USER_DECIDED by user, with retained review
-and actual response evidence. The command atomically adds that allowance; replay
-does not add it again. Denial, defer or STOP leaves the ceiling unchanged. Repeat
-review and approval at every later exhaustion; no quality gate is waived.
-See the gate-map for the exact commands, evidence fields and recovery rules.
-
-Treat missing evidence as evidence acquisition, not an implementation repair, unless code or contract changes are actually required.
-
-## Maintain Continuity
-
-Before pausing or yielding:
-
-- validate the run;
-- update `next_allowed_action`;
-- persist active artifact versions and invocation references;
-- record open blockers, `required_approvals`, and bounce-backs;
-- state the exact safe resume point.
-
-On resume, reread this skill, the active `run_state.json`, and every active artifact. Run `validate-run` before new work. For a `REVISION`, this re-resolves the exact baseline and stops on archive, contract, report, manifest, inspection, target, or requirement-bundle drift; follow `FRESH_REQUIRED` rather than weakening or silently refreshing the baseline. Reconstruct state from artifacts, never from memory or transcript alone.
-
-## Report the Outcome
-
-Read [completion-report.md](references/completion-report.md) before reporting delivery, escalation, or cancellation. Store the report at `50_release/completion_report.md` for a released run and include its path in the user handoff.
-
-Do not mark framework-phase approval or product acceptance on the user's behalf. End a successful run as delivered and awaiting user approval unless explicit approval is already recorded.
+## Start or resume
+
+Read applicable `AGENTS.md` files and the [tool rules](../../../tools/intent-tool-pipeline/AGENTS.md).
+Preserve unrelated work. Run commands from `tools/intent-tool-pipeline/` using
+the repository's `.venv`. Workflow paths are relative to the tool root. Shared
+`.agents/` and `.codex/` paths are relative to the repository root.
+
+Start a new run at intake. For an existing run, read `run_state.json`, the active
+artifacts and the [resume checks](references/gate-map.md#resume-validation).
+Run `validate-run` before new work. Apply the
+[resume authority checks](../../../tools/intent-tool-pipeline/docs/governance/Root_Delegation_and_Delta_Procedure_v0.3.md#2-기존-실행을-재개할-때-적용-기준을-확인한다).
+Preserve the recorded control revision, identities and round history.
+
+| Stage | Evidence needed to move on |
+| --- | --- |
+| [Intake](#intake) | Validated request and source context |
+| [Contract](#contract) | Registered, current contract with passing readiness |
+| [Repository analysis](#repository-analysis-and-implementation) | Paths, constraints and implementation boundary |
+| [Implementation](#repository-analysis-and-implementation) | Passing tests, inspected candidate and passing harness |
+| [Verification](#verification) | Registered independent verdict covering every applicable requirement |
+| [Repair or reassessment](#repair-or-reassessment) | Changed basis and fresh evidence for revalidation when needed |
+| [Release](#release) | Reconciled candidate and passing release gate |
+
+Read the active inputs and the references for the current action. Retain
+decisions, evidence, invocation IDs and blockers. Run `validate-run` and the
+applicable deterministic checks. A nonzero result stops the affected gate.
+Record expected behavioral RED as implementation evidence.
+
+Advance only when the stage and gate both pass, except for controlled repair
+and reassessment. Use `update-state` for statuses and
+[state bookkeeping](references/gate-map.md#state-bookkeeping) for request edits,
+blockers and `required_approvals`.
+
+## Own decisions and protect independence
+
+- Root owns run state, official product source, top-level delegation and release.
+  The Contractor owns contract meaning and readiness. The Verifier owns
+  independent judgment. Assign one active writer per artifact and isolate worker
+  changes. Semantic executors may never delegate. Built-in workers and explorers
+  retain the host's delegation authority.
+- Before initialization and every spawn, check callable types, retained agents
+  and capacity. Reserve eligible Contractor and Verifier slots before optional
+  work. Keep the Verifier distinct from Root, the Contractor and anyone who
+  implemented, integrated or repaired the candidate. If a required role cannot
+  run, record the blocker and preserve the run. Follow
+  [executor selection](references/invocation.md#select-semantic-executors).
+- Resolve factual gaps and delegated choices from original intent, prior
+  decisions and bounded investigation. Keep open-ended research and new
+  objectives outside delivery. For a material user-reserved choice, record the
+  blocker and ask the user for the exact decision, with evidence and consequences.
+  When intent or behavior changes, compare both the change and its cumulative
+  effect with original intent and explicit decisions. Use the
+  [authority and delta checks](references/gate-map.md#authority-and-delta-checks)
+  and [bounce-back procedure](references/gate-map.md#record-a-bounce-back).
+
+### Invoke a governed role
+
+1. Follow the [role audit and reuse procedure](references/gate-map.md#semantic-invocation-boundary).
+   Start with `role-boundary start`. Supply original inputs, current artifact
+   identities and the named role procedure.
+2. For `1.1` and `1.2`, [assign the exact file](references/gate-map.md#assign-one-complete-artifact).
+   The specialist writes the complete file and returns its actual identity,
+   digest and status. On `1.2`, Root also supplies the assignment identity and
+   the specialist follows the [bound assignment entry](references/assignment-entry.md).
+   Root confirms the [exact-file registration evidence](references/gate-map.md#register-actual-bytes-and-consume-the-registered-artifact).
+   On `1.0`, follow the [legacy full-body procedure](references/gate-map.md#legacy-semantic-invocation).
+3. Audit and register the semantic artifact unchanged with `finalize-semantic-return`
+   and the matching baseline. Use `role-boundary finish` for explorers and
+   threshold reviewers. A boundary violation blocks activation and advancement.
+   Root and downstream roles read the actual registered artifact. The specialist
+   still owns readiness or the verdict.
+
+## Intake
+
+Confirm a concrete approved tool outcome. UX-only intent can suffice. Apply
+the [intake authority guidance](references/gate-map.md#intake-authority).
+Persist a complete artifact-contract `1.0` `build_request.yaml`. Cite original
+intent, supplied handoffs and delegated decisions in `source_context`. Bind
+local inputs by path and SHA-256. Record assumptions and blockers and set
+`handoff.next_stage: contract`.
+
+Choose a [request mode](references/gate-map.md#select-a-request-mode). For an
+[exact-baseline revision](references/gate-map.md#exact-baseline-revision), carry
+forward [prior local deltas](references/gate-map.md#carry-forward-unverified-local-deltas).
+Stop on `FRESH_REQUIRED`. A fresh build requires a new request.
+
+Default to control `1.2`. Select `1.0` or `1.1` explicitly only at creation.
+Follow [initialization](references/gate-map.md#initialize-and-validate-intake)
+and [intake advancement](references/gate-map.md#pass-intake-and-enter-contract).
+
+## Contract
+
+Assign `product_contract_agent` using the [contract adapter](references/contract-adapter.md).
+Supply authorized original inputs, request version and hash, any handoff and
+the resolved baseline for a revision. Contractor authors a full
+`product_contract.yaml` with source-linked requirements and observable acceptance
+checks for success, consequential boundaries and plausible wrong behavior.
+Reject checks that depend on the report or release decision they help produce.
+For a revision, apply [complete delta coverage](references/contract-adapter.md#exact-bounded-revision-control).
+
+Register the contract, check that consumed inputs are current, then run
+`validate-contract`. Implement only after `PASS` or `PASS_WITH_ASSUMPTIONS`.
+Carry assumptions into the brief. Follow
+[contract advancement](references/gate-map.md#pass-contract-and-enter-repository-analysis).
+
+## Repository analysis and implementation
+
+- Inspect target paths, conventions and constraints. Record the implementation
+  boundary and evidence. Use an [audited read-only explorer](references/gate-map.md#read-only-explorer-on-all-supported-controls)
+  for a concrete question when capacity permits. [Pass repository analysis](references/gate-map.md#pass-repository-analysis-and-enter-implementation).
+- After contract readiness and before editing, apply the
+  [delegation policy](../../delegation-policy.md#governed-implementation).
+  Give each worker agreed interfaces, relevant REQ/ACC IDs, exclusive files, an
+  isolated workspace and a testable integration result. Root works on
+  complementary tasks, then integrates and tests the official tree.
+- Choose cohesive boundaries for independently changing responsibilities such
+  as computation, validation, orchestration, rendering and persistence. If a
+  module would combine three or more, split it or record why a cohesive module
+  suits the design. Record reversible, intent-preserving choices as
+  `AGENT_DECIDED`. Update required user documentation and revision history.
+- For new or changed executable behavior, write or adapt acceptance tests
+  before production edits. Run them against the pre-change implementation and
+  retain the expected RED and its reason. Fix infrastructure failures before
+  interpreting RED. If a test already passes, record whether the behavior
+  exists or the assertion misses a plausible wrong implementation.
+- After editing, rerun the same assertions for GREEN. Integrate positive,
+  falsifying and applicable regression cases. Use the contract's named method
+  for non-executable checks. Pass implementation with a fresh immutable
+  [test attempt](references/gate-map.md#run-tests-and-pass-implementation).
+- Keep implementation current through
+  [candidate packaging and inspection](references/gate-map.md#package-and-inspect-the-candidate)
+  and [harness preparation](references/gate-map.md#prepare-verification-evidence).
+  Assess [optional documentation work](../intent-tool-pipeline/references/optional-workflows.md)
+  before packaging. A documentation revision requesting verified release
+  follows the same gates.
+
+## Verification
+
+After the harness passes, enter verification `IN_PROGRESS`. Assign
+`independent_verifier` with the [verification adapter](references/verification-adapter.md)
+and exact candidate and evidence identities. The Verifier assesses every
+applicable requirement. Register `verification_report.md`, then
+[record the verdict](references/gate-map.md#produce-the-report-then-set-verification-status).
+Release requires `READY` with all applicable requirements `PASS`.
+
+## Repair or reassessment
+
+- For `1.1` and `1.2`, [reserve one of four initial rounds](references/gate-map.md#reserve-before-modification-complete-after-the-fresh-verdict)
+  before requesting or making subject changes after a terminal verdict, including
+  a prior PASS. [Evidence-only recovery](references/gate-map.md#recover-evidence-with-the-subject-unchanged)
+  adds no round when the subject's unchanged identity is established.
+- At `REPAIR_LIMIT_EXHAUSTED`, [audit an independent process review](references/gate-map.md#stop-at-exhaustion-and-review-the-process)
+  and retain [explicit user approval](references/gate-map.md#obtain-and-retain-the-actual-user-decision)
+  before adding a finite allowance.
+- Legacy `1.0` permits [up to two eligible repair attempts](references/gate-map.md#repair-an-eligible-failure)
+  and has a [separate prior-PASS reassessment](references/gate-map.md#reassess-a-prior-pass-before-completed-release).
+  Never retry the same basis or reset a repair ledger. After subject changes,
+  rerun affected tests, rebuild and inspect the candidate, prepare fresh harness
+  evidence and obtain a new independent verdict.
+
+## Release
+
+Use the [release sequence](references/gate-map.md#release-sequence) to reconcile
+the exact verified bytes and evidence. Changes require revalidation before
+release. Completed releases are immutable. Use the
+[completion report](references/completion-report.md) for delivery, escalation or
+cancellation. For a released run, store it at `50_release/completion_report.md`
+and cite it in the handoff. Record actual user acceptance, or report delivery
+as awaiting approval.
+
+Before pausing at any stage, validate and record `next_allowed_action`, active
+identities, blockers, approvals and bounce-backs.

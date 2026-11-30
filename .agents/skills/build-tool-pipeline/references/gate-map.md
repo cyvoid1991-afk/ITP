@@ -1,22 +1,22 @@
 # Gate and Command Map
 
-Use this reference for every build-tool pipeline run. Replace placeholders with
-repository-relative paths and retained evidence references. Run commands from
+Open the section linked from the current stage or action. Replace placeholders
+with tool-project-relative paths and retained evidence references. Run commands from
 `tools/intent-tool-pipeline/` with `..\..\.venv\Scripts\python.exe` on Windows or
-`../../.venv/bin/python` on POSIX.
+`../../.venv/bin/python` on POSIX. In examples, `<run-dir>` means
+`workspace/build_runs/<project-id>`.
 
 ## Table of Contents
 
-- [Global rules](#global-rules)
-- [State bookkeeping](#state-bookkeeping)
-- [Semantic invocation boundary](#semantic-invocation-boundary)
-- [Selected artifact submission and registration](#selected-artifact-submission-and-registration)
-- [Selected four-round modification and threshold review](#selected-four-round-modification-and-threshold-review)
-- [Run initialization and migration](#run-initialization-and-migration)
-- [Stage command map](#stage-command-map)
-- [Failure routing](#failure-routing)
-- [Release sequence](#release-sequence)
-- [Resume validation](#resume-validation)
+| Action | References |
+| --- | --- |
+| Bookkeeping | [State](#state-bookkeeping), [authority and delta](#authority-and-delta-checks), [bounce-backs](#record-a-bounce-back) |
+| Role audit | [Legacy invocation](#legacy-semantic-invocation), [read-only explorer](#read-only-explorer-on-all-supported-controls), [assigned submission and registration](#selected-artifact-submission-and-registration) |
+| Intake | [Authority](#intake-authority), [request mode](#select-a-request-mode), [revision baseline](#exact-baseline-revision), [prior local deltas](#carry-forward-unverified-local-deltas), [initialize](#initialize-and-validate-intake) |
+| Advance | [Intake](#pass-intake-and-enter-contract), [contract](#pass-contract-and-enter-repository-analysis), [repository analysis](#pass-repository-analysis-and-enter-implementation), [implementation and tests](#run-tests-and-pass-implementation) |
+| Verify | [Package and inspect](#package-and-inspect-the-candidate), [harness](#prepare-verification-evidence), [report and verdict](#produce-the-report-then-set-verification-status) |
+| Route a verdict | [Selected rounds](#reserve-before-modification-complete-after-the-fresh-verdict), [selected evidence recovery](#recover-evidence-with-the-subject-unchanged), [threshold review](#stop-at-exhaustion-and-review-the-process), [legacy failure routing](#failure-routing), [release](#release-sequence) |
+| Resume | [Validation and recovery](#resume-validation) |
 
 ## Global Rules
 
@@ -25,37 +25,17 @@ repository-relative paths and retained evidence references. Run commands from
   the affected gate. An expected behavioral RED attempt may be recorded during
   implementation before production edits.
 - Run `validate-run` before every advancement and after every Root-owned metadata edit.
-- Run `validate-contract` for every new active contract version.
-- Use only the fixed default `30_execution/test_results.json` to satisfy packaging and release gates, and require it to identify a retained immutable `30_execution/test_attempts/<attempt-id>/test_results.json` record.
-- Use only the fixed default `50_release/package_inspection.json` to pass release.
-- Reject any product-contract acceptance method that requires the current verifier report or a future final release-gate decision to produce that same pre-release verifier judgment.
-- Archive by copying the old active artifact, not by moving it away; replace and validate the active path before changing its run-state reference.
-- Never call an agent again after a bounce-back until the event records a changed input, decision, implementation, or evidence basis.
-- Never invoke a governed semantic/read-only role without a retained role-boundary start baseline. Complete semantic-artifact assignments with finalize-semantic-return; complete read-only explorers and selected threshold process reviews with role-boundary finish.
-- Use `finalize-semantic-return` with the matching baseline to register
-  `product_contract` and `verification_report`.
-- Run `prepare-verification` only after `package` and `inspect-package` pass, and bind its plan to the exact active contract, manifest, inspection, and archive paths and SHA-256 values.
-- Before run initialization and every spawn, inventory retained agents and
-  available task-lifetime capacity when the runtime exposes them. Treat a
-  completed agent as reusable and still retained unless disposal is explicitly
-  confirmed.
-- Use the [dispatch procedure](invocation.md#select-semantic-executors) to
-  select Contractor and Verifier. Reuse a compatible eligible
-  agent for the same role when the host supports it. Unmarked runs retain their
-  recorded role requirements.
-- Reserve capacity for required roles before optional delegation. Contractor
-  and Verifier may run sequentially in distinct instances. If a required role
-  has no eligible executor, retain the blocker and plan a compatible handoff.
-- Start a role boundary only after an eligible agent or slot is available.
-  For dispatch-bound work, first obtain the host identity without assigning
-  work. If dispatch fails and protected bytes later change, use a new invocation
-  and baseline.
+- Use only the fixed default `30_execution/test_results.json` and
+  `50_release/package_inspection.json` for the packaging and release checks
+  that consume these files. The test result must identify a retained immutable
+  `30_execution/test_attempts/<attempt-id>/test_results.json` record.
 
 ## State Bookkeeping
 
 Use `update-state` for stage and gate status changes. It atomically increments the run-state artifact version and synchronizes the active self-reference.
 
-Use `update-bounce-back` for bounce-back creation and resolution. The command owns event placement, ID assignment, open/resolved control fields, run-state version synchronization, candidate validation, and atomic replacement. Do not edit `bounce_back_events` directly.
+Use `update-bounce-back` for [bounce-back creation and resolution](#record-a-bounce-back).
+The command owns event IDs, status, validation and atomic state replacement.
 
 Root may manually update only remaining Root-owned fields the control plane does
 not expose: blockers, required approvals and the normalized build-request identity.
@@ -79,13 +59,59 @@ Active semantic artifact references are owned by `finalize-semantic-return`
 
 `finalize-semantic-return` finishes the role boundary, archives a consumed semantic artifact before replacing it, enforces the next version, updates the active entry with hash/provenance, validates the whole run, and rolls all canonical/state bytes back on failure. Do not reproduce those steps manually. `role-boundary finish` plus `persist-artifact` remains available only for migration-compatible older orchestration.
 
+### Record a bounce-back
+
+When a role return pauses or redirects work, capture its exact role, invocation,
+artifact version and result. Set the assignee, classification, affected stages
+and evidence references, needed resolution, and retry target using the
+[bounce-back contract](../../../../tools/intent-tool-pipeline/docs/contracts/README.md#bounce-back-trace).
+Keep the semantic detail in the owning artifact. Apply the
+[resolution procedure](../../../../tools/intent-tool-pipeline/docs/governance/Root_Delegation_and_Delta_Procedure_v0.3.md#3-bounce-back을-해결한다)
+when resolving a role question. Gather the sources checked, exact question and
+consequences, decision authority, changed basis, and next owner.
+
+```powershell
+..\..\.venv\Scripts\python.exe pipeline_ops.py --format json update-bounce-back `
+  --run-dir <run-dir> --action create --payload <create-event-file>
+
+..\..\.venv\Scripts\python.exe pipeline_ops.py --format json update-bounce-back `
+  --run-dir <run-dir> --action resolve --payload <resolve-event-file>
+```
+
+Pass a JSON or YAML file path to `--payload`. Require `ok: true` and retain the
+returned event ID. Create events with retry disabled. Before retrying, require a
+resolved event with an allowed change in input, evidence, implementation or
+decision. When the same question returns without a changed basis, isolate the
+remaining decision before making another call.
+
+### Authority and delta checks
+
+For a material unresolved issue or change of authority, review
+[impact and authority](../../../../tools/intent-tool-pipeline/docs/governance/Root_Delegation_and_Delta_Procedure_v0.3.md#4-중요도와-권한을-별도로-확인한다)
+and [user-reserved choices](../../../../tools/intent-tool-pipeline/docs/governance/Root_Autonomy_Instruction_v0.3.md#중요도와-사용자-결정).
+Root gathers available evidence before asking the user for a reserved decision
+about behavior, scope, UX, a waiver, material risk or new external authority.
+If an invocation would transmit an artifact beyond the current authority,
+record artifact-specific approval before transmission.
+
+Apply the [Intent Delta Check](../../../../tools/intent-tool-pipeline/docs/governance/Root_Delegation_and_Delta_Procedure_v0.3.md#5-intent-delta-check를-수행한다)
+at intake, before initial contract readiness, before adopting a material
+change, and before release. Compare each change with the previous valid basis
+and cumulative behavior with the original user intent and explicit decisions.
+Record the sources, difference, impact, authority, affected evidence and next
+owner. When behavior or evidence changes, have the Contractor reevaluate
+affected contract meaning and the Verifier reevaluate affected verdicts.
+
 ## Semantic Invocation Boundary
 
-For every governed semantic invocation, apply [invocation.md](invocation.md).
-Name the current role-specific skill and adapter, original inputs, output identity
-and authorized boundary. Custom role selection alone does not load this protocol.
-These commands govern pipeline calls. Ordinary custom-agent work follows its
-own boundary.
+Use [current task binding](invocation.md#bind-the-current-task) for the named role
+skill, adapter, original inputs, output identity and allowed paths. Before
+starting the audit, confirm an eligible agent or a free slot. Where supported,
+reuse a retained eligible agent for the same role through `followup_task`. Send
+the new invocation, inputs and binding. Record why a new instance is needed
+when reuse is unavailable. If dispatch fails and protected bytes change, start
+a new invocation and baseline. For dispatch-bound work, follow the
+[host evidence sequence](invocation.md#opt-in-and-retain-host-dispatch-evidence).
 
 ### Legacy semantic invocation
 
@@ -142,12 +168,11 @@ After start, give the specialist [assignment-entry.md](assignment-entry.md) and
 the exact assignment identity. It loads mandatory procedures with
 `load-role-assignment`; finalization also validates its result binding. Current
 procedure drift blocks forward mutations; replacement assignment and retained
-receipt recovery follow [the binding contract](../../../../tools/intent-tool-pipeline/docs/contracts/procedure-binding.md).
+receipt recovery follow the [binding recovery rules](../../../../tools/intent-tool-pipeline/docs/contracts/procedure-binding.md#recovery-clarification-from-implementation-review).
 
-This section applies to runs with control.semantic_role_boundary: "1.1" or "1.2".
-New runs default to control `1.2`. Use `--control-revision` to select `1.0` or
-`1.1` explicitly. Read `docs/contracts/agent-artifact-protocol.md` and
-`docs/contracts/round-recovery-clarification.md` for the transport and round rules.
+This section applies to runs with `control.semantic_role_boundary` of `1.1` or
+`1.2`. See the [assignment and write-scope contract](../../../../tools/intent-tool-pipeline/docs/contracts/agent-artifact-protocol.md#assignment-inputs-and-exact-write-scope)
+for exact transport fields.
 
 Confirm effective assigned-file permissions before dispatch. A TOML edit or
 earlier agent does not prove reload. Unmarked runs retain their recorded role
@@ -208,36 +233,78 @@ or recover with an incompatible old writer.
 
 ## Run Initialization and Migration
 
-Normal initialization selects control `1.2`; explicit `--control-revision 1.2`
-has the same result. Use `--control-revision 1.0` only when a new legacy run is
-requested; explicit `--control-revision 1.1` remains supported for its earlier protocol.
-Selection is new-run only; never migrate an existing ledger or create a new run
-to reset allowance for the same unfinished work. Follow the
-[rollout procedure](../../../../tools/intent-tool-pipeline/docs/contracts/agent-rollout.md)
-for procedure drift, freeze and compatible recovery.
+### Intake authority
 
-Choose exactly one request mode before initialization:
+At intake, apply [Root's role and responsibilities](../../../../tools/intent-tool-pipeline/docs/governance/Root_Autonomy_Instruction_v0.3.md#역할과-책임),
+the [delegated decision boundary](../../../../tools/intent-tool-pipeline/docs/governance/Root_Autonomy_Instruction_v0.3.md#자율-결정의-경계),
+and [intake source and delegation checks](../../../../tools/intent-tool-pipeline/docs/governance/Root_Delegation_and_Delta_Procedure_v0.3.md#1-접수에서-의도와-위임-범위를-확인한다).
+Use the [delegation template fields](../../../../tools/intent-tool-pipeline/docs/governance/Task_Delegation_Contract_Template_v0.3.md#1-근거와-적용-범위)
+that apply to source, scope, preserved outcomes, delegated choices, reserved
+decisions and unresolved items. A simple case can record these directly in
+the existing request fields. Check that the current request and supplied
+materials preserve the original intent and explicit decisions. If they differ,
+apply the [authority and delta checks](#authority-and-delta-checks) to the
+affected scope. Root and Contractor resolve gaps within existing authority.
+If the intended outcome is unclear, discuss that outcome before initialization.
 
-- `NEW_PRODUCT`: `project.request_kind: NEW_PRODUCT`; omit `revision_of` and `delta_request`.
-- Exact-baseline `REVISION`: `project.request_kind: REVISION`; provide `revision_of.run_id`, archive/contract/report references and SHA-256 values, plus `delta_request.scope_classification: BOUNDED`, `requested_changes`, `explicit_non_changes`, and `feedback_evidence`.
+### Select a request mode
 
-The revision initializer accepts only a completed same-target release whose verification report is `READY` with every current requirement `PASS` and whose active contract, report, manifest, inspection, and archive still match the candidate binding captured at verification PASS. Any broad, ambiguous, incompatible, incomplete, missing, or drifted baseline returns `FRESH_REQUIRED`, creates no run, and must be reframed as a new request rather than silently downgraded.
+For a new product, set `project.request_kind: NEW_PRODUCT` and omit
+`revision_of` and `delta_request`. For a bounded revision, apply the exact
+baseline checks below. For either mode, preserve older handoffs and cite useful
+material through an existing permitted `source_context.authority` value.
+`SUPERSEDED_CONTEXT` is not an authority enum. Use it only as a prose migration
+label for superseded material.
 
-A revision produces one complete current `product_contract.yaml`. The contract must add `revision_control.mode: DELTA`, copy the exact baseline identity, hash every unchanged requirement with its linked acceptance records, and map every requested change/non-change exactly once while covering every baseline and current requirement. Each map entry carries its disposition, baseline/current requirement references, source/test/documentation/packaging references, migration impact, and `ALL_APPLICABLE_REQUIREMENTS` reverification scope.
+### Exact-baseline revision
 
-Preserve older handoffs and label their migration role `SUPERSEDED_CONTEXT` in prose. Cite them through an existing permitted `source_context.authority` value; `SUPERSEDED_CONTEXT` is not an authority enum. Existing runs remain read-compatible, but a run without the complete captured candidate binding is not revision-baseline eligible.
+Set `project.request_kind: REVISION`. Supply `revision_of` with `run_id`,
+`archive_sha256`, `product_contract_ref`, `product_contract_sha256`,
+`verification_report_ref` and `verification_report_sha256`. Supply
+`delta_request` with `scope_classification: BOUNDED`, at least one
+`requested_changes` item, `explicit_non_changes` and `feedback_evidence`.
+
+Require a completed release for the same target with verification and release
+gates passed, report `READY` and all applicable requirements `PASS`. The
+active contract, report, manifest, inspection and archive must match the complete
+captured candidate binding from verification PASS. An incomplete, ineligible or
+drifted baseline returns `FRESH_REQUIRED` and creates no run. A fresh build
+requires a new request. A revision still needs a [complete current delta
+contract](contract-adapter.md#exact-bounded-revision-control) and verification of
+all applicable requirements.
+
+### Carry forward unverified local deltas
+
+Before normalizing the revision request, check the authoritative product history
+after the exact release baseline for
+`Disposition: PRE_EXISTING_DELTA_NOT_VERIFIED_BASELINE`. Compare the exact
+baseline archive with current source. Include the cumulative changes in the
+request's feedback, the impact map and the complete current contract. Treat a
+requirement affected by an existing local delta as impacted even if the latest
+request asks to preserve the locally implemented behavior. Test, package,
+inspect and independently verify the combined candidate.
+
+Collect each `Local delivery record:` history link and follow the
+[local-delivery intake steps](../../minor-tool-revision/references/local-delivery.md#history-and-future-governed-intake).
+Validate the records, supply exact-byte snapshots for externally located records
+and bind their hashes in `source_context`. Carry forward behavior, package scope
+and limitations. Only an eligible governed release can supply the baseline.
 
 ## Stage Command Map
 
-Set this placeholder once:
-
-```text
-<run-dir> = workspace/build_runs/<project-id>
-```
-
 ### Initialize and validate intake
 
-Before running the initializer, apply the `NEW_PRODUCT` or exact-baseline `REVISION` branch above. For a revision, require successful baseline resolution and the returned `control.revision_baseline`; stop on `FRESH_REQUIRED` and confirm no run directory was created.
+Apply [one request mode](#select-a-request-mode) first. New runs default to
+control `1.2`. Set `--control-revision 1.0` or `--control-revision 1.1`
+explicitly for a new run on that control. Check [executor eligibility and
+capacity](invocation.md#select-semantic-executors) before initializing. To bind
+host dispatch for a new control `1.2` run, add
+`--dispatch-root-id <host-root-id>` as in the
+[host evidence procedure](invocation.md#opt-in-and-retain-host-dispatch-evidence).
+Initialize a new run directory. Resume validated existing runs in place.
+Require `ok: true`. For a revision, require a resolved
+`control.revision_baseline`; on `FRESH_REQUIRED`, confirm that no directory
+was created.
 
 ```powershell
 ..\..\.venv\Scripts\python.exe ..\..\.agents\skills\build-tool-pipeline\scripts\initialize_run.py `
@@ -274,7 +341,18 @@ invoking Contractor.
 
 ### Pass contract and enter repository analysis
 
-Audit and activate the complete current contract with `finalize-semantic-return --artifact product_contract --role product_contract_agent` before validation. A revision contract must contain a complete, coverage-valid `revision_control`; a delta-only fragment is invalid.
+Audit and activate the complete current contract with
+`finalize-semantic-return --artifact product_contract --role product_contract_agent`.
+Require structural validation, current consumed inputs and Contractor readiness
+`PASS` or `PASS_WITH_ASSUMPTIONS`. Carry recorded assumptions into the brief.
+For a revision, require the complete current contract with coverage-valid
+`revision_control`. Check the [authority and delta basis](#authority-and-delta-checks)
+before advancing.
+
+Reject any acceptance method that needs the current verifier report or a future
+final release-gate decision as an input to that same judgment. For example, a
+requirement can check the inspected archive and confirm release is pending.
+The release decision follows verification.
 
 ```powershell
 ..\..\.venv\Scripts\python.exe pipeline_ops.py --format json validate-contract `
@@ -305,23 +383,33 @@ Audit and activate the complete current contract with `finalize-semantic-return 
 
 ### Pass repository analysis and enter implementation
 
-Pass the repository gate with read-only analysis evidence, then enter implementation.
-Before editing, assess independent work under the
-[delegation policy](../../../delegation-policy.md). Give Root and workers an
-implementation brief with scope, agreed interfaces and the relevant REQ/ACC IDs
-from the registered contract. On dispatch-bound runs, record the host identities
-and activities of all implementation, integration and repair participants.
-Explorer findings support repository analysis.
+Record analyzed paths, constraints and the chosen product boundary in the
+repository analysis evidence. Retain an audited explorer's findings when used.
+Pass the repository gate, then enter implementation.
 
-### Test, package the candidate, and pass implementation
+```powershell
+..\..\.venv\Scripts\python.exe pipeline_ops.py --format json update-state `
+  --run-dir <run-dir> --to-stage repository_analysis --stage-status PASSED --gate-status PASSED `
+  --evidence-ref <repository-analysis-record> `
+  --rationale "Target paths, constraints and implementation scope are recorded." `
+  --next-action "Implement and test the active contract."
 
-For new or changed executable behavior, write or adapt the linked acceptance
-tests before production edits. Run the same behavioral assertions first against
-the pre-change implementation for RED and then after the change for GREEN.
-Record the expected behavioral reason for RED. If a check already passes, retain
-that result and check that the assertion would detect the plausible wrong
-behavior. Use the contract's named inspection, analysis or demonstration for
-criteria that call for it.
+..\..\.venv\Scripts\python.exe pipeline_ops.py --format json update-state `
+  --run-dir <run-dir> --to-stage implementation --stage-status IN_PROGRESS --gate-status IN_PROGRESS `
+  --rationale "Implementation starts from the registered contract and repository analysis." `
+  --next-action "Record acceptance-test evidence and implement agreed behavior."
+```
+
+On dispatch-bound runs, [record each participant](invocation.md#opt-in-and-retain-host-dispatch-evidence)
+before implementation, integration or repair starts.
+
+### Run tests and pass implementation
+
+Run the active shell-free test plan against the official product tree. Retain
+separate immutable attempts for pre-change and post-change behavior. For example,
+if empty input is accepted before the fix, retain an assertion that expects the
+contracted diagnostic and exit code 2 and fails for that reason. Keep the same
+assertion after the fix. Include a valid input case that still succeeds.
 
 ```powershell
 ..\..\.venv\Scripts\python.exe pipeline_ops.py --format json run-tests `
@@ -330,16 +418,51 @@ criteria that call for it.
   --attempt-id <unique-test-attempt-id>
 ```
 
-Require `ok: true` and `data.status: PASS`. Retain `data.attempt_path` and `data.attempt_sha256`; attempt IDs are immutable and cannot be reused. The fixed canonical result must identify those immutable attempt bytes. Pass implementation with product paths and `30_execution/test_results.json` as evidence, but keep `implementation` as the current stage while candidate packaging and inspection run. Enter verification as `IN_PROGRESS` only after the inspected candidate and harness evidence exist; `IN_PROGRESS` is the normal report-registration window and may initially have a null active verification report.
+For implementation PASS, require `ok: true` and `data.status: PASS`. Retain
+`data.attempt_path` and `data.attempt_sha256`. Use a unique ID each time. The
+canonical result must identify those immutable attempt bytes. Keep
+`implementation` current while packaging, inspection and harness preparation
+run. The implementation gate checks the passing result at implementation PASS
+and when advancing into verification.
 
-The implementation gate checks the canonical passing test results both at implementation PASS and on advancement from implementation into verification. Run `package --inspect` using the fixed default release-manifest and package-inspection paths. Require `ok: true` and `data.inspection_status: PASS`. On failure, inspect the step diagnostic. After an interruption following creation, use standalone `inspect-package` on the same manifest and candidate, or rebuild after correcting its contents. These files and the archive are pre-verification candidate evidence; their existence does not move release from `PENDING` or authorize user-facing release claims.
+```powershell
+..\..\.venv\Scripts\python.exe pipeline_ops.py --format json update-state `
+  --run-dir <run-dir> --to-stage implementation --stage-status PASSED --gate-status PASSED `
+  --evidence-ref <official-product-path> --evidence-ref <run-dir>/30_execution/test_results.json `
+  --rationale "The integrated product passed its active test plan." `
+  --next-action "Package and inspect the candidate, then prepare verification evidence."
+```
+
+### Package and inspect the candidate
+
+Use the fixed default release manifest and inspection paths. Require `ok: true`
+and `data.inspection_status: PASS`. These files and the archive are
+pre-verification candidate evidence. Keep release `PENDING`.
 
 ```powershell
 ..\..\.venv\Scripts\python.exe pipeline_ops.py --format json package `
   --run-dir <run-dir> `
   --spec <package-spec-path> `
   --inspect
+```
 
+On failure, check which step failed. After interruption following archive creation,
+reinspect with the original manifest and archive. Rebuild and reinspect when
+source, the test plan, contract approval binding or package specification changes.
+Packaging invalidates the prior inspection before replacing package evidence.
+
+```powershell
+..\..\.venv\Scripts\python.exe pipeline_ops.py --format json inspect-package `
+  --run-dir <run-dir> --manifest <run-dir>/50_release/release_manifest.json `
+  --archive <candidate-archive-path>
+```
+
+### Prepare verification evidence
+
+Run only after candidate packaging and inspection pass. Start a fresh harness
+attempt after rebuilding or reinspecting a changed candidate.
+
+```powershell
 ..\..\.venv\Scripts\python.exe pipeline_ops.py --format json prepare-verification `
   --run-dir <run-dir> `
   --plan <exact-binding-verifier-plan> `
@@ -350,14 +473,28 @@ The implementation gate checks the canonical passing test results both at implem
   --attempt-id <unique-verification-attempt-id>
 ```
 
-The verification plan must bind each explicit path and its SHA-256, enforce the full scenario minimums, and run every command against one clean extraction with isolated per-command temp/output roots. By default the harness allocates its owned short namespace under the operating-system temp directory; use `--scratch-root` only for a bounded local/test policy. Require `ok: true`, `data.status: PASS`, `data.extraction_count: 1`, immutable attempt/summary evidence, `data.cleanup_status: PASS`, no undeclared-dependency or protected-mutation diagnostic, and `python_audit_status: PASS` for every recognized Python command. Missing or disabled Python audit activation fails closed. The harness reports `independent_verifier_judgment: NOT_PERFORMED`; its argv/environment/entrypoint/Python-audit controls prepare evidence but remain not the verifier's semantic judgment or an OS sandbox.
+Bind all four explicit paths and their SHA-256 values in the plan. Meet the
+plan's scenario minimums and repeat every required command on one clean
+extraction with isolated temporary and output roots per command. The harness
+owns a short namespace under the system temporary directory. Use
+`--scratch-root` only for a bounded local or test policy.
+
+Require all of the following before opening verification:
+
+- `ok: true`, `data.status: PASS` and `data.extraction_count: 1`.
+- An immutable attempt and summary, with `data.cleanup_status: PASS`.
+- No undeclared dependency or protected mutation diagnostic.
+- `python_audit_status: PASS` for every recognized Python command. A missing or
+  disabled audit fails the attempt.
+
+The harness reports `independent_verifier_judgment: NOT_PERFORMED`. Its
+deterministic controls operate on argv, environment, entrypoints and the
+Python runtime. The Verifier supplies independent judgment.
 
 A null current verification report is valid before the Verifier returns. The
 harness still requires and protects the upstream semantic and candidate inputs.
 An already active verification report remains protected on later attempts.
 A malformed report reference or protected mutation stops the gate.
-
-Regenerate and reinspect after any attributable source, test-plan, contract approval binding, or package-specification change, then create a new harness attempt. `package` invalidates the prior inspection before atomically replacing package evidence.
 
 ### Produce the report, then set verification status
 
@@ -426,21 +563,40 @@ recovery add no round. Group related defects, contract-plus-code changes,
 earlier-stage visits and resumed work within the reserved round. This includes
 prior PASS or incomplete-release changes; completed release stays immutable.
 
-Resolve originating modification events through update-bounce-back with changed
-basis; rerun affected tests, regenerate/reinspect the candidate and obtain a fresh
-Verifier assignment bound to this round. A pre-reservation report cannot complete
-it. The fresh terminal result completes the record without another count.
-PASSED alone grants release authority. Exact start/result replay recovers the
-recorded identity; conflicting source/request/result rejects. Never edit the count,
-ceiling or ledger, or create a replacement run to reset unfinished work.
+Resolve each bound modification event with an allowed `INPUT_CHANGED`,
+`IMPLEMENTATION_CHANGED` or `DECISION_CHANGED` retry. Run affected tests,
+rebuild and reinspect the candidate, and prepare fresh harness evidence. Pass
+repair with the current evidence references, then follow the
+[verification sequence](#produce-the-report-then-set-verification-status).
+The fresh round-bound terminal report completes the ledger entry without
+another count. Only a fresh PASS can proceed to release reconciliation.
 
-Evidence-only recovery requires an attributable resolved EVIDENCE_GAP event with
-EVIDENCE_CHANGED and known unchanged contract/archive/source. Unknown identity,
-drift and two null values are not equality. A later null-round report may become
-the threshold basis only through authenticated pre-invocation state and a finite
-decreasing report-version lineage back to the exhausted completed result.
-Preserve that original result and use the exact latest recovery report for
-review/approval, following docs/contracts/round-recovery-clarification.md.
+Exact replay recovers the recorded start or result. Conflicting replays reject.
+Preserve the count, ceiling and ledger for the life of the run.
+
+### Recover evidence with the subject unchanged
+
+Use this path for evidence recovery on `1.1` or `1.2` following a terminal
+verdict before completed release. Require known unchanged contract/archive/source
+identity. Unknown identity, drift and two null values are not equality.
+Create an `EVIDENCE_GAP` event naming the exact latest report and matching
+Verifier invocation. Include the report in `affected_refs` and verification
+in `affected_stages`. Resolve with `EVIDENCE_ADDED`, changed evidence references
+and an allowed retry with `EVIDENCE_CHANGED`.
+
+```powershell
+..\..\.venv\Scripts\python.exe pipeline_ops.py --format json update-state `
+  --run-dir <run-dir> --to-stage verification --stage-status IN_PROGRESS --gate-status IN_PROGRESS `
+  --failure-ref verification-report@<latest-version> --evidence-ref <BB-ID> `
+  --rationale "New evidence supports reassessment of the unchanged candidate." `
+  --next-action "Obtain and register a fresh independent verification report."
+```
+
+Bind refreshed evidence to a fresh Verifier assignment. A later null-round
+report may become the threshold basis only through authenticated pre-invocation
+state and a finite decreasing report-version lineage back to the exhausted
+completed result. Preserve that result and review the exact latest report under
+the [threshold recovery proof](../../../../tools/intent-tool-pipeline/docs/contracts/round-recovery-clarification.md#required-proof).
 
 ### Stop at exhaustion and review the process
 
@@ -456,7 +612,7 @@ retained round, candidate/report and original-intent references; the command
 derives round_review_basis rather than accepting caller-chosen counters.
 
 Invoke `independent_verifier` separately as an independent process reviewer
-using [verification-adapter.md](verification-adapter.md). For dispatch-bound
+using the [threshold review adapter](verification-adapter.md#selected-threshold-process-review). For dispatch-bound
 runs, add `--dispatch-ref` at start and `--return-ref` at finish.
 
 ~~~powershell
@@ -513,14 +669,9 @@ decision. No allowance waives requirement coverage, tests, candidate or release 
 
 ## Failure Routing
 
-The reassessment and two-attempt procedures in this section describe legacy
-control "1.0"; selected "1.1" uses the preceding round/review section.
-
-Root addresses evidence gaps and decisions within existing authority. Contractor
-corrects contract meaning. Verifier owns verdict and revalidation. If a material
-decision falls outside delegated authority, Root takes the specific question to
-the user and preserves completed work. Record the source, impact, decision
-authority and changed basis in the existing bounce-back references.
+Use this section for legacy `1.0` only. Controls `1.1` and `1.2` use
+[round reservation](#reserve-before-modification-complete-after-the-fresh-verdict)
+or [evidence-only recovery](#recover-evidence-with-the-subject-unchanged).
 
 ### Reassess a prior PASS before completed release
 
@@ -583,20 +734,49 @@ Never use repair to seek a different answer from unchanged inputs. Missing candi
 
 ## Release Sequence
 
-After verification passes and the exact default-path tests, harness attempt, and candidate package evidence it judged are still current:
+Enter release only after verification and its gate pass. Resolve blocking issues
+and pending approvals that affect the gate. Apply the [cumulative delta check](#authority-and-delta-checks).
+Run `validate-run`. Match the verifier's exact `candidate_binding` and the report
+hash captured at verification PASS. Confirm the active source, immutable test
+attempt, contract approval binding, manifest, archive, inspection and harness
+hashes match that judgment. Require inspection, harness and cleanup `PASS`.
+Verify the archive hash without rebuilding the archive.
 
-1. enter `release` as `IN_PROGRESS`;
-2. require the automatic active verification-report reconciliation to match the hash captured when verification passed, then confirm the active source, immutable test attempt, contract approval binding, manifest, archive, inspection, and harness hashes match the verifier inputs;
-3. require inspection and harness status `PASS`, cleanup status `PASS`, and verify the archive hash without rebuilding the archive;
-4. run `validate-run`;
-5. pass release with the exact `candidate_binding`, manifest, archive hash, inspection, harness attempt and cleanup, verifier report, and immutable/canonical test results as evidence;
-6. write `50_release/completion_report.md` using `completion-report.md`;
-7. report delivery as awaiting user approval unless approval is already recorded.
+Enter release with the first command when prerequisites pass. To pass release,
+repeat `--evidence-ref` for the candidate binding, manifest, archive hash,
+inspection, harness attempt and cleanup, verifier report and both test records.
 
-Do not pass release after a `PENDING` or failed inspection, harness attempt, or cleanup. If any material input changed after verification, do not rebuild inside release; return to tests, candidate packaging, inspection, `prepare-verification`, and independent verification first.
+```powershell
+..\..\.venv\Scripts\python.exe pipeline_ops.py --format json update-state `
+  --run-dir <run-dir> --to-stage release --stage-status IN_PROGRESS --gate-status IN_PROGRESS `
+  --rationale "The passing verdict binds the current candidate and evidence." `
+  --next-action "Record the reconciled release and completion report."
+
+..\..\.venv\Scripts\python.exe pipeline_ops.py --format json update-state `
+  --run-dir <run-dir> --to-stage release --stage-status PASSED --gate-status PASSED `
+  --evidence-ref <candidate-binding-ref> --evidence-ref <active-report-ref> `
+  --rationale "The release subject matches the independently verified candidate." `
+  --next-action "Write the completion report and deliver the approved scope."
+```
+
+If a material input changed, follow the applicable repair or reassessment route
+and obtain a fresh verdict before reentering release. After completed release,
+use [revision intake](#exact-baseline-revision) for another governed delivery.
+Separately authorized local changes use the [minor revision skill](../../minor-tool-revision/SKILL.md)
+and carry forward their own evidence.
 
 ## Resume Validation
 
-On every resume, run `validate-run` before invoking an agent or changing state. For `REVISION`, this re-resolves the exact baseline and rejects drift in the target, archive, active contract, active verification report, manifest, inspection, captured candidate binding, or unchanged requirement bundles. Stop on `FRESH_REQUIRED` or `REVISION_BASELINE_DRIFT`; never update stored hashes to bless changed bytes and never silently fall back to `NEW_PRODUCT`.
+Run `validate-run` before invoking an agent or changing state. For `REVISION`,
+this re-resolves the exact baseline and checks the target, archive, active contract
+and verification report, manifest, inspection, candidate binding and unchanged
+requirement bundles. Stop on `FRESH_REQUIRED` or `REVISION_BASELINE_DRIFT`.
+Resolve the baseline problem before continuing. Any fresh build requires a new
+request.
 
-Read-compatible legacy runs keep their existing files and semantics. They may resume through the migration-compatible `role-boundary finish` plus `persist-artifact` path, but only runs with a fully captured exact verified-candidate binding are eligible as future revision baselines.
+Read-compatible legacy runs may resume through the migration-compatible
+`role-boundary finish` plus `persist-artifact` path. For stale procedures or an
+interrupted registration, use the
+[compatible recovery procedure](../../../../tools/intent-tool-pipeline/docs/contracts/agent-rollout.md#freeze-and-side-by-side-recovery).
+Recover against the recorded run, then obtain fresh affected assignments before
+forward use.
