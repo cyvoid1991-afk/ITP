@@ -26,6 +26,15 @@ from test_semantic_finalize import CONTRACT_PATH
 
 CONTRACTOR_INSTRUCTIONS = "skills/author-product-contract/references/role-instructions.md"
 VERIFIER_INSTRUCTIONS = "skills/independent-verification/references/role-instructions.md"
+CONTRACTOR_PROCEDURES = (
+    CONTRACTOR_INSTRUCTIONS, "skills/author-product-contract/SKILL.md",
+    "skills/build-tool-pipeline/references/contract-adapter.md", "docs/contracts/templates/product_contract.yaml",
+)
+VERIFIER_PROCEDURES = (
+    VERIFIER_INSTRUCTIONS, "skills/independent-verification/SKILL.md",
+    "skills/build-tool-pipeline/references/verification-adapter.md", "docs/contracts/templates/verification_report.md",
+)
+THRESHOLD_PROCEDURES = (VERIFIER_INSTRUCTIONS, "skills/build-tool-pipeline/references/verification-adapter.md")
 
 
 @pytest.fixture
@@ -67,9 +76,9 @@ def snapshot(run):
     return {p.relative_to(run).as_posix(): p.read_bytes() for p in run.rglob("*") if p.is_file()}
 
 
-def loader(root, run, request):
+def loader(root, run, request, **options):
     return procedures.load_role_assignment(root, run, role=request["role"], invocation_ref=request["invocation_ref"],
-                                           baseline_sha256=request["baseline_sha256"])
+                                           baseline_sha256=request["baseline_sha256"], **options)
 
 
 def assert_role_instructions(loaded, relative):
@@ -84,6 +93,26 @@ def assert_role_instructions(loaded, relative):
     assert [(item["namespace"], item["path"], item["content_sha256"]) for item in bindings] == [
         ("agents", relative, role_bodies[0]["content_sha256"]),
     ]
+
+
+def assert_role_view(full, compact, expected_assets):
+    assert compact.keys() == full.keys()
+    assert compact["procedure_binding"] == {
+        key: value for key, value in full["procedure_binding"].items() if key not in {"assets", "dispatch"}
+    }
+    assert compact["assignment"] == {key: value for key, value in full["assignment"].items() if key != "inputs"}
+    for key in compact.keys() - {"procedure_binding", "assignment", "procedures"}:
+        assert compact[key] == full[key]
+
+    full_bodies = {item["path"]: body for item, body in zip(full["procedure_binding"]["assets"], full["procedures"], strict=True)}
+    assert compact["procedures"] == [full_bodies[asset] for asset in expected_assets]
+    for item in compact["procedures"]:
+        source = Path(item["path"])
+        assert item["body"] == source.read_bytes().decode("utf-8")
+        assert item["content_sha256"] == sha256_file(source)
+    encoded = json.dumps(compact)
+    assert "content_base64" not in encoded
+    assert len(encoded) < len(json.dumps(full)) / 4
 
 
 def test_registry_loader_is_read_only_and_uses_installed_roots(root):
@@ -105,19 +134,72 @@ def test_registry_loader_is_read_only_and_uses_installed_roots(root):
         assert item["body"] == Path(item["path"]).read_bytes().decode("utf-8")
     args = build_parser().parse_args(["--project-root", str(root), "load-role-assignment", "--run-dir", str(run),
         "--role", request["role"], "--invocation-ref", request["invocation_ref"], "--baseline-sha256", request["baseline_sha256"]])
-    assert _run(args).ok
+    assert _run(args).as_dict() == loaded.as_dict() == loader(root, run, request, view="full").as_dict()
+    compact = loader(root, run, request, view="role")
+    assert compact.ok, compact.as_dict()
+    assert_role_view(loaded.data, compact.data, CONTRACTOR_PROCEDURES)
     assert snapshot(run) == before
 
 
-def test_loader_before_producer_output_exists(root):
+@pytest.mark.parametrize("view", ["full", "role"])
+def test_loader_before_producer_output_exists(root, view):
     run = selected(root)
     started = start_role_boundary(root, run, role="product_contract_agent", invocation_ref="before", artifact_key="product_contract")
     assert started.ok, started.as_dict()
     before = snapshot(run)
     loaded = procedures.load_role_assignment(root, run, role="product_contract_agent", invocation_ref="before",
-                                            baseline_sha256=started.data["baseline_sha256"])
+                                            baseline_sha256=started.data["baseline_sha256"], view=view)
     assert loaded.ok, loaded.as_dict()
     assert not Path(loaded.data["output_path"]).exists()
+    assert snapshot(run) == before
+
+
+def test_role_view_cli_dispatch_and_admission(root):
+    import test_role_dispatch as dispatch
+
+    run = dispatch._new_run(root)
+
+    def compact_assignment(artifact, invocation, executor_type, agent_id, expected_assets):
+        full = dispatch._start_assignment(root, run, artifact, invocation, executor_type=executor_type, agent_id=agent_id)
+        arguments = ["load-role-assignment", "--role", dispatch.ROLES[artifact], "--invocation-ref", invocation,
+                     "--baseline-sha256", full["baseline_sha256"]]
+        before = snapshot(run)
+        assert dispatch._cli(root, run, *arguments, "--view", "full")["data"] == full
+        compact = dispatch._cli(root, run, *arguments, "--view", "role")["data"]
+        assert_role_view(full, compact, expected_assets)
+        assert snapshot(run) == before
+        return compact
+
+    custom_contract = compact_assignment("product_contract", "custom-contract", dispatch.CONTRACTOR,
+                                         "custom-contractor", CONTRACTOR_PROCEDURES)
+    generic_contract = compact_assignment("product_contract", "generic-contract", dispatch.GENERIC,
+                                          "generic-contractor", CONTRACTOR_PROCEDURES)
+    assert custom_contract["procedures"] == generic_contract["procedures"]
+    dispatch._submit(root, run, generic_contract, dispatch._contract_body(run))
+
+    evidence = dispatch._advance_to_verification(root, run)
+    generic_verdict = compact_assignment("verification_report", "generic-verdict", dispatch.GENERIC,
+                                         "generic-verifier", VERIFIER_PROCEDURES)
+    custom_verdict = compact_assignment("verification_report", "custom-verdict", dispatch.VERIFIER,
+                                        "custom-verifier", VERIFIER_PROCEDURES)
+    assert custom_verdict["procedures"] == generic_verdict["procedures"]
+    dispatch._submit(root, run, custom_verdict, dispatch._verdict(evidence))
+    assert dispatch._transition(root, run, "verification", None)["data"]["gate_status"] == "PASSED"
+
+
+def test_role_view_still_checks_omitted_procedures(root, monkeypatch):
+    run = selected(root)
+    request = submitted(root, run)
+    before = snapshot(run)
+    changed = root / "changed.md"
+    changed.write_text("changed assignment entry", encoding="utf-8")
+    original = procedures.procedure_path
+    monkeypatch.setattr(procedures, "procedure_path", lambda ns, path: changed if path == procedures.ENTRY else original(ns, path))
+    full = loader(root, run, request)
+    compact = loader(root, run, request, view="role")
+    assert not compact.ok and not compact.data
+    assert compact.as_dict() == full.as_dict()
+    assert any(procedures.ENTRY in item.message for item in compact.diagnostics)
     assert snapshot(run) == before
 
 
@@ -277,6 +359,10 @@ def test_retained_registry_receipt_replays_and_pending_assignment_requires_curre
         original = _call(root, run, registered)
         assert original.ok, original.as_dict()
         pending = submitted(root, run, "pending", 2)
+        assert loader(root, run, pending).ok
+        compact = loader(root, run, pending, view="role")
+        assert not compact.ok and not compact.data
+        assert any("compatible installation" in item.message for item in compact.diagnostics)
 
     assert validate_run_directory(root, run).ok
     assert any("registry changed" in item.message for item in run_forward_diagnostics(root, run))
@@ -287,6 +373,7 @@ def test_retained_registry_receipt_replays_and_pending_assignment_requires_curre
 
     load_result = loader(root, run, pending)
     assert not load_result.ok and any("fresh assignment" in item.message for item in load_result.diagnostics)
+    assert loader(root, run, pending, view="role").as_dict() == load_result.as_dict()
     rejected = _call(root, run, pending)
     assert not rejected.ok and any("fresh assignment" in item.message for item in rejected.diagnostics)
     assert (run / CONTRACT_PATH).read_bytes() == registered["source_path"].read_bytes()
@@ -416,6 +503,8 @@ def full_lifecycle(monkeypatch):
 
 
 def test_bound_four_round_threshold_review(root, full_lifecycle):
+    from test_role_dispatch import _cli
+
     rounds, continuation_tests = full_lifecycle
     run, event, resolution, started, _ = continuation_tests.review_fixture(root)
     state = rounds.load(run)
@@ -429,6 +518,19 @@ def test_bound_four_round_threshold_review(root, full_lifecycle):
     assert loaded.data["procedure_binding"]["step"] == "iteration_threshold_review"
     assert loaded.data["assignment"]["event_id"] == event["id"]
     assert_role_instructions(loaded.data, VERIFIER_INSTRUCTIONS)
+    before = snapshot(run)
+    compact = _cli(root, run, "load-role-assignment", "--view", "role", "--role", "independent_verifier",
+                   "--invocation-ref", "process1", "--baseline-sha256", started.data["baseline_sha256"])["data"]
+    assert_role_view(loaded.data, compact, THRESHOLD_PROCEDURES)
+    assert compact["assignment"]["basis"] == event["round_review_basis"]
+    assert compact["output_path"] == str(root / started.data["review_path"])
+    assert compact["permitted_outputs"]["allowed_ephemeral_roots"] == []
+    assert "## Selected threshold process review" in compact["procedures"][-1]["body"]
+    assert read_structured(Path(compact["output_path"]))["procedure_binding"] == compact["required_result_binding"]
+    rejected = _cli(root, run, "load-role-assignment", "--view", "role", "--role", "independent_verifier",
+                    "--invocation-ref", "process1", "--baseline-sha256", "0" * 64, ok=False)
+    assert rejected["data"] == {}
+    assert snapshot(run) == before
     assert validate_run_directory(root, run).ok
 
 
@@ -538,6 +640,8 @@ def test_bound_additional_input_drift_rejects_1_2_admission(root):
     context.write_text("original", encoding="utf-8")
     request = bind(root, run, _contract_submission(root, run, input_refs=(context,)))
     context.write_text("changed", encoding="utf-8")
-    assert not loader(root, run, request).ok
+    full = loader(root, run, request)
+    assert not full.ok and not full.data
+    assert loader(root, run, request, view="role").as_dict() == full.as_dict()
     assert not _call(root, run, request).ok
     assert not (run / CONTRACT_PATH).exists()

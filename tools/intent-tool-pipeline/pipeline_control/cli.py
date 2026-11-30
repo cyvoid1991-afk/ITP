@@ -52,6 +52,8 @@ def build_parser() -> argparse.ArgumentParser:
     loader.add_argument("--baseline-sha256", required=True)
     loader.add_argument("--role", required=True, choices=sorted(ROLE_POLICIES))
     loader.add_argument("--invocation-ref", required=True)
+    loader.add_argument("--view", choices=("full", "role"), default="full",
+                        help="Return the full assignment (default) or the guidance for the assigned role.")
 
     state = subparsers.add_parser("update-state", help="Validate and atomically apply one allowed state transition.")
     state.add_argument("--run-dir", required=True, help="Run directory containing 30_execution/run_state.json.")
@@ -188,7 +190,8 @@ def _run(args: argparse.Namespace) -> CommandResult:
             from .procedures import load_role_assignment
 
             return load_role_assignment(project_root, _path(project_root, args.run_dir), role=args.role,
-                                        invocation_ref=args.invocation_ref, baseline_sha256=args.baseline_sha256)
+                                        invocation_ref=args.invocation_ref, baseline_sha256=args.baseline_sha256,
+                                        view=args.view)
         if args.command == "update-state":
             return update_state(
                 _path(project_root, args.run_dir),
