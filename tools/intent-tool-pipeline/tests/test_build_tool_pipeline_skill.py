@@ -9,6 +9,7 @@ from pathlib import Path
 import yaml
 
 from pipeline_control.validation import validate_run_directory
+from test_agent_role_procedures import _local_links, _section, _subsection
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -80,74 +81,134 @@ def _request(timestamp: str = "2026-08-17T00:00:00+09:00") -> dict:
     }
 
 
-def test_skill_contract_and_repository_route_are_complete() -> None:
-    skill = (SKILL_ROOT / "SKILL.md").read_text(encoding="utf-8")
-    gate_map = (SKILL_ROOT / "references" / "gate-map.md").read_text(encoding="utf-8")
-    completion = (SKILL_ROOT / "references" / "completion-report.md").read_text(encoding="utf-8")
-    agents = (SKILL_ROOT / "agents" / "openai.yaml").read_text(encoding="utf-8")
-    repository_rules = (ROOT / "AGENTS.md").read_text(encoding="utf-8")
+def test_skill_routes_each_stage_to_its_procedure() -> None:
+    skill_path = SKILL_ROOT / "SKILL.md"
+    skill = skill_path.read_text(encoding="utf-8")
+    gate = SKILL_ROOT / "references/gate-map.md"
+    references = gate.parent
+    metadata = yaml.safe_load((SKILL_ROOT / "agents/openai.yaml").read_text(encoding="utf-8"))
 
+    assert yaml.safe_load(skill.split("---", 2)[1])["name"] == "build-tool-pipeline"
+    assert "$build-tool-pipeline" in metadata["interface"]["default_prompt"]
     assert "TODO" not in skill
-    assert "name: build-tool-pipeline" in skill
-    assert all(role in skill for role in ("product_contract_agent", "independent_verifier"))
-    assert all(artifact in skill for artifact in ("build_request.yaml", "product_contract.yaml", "run_state.json", "verification_report.md"))
-    assert all(
-        command in gate_map
-        for command in (
-            "validate-run",
-            "validate-contract",
-            "update-state",
-            "role-boundary start",
-            "role-boundary finish",
-            "persist-artifact",
-            "finalize-semantic-return",
-            "run-tests",
-            "package",
-            "inspect-package",
-            "prepare-verification",
-        )
-    )
-    command_order = (
-        "pipeline_ops.py --format json run-tests",
-        "pipeline_ops.py --format json package",
-        "--spec <package-spec-path> `\n  --inspect",
-        "pipeline_ops.py --format json prepare-verification",
-        "start the `independent_verifier` boundary",
-    )
-    positions = [gate_map.index(item) for item in command_order]
+    stages = {
+        "Start or resume": {(ROOT / "AGENTS.md", ""), (gate, "resume-validation")},
+        "Intake": {
+            (gate, "select-a-request-mode"),
+            (gate, "initialize-and-validate-intake"),
+            (gate, "pass-intake-and-enter-contract"),
+            (gate, "exact-baseline-revision"),
+            (gate, "carry-forward-unverified-local-deltas"),
+        },
+        "Contract": {
+            (references / "contract-adapter.md", ""),
+            (gate, "pass-contract-and-enter-repository-analysis"),
+        },
+        "Repository analysis and implementation": {
+            (gate, "pass-repository-analysis-and-enter-implementation"),
+            (gate, "run-tests-and-pass-implementation"),
+            (gate, "package-and-inspect-the-candidate"),
+            (gate, "prepare-verification-evidence"),
+        },
+        "Verification": {
+            (references / "verification-adapter.md", ""),
+            (gate, "produce-the-report-then-set-verification-status"),
+        },
+        "Repair or reassessment": {
+            (gate, "reserve-before-modification-complete-after-the-fresh-verdict"),
+            (gate, "recover-evidence-with-the-subject-unchanged"),
+            (gate, "stop-at-exhaustion-and-review-the-process"),
+            (gate, "obtain-and-retain-the-actual-user-decision"),
+            (gate, "repair-an-eligible-failure"),
+            (gate, "reassess-a-prior-pass-before-completed-release"),
+        },
+        "Release": {
+            (gate, "release-sequence"),
+            (references / "completion-report.md", ""),
+        },
+    }
+    positions = [skill.index(f"\n## {heading}\n") for heading in stages]
     assert positions == sorted(positions)
-    assert gate_map.index("pipeline_ops.py --format json role-boundary start") < gate_map.index(
+    for heading, targets in stages.items():
+        assert targets <= _local_links(skill_path, _section(skill, heading)), heading
+    startup_links = _local_links(skill_path, _section(skill, "Start or resume"))
+    for stage in list(stages)[1:]:
+        assert (skill_path, stage.lower().replace(" ", "-")) in startup_links
+    invocation_links = _local_links(skill_path, _subsection(skill, "Invoke a governed role"))
+    assert {
+        (gate, "semantic-invocation-boundary"),
+        (gate, "legacy-semantic-invocation"),
+        (gate, "assign-one-complete-artifact"),
+        (gate, "register-actual-bytes-and-consume-the-registered-artifact"),
+        (references / "assignment-entry.md", ""),
+    } <= invocation_links
+    for target, fragment in _local_links(skill_path, skill):
+        assert target.is_file(), target
+        if fragment:
+            headings = re.findall(r"^#{1,6} +(.+)$", target.read_text(encoding="utf-8"), re.MULTILINE)
+            anchors = {re.sub(r"[^\w -]", "", heading.lower()).replace(" ", "-") for heading in headings}
+            assert fragment in anchors, f"{target}#{fragment}"
+
+
+def test_current_stage_guidance_preserves_required_ownership_and_evidence() -> None:
+    skill = (SKILL_ROOT / "SKILL.md").read_text(encoding="utf-8")
+    routing = (ROOT / "AGENTS.md").read_text(encoding="utf-8")
+    governance = " ".join(_section(skill, "Own decisions and protect independence").split())
+    assert all(term in governance for term in ("user-reserved choice", "evidence", "consequences", "blocker"))
+    assert "ask the user" in governance
+    assert "research and new objectives" in governance
+    startup = _section(skill, "Start or resume")
+    assert all(term in startup for term in ("run_state.json", "validate-run", "update-state", "required_approvals"))
+    assert "stage and gate both pass" in startup
+
+    intake = _section(skill, "Intake")
+    assert all(term in intake for term in ("handoff.next_stage: contract", "source_context", "build_request.yaml"))
+    contract = _section(skill, "Contract")
+    assert all(term in contract for term in ("product_contract_agent", "product_contract.yaml", "validate-contract"))
+    implementation = _section(skill, "Repository analysis and implementation")
+    assert all(term in implementation for term in ("AGENT_DECIDED", "RED", "GREEN", "cohesive boundaries"))
+    verification = _section(skill, "Verification")
+    assert all(term in verification for term in ("independent_verifier", "verification_report.md", "READY", "PASS"))
+
+    assert "$build-tool-pipeline" in routing
+    module_policy = _subsection(routing, "Module Responsibility and Boundaries")
+    assert "three or more independently changing concerns" in " ".join(module_policy.split())
+    assert "do not split files solely to satisfy a line-count target" in " ".join(module_policy.split())
+
+
+def test_gate_map_preserves_candidate_and_registration_order() -> None:
+    gate = (SKILL_ROOT / "references/gate-map.md").read_text(encoding="utf-8")
+    completion = (SKILL_ROOT / "references/completion-report.md").read_text(encoding="utf-8")
+    command_order = (
+        "run-tests-and-pass-implementation",
+        "package-and-inspect-the-candidate",
+        "prepare-verification-evidence",
+        "produce-the-report-then-set-verification-status",
+    )
+    headings = {
+        re.sub(r"[^\w -]", "", heading.lower()).replace(" ", "-"): heading
+        for heading in re.findall(r"^### (.+)$", gate, re.MULTILINE)
+    }
+    positions = [gate.index(f"### {headings[anchor]}\n") for anchor in command_order]
+    assert positions == sorted(positions)
+    run_tests, package, prepare, verdict = [_subsection(gate, headings[anchor]) for anchor in command_order]
+    assert "run-tests" in run_tests and "--attempt-id" in run_tests
+    assert all(term in package for term in ("package", "--inspect", "inspect-package", "PENDING"))
+    assert "prepare-verification" in prepare
+    assert all(term in verdict for term in ("--to-stage verification", "--from-verifier", "IN_PROGRESS"))
+    assert "--stage-status IN_PROGRESS" in verdict
+    assert verdict.index("--stage-status IN_PROGRESS") < verdict.index("finalize-semantic-return")
+    assert verdict.index("finalize-semantic-return") < verdict.index("--from-verifier")
+    assert gate.index("pipeline_ops.py --format json role-boundary start") < gate.index(
         "pipeline_ops.py --format json finalize-semantic-return"
     )
-    assert "--to-stage verification --from-verifier" in gate_map
-    assert "pre-verification candidate evidence" in gate_map
-    assert "without rebuilding the archive" in gate_map
-    assert "release stage `PENDING`" in skill
-    assert "Reject a self-referential acceptance sequence" in skill
-    assert "future final release-gate decision" in gate_map
-    assert "enter verification as `IN_PROGRESS`" in gate_map
-    assert "while verification remains `IN_PROGRESS`" in gate_map
-    assert "Do not enter verification as `IN_PROGRESS`" not in gate_map
-    assert "Never leave `run_state.json` pointing at a missing artifact" in skill
-    assert "Stop and ask the user" in skill
-    assert "AGENT_DECIDED" in skill
-    assert "required_approvals" in skill
-    legacy_routing = gate_map.split("## Failure Routing\n", 1)[1].split("\n## Release Sequence", 1)[0]
-    assert "maximum is `2`" in legacy_routing
-    assert "REPAIR_LIMIT_EXHAUSTED" in skill
+    assert "persist-artifact" in gate and "role-boundary finish" in gate
+    contract = _subsection(gate, "Pass contract and enter repository analysis")
+    assert "validate-contract" in contract
+    assert "current verifier report or a future final release-gate decision" in " ".join(contract.split())
+    assert "without rebuilding the archive" in _section(gate, "Release Sequence")
     assert "DELIVERED_AWAITING_USER_APPROVAL" in completion
     assert "## User Approval" in completion
-    assert "$build-tool-pipeline" in agents
-    assert "### Build Tool Pipeline Routing" in repository_rules
-    assert "$build-tool-pipeline" in repository_rules
-    assert "### Module Responsibility and Boundaries" in repository_rules
-    assert "three or more independently changing concerns" in repository_rules
-    assert "do not split files solely to satisfy a line-count target" in repository_rules
-    assert "choose cohesive module boundaries" in skill
-    assert "implementation-quality check, not a product-contract requirement" in skill
-    assert "open-ended theoretical experimentation" in skill
-    assert "return the" in skill and "specific question and the evidence gathered" in skill
-    assert "Keep open-ended research and new objectives" in skill
 
 
 def test_active_delivery_guidance_contains_only_current_procedures() -> None:
@@ -165,83 +226,106 @@ def test_active_delivery_guidance_contains_only_current_procedures() -> None:
         assert "## Revision History" not in body, path
 
 
-def test_boosted_pipeline_documentation_matches_revision_and_verification_contract() -> None:
-    skill = (SKILL_ROOT / "SKILL.md").read_text(encoding="utf-8")
-    gate_map = (SKILL_ROOT / "references" / "gate-map.md").read_text(encoding="utf-8")
-    completion = (SKILL_ROOT / "references" / "completion-report.md").read_text(encoding="utf-8")
+def test_intake_guidance_preserves_exact_revision_eligibility() -> None:
+    gate = (SKILL_ROOT / "references/gate-map.md").read_text(encoding="utf-8")
+    request_mode = _subsection(gate, "Select a request mode")
+    baseline = _subsection(gate, "Exact-baseline revision")
+    contract = _subsection(gate, "Pass contract and enter repository analysis")
+    resume = _section(gate, "Resume Validation")
+    assert "project.request_kind: NEW_PRODUCT" in request_mode
+    assert "SUPERSEDED_CONTEXT" in request_mode and "prose migration" in request_mode
+    for identity in (
+        "project.request_kind: REVISION",
+        "revision_of",
+        "archive_sha256",
+        "product_contract_ref",
+        "product_contract_sha256",
+        "verification_report_ref",
+        "verification_report_sha256",
+        "delta_request",
+        "scope_classification: BOUNDED",
+        "requested_changes",
+        "explicit_non_changes",
+        "feedback_evidence",
+        "FRESH_REQUIRED",
+        "READY",
+        "PASS",
+    ):
+        assert identity in baseline
+    assert "complete captured candidate binding" in " ".join(baseline.split())
+    assert "revision_control" in contract
+    assert "REVISION_BASELINE_DRIFT" in resume
 
-    normalized_skill = " ".join(skill.split())
-    assert all(
-        phrase in normalized_skill
-        for phrase in (
-            "`NEW_PRODUCT`",
-            "Exact-baseline `REVISION`",
-            "`revision_of`",
-            "`delta_request`",
-            "`scope_classification: BOUNDED`",
-            "`FRESH_REQUIRED`",
-            "`revision_control.mode: DELTA`",
-            "`SUPERSEDED_CONTEXT` remains a prose migration label",
-            "eligibility still requires the fully captured verified-candidate binding",
-        )
-    )
-    assert "Legacy calls return the full body" in normalized_skill
-    assert "one complete artifact-contract 1.0 contract" in normalized_skill
-    assert all(
-        phrase in gate_map
-        for phrase in (
-            "--attempt-id <unique-test-attempt-id>",
-            "30_execution/test_attempts/<attempt-id>/test_results.json",
-            "`independent_verifier_judgment: NOT_PERFORMED`",
-            "not the verifier's semantic judgment or an OS sandbox",
-            "complete captured candidate binding",
-            "`REVISION_BASELINE_DRIFT`",
-            "`SUPERSEDED_CONTEXT` is not an authority enum",
-        )
-    )
-    normalized_gate_map = " ".join(gate_map.split())
-    assert "Legacy verification permits focused probes under `40_verification/probes/**`" in normalized_gate_map
-    assert "Selected verification permits them only in its assigned `40_verification/probes/<audit-id>/` directory" in normalized_gate_map
-    assert "role-boundary finish` plus `persist-artifact` remains available only for migration-compatible" in gate_map
-    assert "`finalize-semantic-return`" in skill
-    assert "`run-tests --attempt-id <unique-id>`" in skill
-    assert "complete fresh command repetition" in skill
-    assert "exact `candidate_binding`" in gate_map
-    for text in (skill, gate_map):
-        assert "null current verification report" in text
-        assert "already active verification report" in text
 
-    assert all(
-        phrase in completion
-        for phrase in (
-            "verification-harness plan/attempt/summary paths and hashes",
-            "cleanup path/status and retained-scratch flag",
-            "`independent_verifier_judgment: NOT_PERFORMED`",
-            "additional verifier-owned probe locations",
-            "exact release candidate binding captured at verification PASS",
-            "not an OS sandbox",
-            "requires `FRESH_REQUIRED` handling",
-        )
-    )
+def test_candidate_evidence_guidance_distinguishes_harness_from_verifier_judgment() -> None:
+    gate = (SKILL_ROOT / "references/gate-map.md").read_text(encoding="utf-8")
+    completion = (SKILL_ROOT / "references/completion-report.md").read_text(encoding="utf-8")
+    prepare = _subsection(gate, "Prepare verification evidence")
+    verifier = " ".join(_subsection(gate, "Produce the report, then set verification status").split())
+
+    assert "30_execution/test_attempts/<attempt-id>/test_results.json" in _section(gate, "Global Rules")
+    for term in (
+        "--contract",
+        "--manifest",
+        "--inspection",
+        "--archive",
+        "--attempt-id",
+        "data.extraction_count: 1",
+        "data.cleanup_status: PASS",
+        "python_audit_status: PASS",
+        "independent_verifier_judgment: NOT_PERFORMED",
+        "null current verification report",
+        "already active verification report",
+    ):
+        assert term in prepare
+    assert "repeat every required command" in " ".join(prepare.split())
+    assert "Verifier supplies independent judgment" in prepare
+    assert "Legacy verification permits focused probes under `40_verification/probes/**`" in verifier
+    assert "its assigned `40_verification/probes/<audit-id>/` directory" in verifier
+    assert "validate-run` while verification remains `IN_PROGRESS`" in verifier
+    assert "active_artifacts.verification_report` is null or points to a missing file" in verifier
+    assert "exact `candidate_binding`" in _section(gate, "Release Sequence")
+    assert "role-boundary finish` plus `persist-artifact` remains available only for migration-compatible" in gate
+
+    for evidence in (
+        "verification-harness plan/attempt/summary paths and hashes",
+        "cleanup path/status and retained-scratch flag",
+        "independent_verifier_judgment: NOT_PERFORMED",
+        "additional verifier-owned probe locations",
+        "exact release candidate binding captured at verification PASS",
+        "not an OS sandbox",
+        "requires `FRESH_REQUIRED` handling",
+    ):
+        assert evidence in completion
 
 
 def test_selected_round_procedure_preserves_legacy_limit_and_requires_audited_user_continuation() -> None:
     skill = (SKILL_ROOT / "SKILL.md").read_text(encoding="utf-8")
     gate = (SKILL_ROOT / "references/gate-map.md").read_text(encoding="utf-8")
-    bound = " ".join(skill.split("## Enforce the Repair Bound\n", 1)[1].split("\n## ", 1)[0].split())
-    assert "Legacy control retains at most two automatic repair attempts" in bound
-    assert "repair.maximum_attempts: 4 and repair.active_attempt: 0" in bound
-    assert "active_attempt counts rounds started" in bound
-    selected = gate.split("## Selected four-round modification and threshold review\n", 1)[1].split("\n## Failure Routing", 1)[0]
+    repair = _section(skill, "Repair or reassessment")
+    assert "REPAIR_LIMIT_EXHAUSTED" in repair
+    assert "maximum is `2`" in _subsection(gate, "Repair an eligible failure")
+    selected = _section(gate, "Selected four-round modification and threshold review")
     normalized = " ".join(selected.split())
+    assert "repair.active_attempt counts rounds started" in normalized
+    assert "initial allowance is four" in normalized
     assert "Initial terminal verification records latest_verification_result with count zero" in normalized
     assert "in-progress fourth round may finish" in normalized
     assert "before reserving round five" in normalized
-    reserve = next(line for line in selected.splitlines() if "pipeline_ops.py" in line and "update-state" in line)
+    reservation = _subsection(gate, "Reserve before modification; complete after the fresh verdict")
+    reserve = next(line for line in reservation.splitlines() if "pipeline_ops.py" in line and "update-state" in line)
     assert all(flag in reserve for flag in ("--to-stage repair", "--failure-ref verification-report@", "--evidence-ref <BB-ID>"))
-    assert "pre-reservation report cannot complete" in normalized
-    assert "known unchanged contract/archive/source" in normalized
-    assert "two null values are not equality" in normalized
+    assert "fresh round-bound terminal report" in normalized
+    recovery = " ".join(_subsection(gate, "Recover evidence with the subject unchanged").split())
+    for term in (
+        "known unchanged contract/archive/source",
+        "two null values are not equality",
+        "EVIDENCE_GAP",
+        "EVIDENCE_ADDED",
+        "EVIDENCE_CHANGED",
+        "fresh Verifier assignment",
+    ):
+        assert term in recovery
     # Review completion precedes a decision; a recommendation alone grants no
     # allowance and none of these procedure controls relaxes product gates.
     assert selected.index("--review-event") < selected.index("role-boundary finish") < selected.index("--action resolve")
@@ -254,7 +338,7 @@ def test_selected_round_procedure_preserves_legacy_limit_and_requires_audited_us
 def test_minor_revision_skill_preserves_future_pipeline_delta_boundary() -> None:
     minor = (MINOR_SKILL_ROOT / "SKILL.md").read_text(encoding="utf-8")
     metadata = (MINOR_SKILL_ROOT / "agents" / "openai.yaml").read_text(encoding="utf-8")
-    pipeline = (SKILL_ROOT / "SKILL.md").read_text(encoding="utf-8")
+    gate = (SKILL_ROOT / "references/gate-map.md").read_text(encoding="utf-8")
 
     assert "TODO" not in minor
     assert "name: minor-tool-revision" in minor
@@ -263,9 +347,15 @@ def test_minor_revision_skill_preserves_future_pipeline_delta_boundary() -> None
     assert "FRESH_REQUIRED" in minor
     assert "independently verify the combined current behavior" in minor
     assert "$minor-tool-revision" in metadata
-    assert "PRE_EXISTING_DELTA_NOT_VERIFIED_BASELINE" in pipeline
-    assert "cumulative delta request" in pipeline
-    assert "never eligible baselines by themselves" in pipeline
+    carry_forward = _subsection(gate, "Carry forward unverified local deltas")
+    for term in (
+        "PRE_EXISTING_DELTA_NOT_VERIFIED_BASELINE",
+        "cumulative changes",
+        "Local delivery record:",
+        "source_context",
+        "Only an eligible governed release can supply the baseline",
+    ):
+        assert term in carry_forward
 
 
 def test_explicit_legacy_initializer_creates_valid_run_and_refuses_overwrite(tmp_path: Path) -> None:

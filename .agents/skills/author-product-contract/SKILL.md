@@ -9,21 +9,20 @@ Read and apply the complete [role instructions](references/role-instructions.md)
 
 ## Repository integration
 
-For pipeline work, first read [the tool rules](../../../tools/intent-tool-pipeline/AGENTS.md).
-The pipeline project root is `tools/intent-tool-pipeline/`, not the Nexus_AI root.
-Paths such as `docs/`, `codex_workspace/`, `workspace/`, `intent_deliver/`,
-`test_workspace/` and `deliverables/` in this workflow are relative to that tool root.
-Shared `.agents/` and `.codex/` paths are relative to the Nexus_AI root.
-Run workflow command examples from the tool directory; use the root virtual environment.
-General research and standalone role use stay outside governed delivery.
+Use this workflow to author a contract. For control `1.2`, the
+[assignment entry](../build-tool-pipeline/references/assignment-entry.md)
+loads this skill, the shared role instructions, the
+[contract adapter](../build-tool-pipeline/references/contract-adapter.md),
+and the contract template. Apply the returned text.
 
+For controls `1.0` and `1.1`, follow the
+[tool rules](../../../tools/intent-tool-pipeline/AGENTS.md) and the adapter
+for the selected transport. In the repository layout, the default project root
+is `tools/intent-tool-pipeline/`. Shared `.agents/` and `.codex/` paths are
+relative to the installation root.
 
-Use this workflow for general contract authoring. For a governed build-tool-pipeline
-assignment, also read [the contract adapter](../build-tool-pipeline/references/contract-adapter.md).
-That adapter owns repository schemas, source identities, statuses and exact revision
-rules. Its absence blocks governed finalization; ordinary assignments do not load it.
-
-If a project-specific contract schema or procedure exists, follow it where it is more specific than this generic workflow.
+Follow the applicable project schema for the assignment.
+Ordinary assignments use this skill with their task-specific inputs and output.
 
 ## Required Inputs
 

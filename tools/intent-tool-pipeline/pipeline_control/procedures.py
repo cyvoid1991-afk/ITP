@@ -39,6 +39,7 @@ COMMON = (
     ("tool", "pipeline_control/io_utils.py"),
 )
 HOST_ASSETS = (("tool", "pipeline_control/dispatch.py"), ("tool", "pipeline_control/dispatch_subject.py"))
+VERIFICATION_ADAPTER = ("agents", "skills/build-tool-pipeline/references/verification-adapter.md")
 
 # Preserve the exact workflow, step, owner and asset order of retained assignments.
 HISTORICAL_REGISTRY = {
@@ -49,12 +50,12 @@ HISTORICAL_REGISTRY = {
     )),
     "verification_report": ("B", "product_verification", "independent_verifier", (
         ("agents", "skills/independent-verification/SKILL.md"),
-        ("agents", "skills/build-tool-pipeline/references/verification-adapter.md"),
+        VERIFICATION_ADAPTER,
         ("tool", "docs/contracts/templates/verification_report.md"),
     )),
     "round_review": ("B", "iteration_threshold_review", "independent_verifier", (
         ("agents", "skills/independent-verification/SKILL.md"),
-        ("agents", "skills/build-tool-pipeline/references/verification-adapter.md"),
+        VERIFICATION_ADAPTER,
         ("tool", "pipeline_control/continuation.py"),
     )),
 }
@@ -67,6 +68,11 @@ REGISTRY = {
     for key, (workflow, step, role, assets) in HISTORICAL_REGISTRY.items()
 }
 REGISTRIES = {HISTORICAL_REGISTRY_REVISION: HISTORICAL_REGISTRY, REGISTRY_REVISION: REGISTRY}
+ROLE_VIEW_ASSETS = {
+    "product_contract": REGISTRY["product_contract"][3],
+    "verification_report": REGISTRY["verification_report"][3],
+    "round_review": (ROLE_INSTRUCTIONS["independent_verifier"], VERIFICATION_ADAPTER),
+}
 ALLOWED_PROCEDURES = frozenset(COMMON + HOST_ASSETS).union(
     asset
     for registry in REGISTRIES.values()
@@ -284,12 +290,24 @@ validate-run separately authenticates installed canonical bytes afterwards.
     return diagnostics
 
 
-def load_role_assignment(root: Path, run: Path, *, role: str, invocation_ref: str, baseline_sha256: str) -> CommandResult:
+def _role_view_records(binding: dict) -> list[dict]:
+    """Select the assigned role's operative bodies from already validated records."""
+    by_path = {(record["namespace"], record["path"]): record for record in binding["assets"]}
+    required = ROLE_VIEW_ASSETS[binding["artifact_key"]]
+    if any(asset not in by_path for asset in required):
+        raise InputError("assignment lacks compact role procedures; use the full view with a compatible installation")
+    return [by_path[asset] for asset in required]
+
+
+def load_role_assignment(root: Path, run: Path, *, role: str, invocation_ref: str, baseline_sha256: str,
+                         view: str = "full") -> CommandResult:
     """Read-only current bootstrap. Loading never creates boundary or output files."""
     from .submissions import submission_audit_id, validate_submission_assignment
 
     result = CommandResult(command="load-role-assignment")
     try:
+        if view not in ("full", "role"):
+            raise InputError("assignment view must be full or role")
         path = run / "30_execution/role_boundary/baselines" / f"{submission_audit_id(role, invocation_ref)}.json"
         if sha256_file(path) != baseline_sha256:
             raise InputError("assignment baseline SHA-256 mismatch")
@@ -329,16 +347,23 @@ def load_role_assignment(root: Path, run: Path, *, role: str, invocation_ref: st
                     raise InputError("assigned input changed")
             elif source.exists():
                 raise InputError("assigned missing input appeared")
+        records = binding["assets"]
+        assignment_identity = binding
+        output_assignment = assignment
+        if view == "role":
+            records = _role_view_records(binding)
+            assignment_identity = {key: value for key, value in binding.items() if key not in {"assets", "dispatch"}}
+            output_assignment = {key: value for key, value in assignment.items() if key != "inputs"}
         result.data = {
             "baseline_path": repository_relative(root, path), "baseline_sha256": baseline_sha256,
-            "procedure_binding": binding, "required_result_binding": result_binding(baseline, baseline_sha256),
+            "procedure_binding": assignment_identity, "required_result_binding": result_binding(baseline, baseline_sha256),
             **({"dispatch": baseline["dispatch"]} if "dispatch" in baseline else {}),
-            "assignment": assignment, "inputs": assignment["inputs"],
+            "assignment": output_assignment, "inputs": assignment["inputs"],
             "permitted_outputs": baseline["path_policy"],
             "output_path": str(run / assignment["path"]),
             "procedures": [{"namespace": r["namespace"], "path": str(procedure_path(r["namespace"], r["path"])),
                             "content_sha256": r["content_sha256"],
-                            "body": base64.b64decode(r["content_base64"]).decode("utf-8")} for r in binding["assets"]],
+                            "body": base64.b64decode(r["content_base64"]).decode("utf-8")} for r in records],
             "evidence_level": "ASSIGNMENT_GENERATED; loading/comprehension require separate observed evidence",
         }
     except (InputError, OSError, ValueError, KeyError, TypeError) as exc:

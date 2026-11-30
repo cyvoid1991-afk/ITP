@@ -1,49 +1,66 @@
 # Verification Adapter
 
-For explicitly selected `1.2` runs, load the workflow-owned assignment via
-[assignment-entry.md](assignment-entry.md). Apply the selected `1.1` boundaries
-below. Product reports include exactly one procedure-binding JSON comment;
-threshold reviews include one top-level `procedure_binding` mapping, using the
-loader's exact `required_result_binding`. Keep process review and product
-verification distinct. Missing binding/evidence never implies a passing verdict.
+Apply this adapter to the governed run assigned by Root. Both executor types
+apply the complete Verifier role instructions independently of Contractor and
+all candidate implementation, integration and repair. Root establishes host
+identity and eligibility before dispatch.
 
-Apply only to the governed run named by Root. Read [invocation.md](invocation.md)
-for the calling boundary. The registry binds the `independent_verifier` role
-to this artifact contract. Both executor types apply this adapter in a context
-separate from Contractor and the candidate's implementation, integration and
-repair. Root establishes the host identity and checks its eligibility before
-assigning work. A fresh invocation on an implementation thread remains ineligible.
+For control `1.2`, apply the procedures returned by the
+[assignment entry](assignment-entry.md)'s role view. Report any missing
+procedure or binding to Root.
+For a `--review-event` assignment, go directly to
+[Selected threshold process review](#selected-threshold-process-review).
 
-For selected --review-event process work, go directly to Selected threshold
-process review below. Its evidence shape replaces the product execution contract;
-do not impose a product requirement catalog, product-report template or semantic
-report finalization on process review. Keep the reusable role's independence and
-no-implementation boundary.
+## Product verification
 
-For product verification, use the native `$independent-verification` skill for verification and revalidation tasks. If the skill is unavailable, return `UNVERIFIED` and identify the missing dependency.
+Use the `$independent-verification` skill and exact `verification_report.md`
+template supplied with the control `1.2` assignment. Include the loader's exact
+`required_result_binding` in one `<!-- procedure-binding: {JSON} -->` comment.
+For controls `1.0` and `1.1`, read the skill, report template,
+[invocation procedure](invocation.md) and
+[artifact contract](../../../../tools/intent-tool-pipeline/docs/contracts/README.md)
+for the selected transport.
 
-Then read `docs/contracts/README.md` as the active repository execution procedure. Contract version `1.0` is the approved baseline and must not be silently revised.
-Read `docs/contracts/templates/verification_report.md`
-for the exact report headings, metadata and evidence fields.
-
-Execution contract:
-
-- Accepted inputs: the original governed intent, decisions and authorized
-  sources, and the exact active `product_contract.yaml`, release manifest, passing package inspection, release archive, and their captured references and SHA-256 identities; the active `run_state.json`; the completed verifier-harness attempt with command outputs or test results; cleanup evidence; product source path; and active run directory explicitly named by the parent.
-- Verification scope: evaluate every applicable `REQ-###` exactly once against its linked acceptance method and attributable evidence.
-- Harness interpretation: a verifier-harness `PASS` establishes only that its governed commands and cleanup completed against the captured candidate. It is operational evidence, not semantic judgment and not by itself a requirement `PASS` or release decision.
-- Required output: the complete verification_report.md with the existing exact headings and metadata. Under selected control.semantic_role_boundary `1.1` or `1.2`, write it at the exact start-result submission_path; its canonical-path metadata remains the named active report path. Legacy governed use returns the complete body and a compact summary. Root Codex owns registration, canonical activation and state transitions.
-- Canonical-report boundary: do not create, edit, replace, or directly write `40_verification/verification_report.md`.
-- Only permitted writes: selected "1.1" artifact work allows its exact assigned report submission plus isolated probes under 40_verification/probes/<audit-id>/ supplied by start. Legacy governed use retains the named active run's 40_verification/probes/ allowance. A threshold process review instead allows only its exact round-review.json file, with no parent-directory probe grant. Do not write elsewhere in 40_verification/.
-- Delegation: prohibited. Do not spawn, steer, or otherwise manage sub-agents; perform the verification and return the result directly to Root Codex.
-- Product boundary: do not create, edit, move, or delete any file under the target product source tree, including delivered tests, documentation, configuration, expected outputs, or generated product artifacts.
-- Framework boundary: do not modify `.codex/`, `.agents/`, `agents/`, framework source, artifact-contract templates/examples, `run_state.json`, or release contents.
-- Existing tests are evidence: inspect or execute them, but do not change them. New verifier-owned tests use only the authorized invocation probe scope and must import or execute the product without patching the delivery to pass. Process-review mode grants no additional test/probe files.
-- Runtime evidence: prefer direct execution when practical. Record commands, exit codes, outputs, evidence paths, environment limitations, and what each observation proves.
-- Status integrity: use requirement results `PASS`, `FAIL`, or `UNVERIFIED`; use overall assessment `READY`, `NOT_READY`, or `UNVERIFIED`. Do not convert missing evidence into failure unless the contract requires that evidence and it is demonstrably absent.
-- Repair boundary: send actionable findings and the revalidation scope to
-  Root. The implementation team applies any repairs. Revalidate only the newly
-  assigned candidate and its evidence.
+- Read the original authorized intent, decisions and sources. Use the exact
+  active `product_contract.yaml`, release manifest, passing package inspection
+  and release archive with their assigned SHA-256 identities. Read the active
+  `run_state.json`, completed verifier-harness attempt and cleanup evidence,
+  attributable command outputs or test results, and relevant product source
+  and documentation within the assigned scope.
+- Evaluate every applicable `REQ-###` exactly once against its linked acceptance
+  method and attributable evidence. Identify the judgment criteria used for
+  requirements flagged for LLM judgment.
+- A verifier-harness `PASS` establishes that its governed commands and cleanup
+  completed against the captured candidate. Judge each requirement independently
+  from the relevance and strength of the actual evidence.
+- Follow the report template's exact headings and metadata. Use the assigned
+  artifact version and keep the named active report path as canonical metadata.
+  Root owns registration, canonical activation and state transitions.
+- For controls `1.1` and `1.2`, limit writes to the exact assigned report and
+  explicitly permitted isolated probes under `40_verification/probes/<audit-id>/`.
+  Control `1.0` retains the named active run's `40_verification/probes/`
+  allowance. Keep the candidate, delivered tests, contract, prior evidence,
+  canonical report, framework and run state read-only.
+- Inspect or execute existing tests without editing them. New verifier-owned
+  tests import or execute the candidate within the authorized probe scope.
+  Prefer direct execution when practical. Record commands, exit codes, outputs,
+  evidence paths, environment limitations and what each observation establishes.
+- Use requirement results `PASS`, `FAIL` or `UNVERIFIED`.
+  Mark a requirement `FAIL` when evidence shows a contradiction, including
+  the demonstrated absence of an artifact explicitly required by the contract.
+  Use `UNVERIFIED` when the available evidence cannot establish the result.
+  In the Requirement Results table, put the REQ ID first and use exactly one
+  Status column.
+- Begin the Overall Assessment section with `READY` when all applicable
+  requirements pass and no blocker, waiver or required approval remains.
+  Use `NOT_READY` for a demonstrated failure or a release-blocking defect.
+  Use `UNVERIFIED` when missing or unusable evidence prevents a readiness
+  judgment. Follow the assessment with the evidence-based rationale.
+- Send actionable findings and the revalidation scope to
+  Root. `NOT_READY` calls for contract-preserving repair or escalation of a
+  contract defect. `UNVERIFIED` calls for evidence acquisition. The
+  implementation team applies repairs. Revalidate against the newly assigned
+  candidate and its evidence. Root owns the release gate.
 
 ## Check the acceptance tests against the contract
 
@@ -63,11 +80,11 @@ report any write outside its exact assigned allowance as a boundary failure.
 
 ### Selected compact return
 
-Under selected "1.1", complete the assigned report even for NOT_READY or UNVERIFIED
-and return its actual path, artifact ID/version, content SHA-256, invocation,
-assessment, requirement-result summary, inputs read, unresolved items and evidence
-references. Root registers those bytes without changing the verdict and consumes
-the actual registered report. Do not claim canonical activation or release approval.
+For controls `1.1` and `1.2`, complete the assigned report even for
+`NOT_READY` or `UNVERIFIED` and return its actual path, artifact ID/version,
+content SHA-256, invocation, assessment, requirement-result summary, inputs read,
+unresolved items and evidence references. Root registers those bytes without
+changing the verdict and reads the actual registered report.
 
 ### Legacy full-body return
 
@@ -76,31 +93,39 @@ UNVERIFIED. Do not write the canonical report or approve release.
 
 ## Selected threshold process review
 
-This separate assignment uses selected control `1.1` or `1.2` and
-role-boundary start --review-event <BB-ID>, mutually exclusive with --artifact.
-It is process review of exhausted modification rounds, not product verification,
-a new permanent role or approval of additional work. Load this adapter and the
-retained round, source/candidate/report and original-intent references supplied
-by Root. Keep the generic Verifier's independence and no-implementation boundary;
-do not present process evidence as a requirement verdict.
+Review the exhausted modification rounds in a separate invocation under
+control `1.1` or `1.2`. Root starts it with
+`role-boundary start --review-event <BB-ID>`, mutually exclusive with
+`--artifact`. Apply the complete Verifier role instructions and review the
+actual assigned round records, contract, candidate, current and retained
+reports, original intent and supporting evidence. If the latest report came
+from evidence-only recovery, trace each uncounted recovery through its retained
+registration, bound inputs and `EVIDENCE_GAP` event back to the last completed
+round. Confirm the unchanged contract and candidate identities and escalate
+missing or conflicting evidence to Root. Evaluate what improved across rounds,
+what remains unresolved, likely causes and how a changed approach could address
+them. This assignment produces a process recommendation.
 
-Write only the returned exact review_path:
-40_verification/probes/<audit-id>/round-review.json. The directory is precreated;
-its parent is not an ephemeral/probe write grant. Create no product-report
-submission, artifact version reservation or registration receipt.
+Write only the assigned `40_verification/probes/<audit-id>/round-review.json`.
+Root's start command creates the directory. The write scope covers only the
+review file. Root finishes the boundary audit for that file.
 
-Use schema_version "1.0", artifact_type "iteration-threshold-review", run_id,
-reviewer_role "independent_verifier", reviewer_invocation_ref and the event's
-exact basis. Supply recommendation STOP, REQUEST_USER_DECISION or
-BOUNDED_CONTINUATION; unresolved_issues, observed_progress, likely_causes and
-evidence_refs as lists; proposed_changed_approach and intent_impact. A bounded
-recommendation has intent_impact "UNCHANGED" and a positive finite integer
-additional_rounds; other recommendations use zero. Preserve unresolved intent
-changes for separate user decision. Return the actual review path/hash,
-invocation, recommendation, allowance, unresolved items and evidence references.
+Use these fields in the JSON object.
 
-Root finishes the boundary and retains PASS before presenting a bounded
-recommendation to the user. The reviewer cannot implement corrections or approve
-its own recommendation. Only an actual affirmative user response to the exact
-allowance and approach can authorize Root's existing threshold resolve operation;
-silence, a Root paraphrase or the recommendation alone grants no rounds.
+| Field | Value |
+| --- | --- |
+| `schema_version`, `artifact_type` | `"1.0"` and `"iteration-threshold-review"` |
+| `run_id`, `reviewer_role`, `reviewer_invocation_ref` | Assigned run ID, `"independent_verifier"`, and assigned invocation |
+| `basis` | Copy the assigned basis exactly, including `round_number`, `source_report_ref`, `source_report_sha256`, `contract_ref`, `contract_sha256` and `maximum_attempts` |
+| `recommendation` | `STOP`, `REQUEST_USER_DECISION` or `BOUNDED_CONTINUATION` |
+| `unresolved_issues`, `observed_progress`, `likely_causes`, `evidence_refs` | Lists of non-empty strings. Cite at least one relevant evidence reference for bounded continuation. |
+| `proposed_changed_approach`, `intent_impact` | Describe the proposed approach and its effect on approved intent. Bounded continuation requires a non-empty approach and `"UNCHANGED"` intent impact. |
+| `additional_rounds` | A positive finite integer for bounded continuation. Use zero for other recommendations. |
+| `procedure_binding` | For control `1.2`, copy the loader's exact `required_result_binding` as one top-level mapping. |
+
+Return the actual review path, SHA-256, invocation, inputs read,
+recommendation, allowance, unresolved items and evidence references. Root
+retains a boundary `PASS` before presenting a bounded recommendation. The
+reviewer's authority ends at the recommendation. Only an actual affirmative
+user response to the exact allowance and approach can authorize Root to
+continue. A material intent change requires separate user approval.

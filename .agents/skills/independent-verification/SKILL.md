@@ -9,19 +9,24 @@ Read and apply the complete [role instructions](references/role-instructions.md)
 
 ## Repository integration
 
-For pipeline work, first read [the tool rules](../../../tools/intent-tool-pipeline/AGENTS.md).
-The pipeline project root is `tools/intent-tool-pipeline/`, not the Nexus_AI root.
-Paths such as `docs/`, `codex_workspace/`, `workspace/`, `intent_deliver/`,
-`test_workspace/` and `deliverables/` in this workflow are relative to that tool root.
-Shared `.agents/` and `.codex/` paths are relative to the Nexus_AI root.
-Run workflow command examples from the tool directory; use the root virtual environment.
-General research and standalone role use stay outside governed delivery.
+Use this workflow to verify a product against its approved acceptance baseline.
+For control `1.2`, the
+[assignment entry](../build-tool-pipeline/references/assignment-entry.md) loads
+this skill, the shared role instructions, the
+[verification adapter](../build-tool-pipeline/references/verification-adapter.md),
+and the report template. Apply the returned text.
 
+For a threshold process review, follow the adapter's threshold section and the
+complete Verifier role instructions.
 
-Use this workflow for general verification against an approved acceptance baseline.
-For a governed build-tool-pipeline assignment, also read [the verification adapter](../build-tool-pipeline/references/verification-adapter.md).
-That adapter owns candidate inputs, evidence paths, report format and status values.
-Its absence blocks governed verification; ordinary assignments do not require it.
+For controls `1.0` and `1.1`, follow the
+[tool rules](../../../tools/intent-tool-pipeline/AGENTS.md) and the adapter
+for the selected transport. In the repository layout, the default project root
+is `tools/intent-tool-pipeline/`. Shared `.agents/` and `.codex/` paths are
+relative to the installation root.
+
+Follow the applicable project schema for the assignment.
+Ordinary assignments use this skill with their task-specific inputs and output.
 
 ## Required Inputs
 

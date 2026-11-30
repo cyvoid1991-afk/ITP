@@ -201,6 +201,12 @@
     },
     {
       "source": "tools/intent-tool-pipeline/workspace/framework_development/README.md",
+      "target": "tools/intent-tool-pipeline/workspace/framework_development/compact-guidance.md",
+      "reason": "The revision plan is retained with the framework development records in the source repository.",
+      "kind": "source-only"
+    },
+    {
+      "source": "tools/intent-tool-pipeline/workspace/framework_development/README.md",
       "target": "tools/intent-tool-pipeline/workspace/framework_development/verification-and-package-plan.md",
       "reason": "The approved revision plan is retained in the source repository as a framework development record.",
       "kind": "source-only"

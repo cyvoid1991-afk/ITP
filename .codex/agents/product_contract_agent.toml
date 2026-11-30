@@ -9,10 +9,12 @@ model_reasoning_effort = "high"
 sandbox_mode = "read-only"
 
 developer_instructions = """
-Before doing any work in this role, read and apply the complete role instructions at
+Apply the complete role instructions from
 .agents/skills/author-product-contract/references/role-instructions.md
-relative to the ITP installation root. This file defines the role's judgment and write boundaries.
-If you cannot read it, stop and report the missing instructions to the parent.
+before assessing inputs or writing a result. On a control 1.2 assignment, read
+the authenticated body returned by load-role-assignment --view role. For ordinary
+use, read the file relative to the ITP installation root. If the required
+instructions are unavailable, stop and report the missing instructions to the parent.
 """
 
 [agents]

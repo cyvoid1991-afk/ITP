@@ -1,17 +1,15 @@
 from __future__ import annotations
 
-import re
 import tomllib
 from pathlib import Path
 
 import pytest
 
-from test_agent_role_procedures import _instructions
+from test_agent_role_procedures import ADAPTER_ROOT, SKILL_ROOT, _instructions, _local_links, _section, _subsection
 
 
 ROOT = Path(__file__).resolve().parents[1]
 REPO_ROOT = ROOT.parents[1]
-ADAPTER_ROOT = REPO_ROOT / '.agents' / 'skills' / 'build-tool-pipeline' / 'references'
 CUSTOM_AGENT_FILES = (
     "collaborative_intent_shaping_agent.toml",
     "product_contract_agent.toml",
@@ -60,21 +58,27 @@ def test_custom_agents_use_gpt_6_2_and_high_reasoning() -> None:
 
 
 def test_root_controlled_delegation_policy_is_explicit() -> None:
-    repository_rules = (ROOT / "AGENTS.md").read_text(encoding="utf-8")
-    shared_policy = (REPO_ROOT / ".agents" / "delegation-policy.md").read_text(encoding="utf-8")
-    pipeline_skill = (
-        REPO_ROOT / ".agents" / "skills" / "build-tool-pipeline" / "SKILL.md"
-    ).read_text(encoding="utf-8")
+    repository = ROOT / "AGENTS.md"
+    policy = REPO_ROOT / ".agents/delegation-policy.md"
+    skill = ADAPTER_ROOT.parent / "SKILL.md"
+    repository_rules = repository.read_text(encoding="utf-8")
+    shared_policy = policy.read_text(encoding="utf-8")
+    pipeline_skill = skill.read_text(encoding="utf-8")
 
     assert "Root Codex owns top-level delegation" in repository_rules
-    assert "custom semantic roles" in repository_rules
-    assert "Built-in workers and" in repository_rules
-    for policy in (repository_rules, shared_policy):
-        assert '`gpt-6.2-sol` with `medium` or `high` reasoning' in _normalized(policy)
-    assert "Keep top-level delegation Root-owned" in pipeline_skill
-    assert "Built-in workers and explorers retain" in pipeline_skill
-    assert "Semantic role assignments prohibit further delegation for every executor" in pipeline_skill
-    delegation = _normalized(shared_policy)
+    assert (policy, "") in _local_links(repository, repository_rules)
+    ownership = _normalized(_section(pipeline_skill, "Own decisions and protect independence"))
+    assert "Root owns" in ownership and "top-level delegation" in ownership
+    assert "Semantic executors may never delegate" in ownership
+    assert "Built-in workers and explorers retain the host's delegation authority" in ownership
+    implementation = _section(pipeline_skill, "Repository analysis and implementation")
+    assert (policy, "governed-implementation") in _local_links(skill, implementation)
+
+    workers = _normalized(_section(shared_policy, "Built-in Workers"))
+    assert '`gpt-6.2-sol` with `medium` or `high` reasoning' in workers
+    assert "Other worker settings require user authorization" in workers
+    assert 'fork_turns="none"' in workers and "exclusive file ownership" in workers
+    delegation = _normalized(_section(shared_policy, "Governed Implementation"))
     for requirement in (
         "After contract readiness and before product edits",
         "live agent inventory",
@@ -104,21 +108,26 @@ def test_standalone_problem_framing_stays_available() -> None:
 
 
 def test_product_contract_adapter_preserves_exact_revision_rules() -> None:
-    for raw_contract in [(ADAPTER_ROOT / 'contract-adapter.md').read_text(encoding='utf-8')]:
-        contract = _normalized(raw_contract)
-        assert "complete current contract" in contract
-        assert "revision_control" in contract
-        assert "baseline_bundle_sha256" in contract
-        assert "full requirement" in contract
-        assert "full linked acceptance" in contract
-        assert "shared acceptance" in contract
-        assert "impact_map" in contract
-        assert "ALL_APPLICABLE_REQUIREMENTS" in contract
-        assert "FRESH_REQUIRED" in contract
+    contract = (ADAPTER_ROOT / "contract-adapter.md").read_text(encoding="utf-8")
+    revision = _normalized(_section(contract, "Exact Bounded-Revision Control")).replace("`", "")
+    for rule in (
+        "complete current contract",
+        "revision_control",
+        "mode: DELTA",
+        "baseline_bundle_sha256",
+        "full requirement",
+        "full linked acceptance",
+        "shared acceptance",
+        "impact_map",
+        "ALL_APPLICABLE_REQUIREMENTS",
+        "FRESH_REQUIRED",
+    ):
+        assert rule in revision
 
 
 def test_independent_verifier_scopes_legacy_body_and_selected_file_transport() -> None:
     instructions = (ADAPTER_ROOT / 'verification-adapter.md').read_text(encoding='utf-8')
+    product = _normalized(_section(instructions, "Product verification")).replace("`", "")
 
     for required_input in (
         "product_contract.yaml",
@@ -128,19 +137,21 @@ def test_independent_verifier_scopes_legacy_body_and_selected_file_transport() -
         "verifier-harness attempt",
         "cleanup evidence",
     ):
-        assert required_input in instructions
-    legacy = _normalized(instructions.split("### Legacy full-body return\n", 1)[1].split("\n## ", 1)[0])
-    selected = _normalized(instructions.split("### Selected compact return\n", 1)[1].split("\n### ", 1)[0])
+        assert required_input in product
+    legacy = _normalized(_subsection(instructions, "Legacy full-body return")).replace("`", "")
+    selected = _normalized(_subsection(instructions, "Selected compact return")).replace("`", "")
     assert "returns the complete report body even for NOT_READY or UNVERIFIED" in legacy
     assert "Do not write the canonical report" in legacy
     assert "complete the assigned report even for NOT_READY or UNVERIFIED" in selected
     assert "actual path, artifact ID/version, content SHA-256, invocation" in selected
     assert "Root registers those bytes without changing the verdict" in selected
-    assert "Root Codex owns registration, canonical activation and state transitions" in instructions
-    assert "do not create, edit, replace, or directly write" in instructions
-    assert "40_verification/probes/<audit-id>/" in instructions
-    assert "operational evidence, not semantic judgment" in instructions
-    assert "without patching the delivery to pass" in instructions
+    assert "Root owns registration, canonical activation and state transitions" in product
+    assert "canonical report, framework and run state read-only" in product
+    assert "execute existing tests without editing them" in product
+    assert "exact assigned report" in product
+    assert "40_verification/probes/<audit-id>/" in product
+    assert "Judge each requirement independently" in product
+    assert "implementation team applies repairs" in product
 
 
 @pytest.mark.parametrize('filename', CUSTOM_AGENT_FILES)
@@ -169,9 +180,10 @@ def test_reusable_role_has_no_fixed_pipeline_dependency(filename: str) -> None:
 def test_generic_skill_routes_to_existing_adapter_without_owning_its_schema(skill: str, adapter: str) -> None:
     path = REPO_ROOT / '.agents' / 'skills' / skill / 'SKILL.md'
     body = path.read_text(encoding='utf-8')
-    targets = [path.parent / link for link in re.findall(r'\]\(([^)#]+)(?:#[^)]*)?\)', body)]
-    assert (ADAPTER_ROOT / adapter).resolve() in [target.resolve() for target in targets]
-    assert all(target.is_file() for target in targets)
+    routes = _local_links(path, _section(body, "Repository integration"))
+    assert (ADAPTER_ROOT / "assignment-entry.md", "") in routes
+    assert (ADAPTER_ROOT / adapter, "") in routes
+    assert all(target.is_file() for target, _ in routes)
     for marker in ('baseline_bundle_sha256', '40_verification/probes/', 'FRESH_REQUIRED', 'revision_control'):
         assert marker not in body
 
@@ -179,14 +191,34 @@ def test_generic_skill_routes_to_existing_adapter_without_owning_its_schema(skil
 def test_governed_invocation_routes_are_loadable_and_explicit() -> None:
     invocation = ADAPTER_ROOT / 'invocation.md'
     body = invocation.read_text(encoding='utf-8')
-    targets = [invocation.parent / link for link in re.findall(r'\]\(([^)#]+)(?:#[^)]*)?\)', body)]
-    assert all(target.is_file() for target in targets)
-    dispatch = _normalized(body.split("## Select semantic executors")[1].split("## Select the governed transport")[0])
+    targets = _local_links(invocation, body)
+    assert all(target.is_file() for target, _ in targets)
+    assignments = _section(body, "Select the assignment")
+    assignment_routes = {
+        "Contract": (
+            "product_contract_agent",
+            {(SKILL_ROOT / "author-product-contract/SKILL.md", ""), (ADAPTER_ROOT / "contract-adapter.md", "")},
+        ),
+        "Verification or revalidation": (
+            "independent_verifier",
+            {(SKILL_ROOT / "independent-verification/SKILL.md", ""), (ADAPTER_ROOT / "verification-adapter.md", "")},
+        ),
+        "Threshold process review": (
+            "independent_verifier",
+            {(ADAPTER_ROOT / "verification-adapter.md", "selected-threshold-process-review")},
+        ),
+    }
+    for assignment, (role, routes) in assignment_routes.items():
+        row = next(line for line in assignments.splitlines() if line.startswith(f"| {assignment} |"))
+        assert f"| `{role}` |" in row
+        assert _local_links(invocation, row) == routes
+
+    dispatch = _normalized(_section(body, "Select semantic executors"))
     for term in (
         "Root selects each role independently",
         "registered Contractor is configured for `gpt-6.2-astra` with `high` reasoning",
-        "If either registered type is unavailable, Root may use the host's `general-purpose` type for that role",
-        "Root chooses the generic executor's model and reasoning effort within the host's options",
+        "`general-purpose` type for that role on a dispatch-bound run",
+        "generic executor's model and reasoning effort within the host's options",
         "distinct host agent identities",
         "implemented, integrated or repaired",
         "--dispatch-root-id",
@@ -198,14 +230,11 @@ def test_governed_invocation_routes_are_loadable_and_explicit() -> None:
     ):
         assert term.lower() in dispatch.lower()
     for adapter in ('contract-adapter.md', 'verification-adapter.md'):
-        assert adapter in body
-        assert 'invocation.md' in (ADAPTER_ROOT / adapter).read_text(encoding='utf-8')
-    pipeline = (ADAPTER_ROOT.parent / 'SKILL.md').read_text(encoding='utf-8')
-    gate = (ADAPTER_ROOT / 'gate-map.md').read_text(encoding='utf-8')
-    assert 'references/invocation.md' in pipeline
-    assert 'invocation.md#select-semantic-executors' in gate
-    assert 'references/contract-adapter.md' in pipeline
-    assert 'references/verification-adapter.md' in pipeline
+        path = ADAPTER_ROOT / adapter
+        assert (path, "") in targets
+        assert (invocation, "") in _local_links(path, path.read_text(encoding="utf-8"))
+    for path in (ADAPTER_ROOT.parent / "SKILL.md", ADAPTER_ROOT / "gate-map.md"):
+        assert (invocation, "select-semantic-executors") in _local_links(path, path.read_text(encoding="utf-8"))
 
 
 def test_verifier_generic_boundary_does_not_grant_ambient_write_access() -> None:

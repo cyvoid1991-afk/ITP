@@ -14,7 +14,9 @@
 
 ## Overall Assessment
 
-`UNVERIFIED` — Replace with `READY`, `NOT_READY`, or `UNVERIFIED` and an evidence-based rationale.
+UNVERIFIED
+
+Replace the line above with the selected status alone. Explain the evidence on this line.
 
 ## Inputs and Evidence Reviewed
 

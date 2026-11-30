@@ -29,9 +29,9 @@ they do not establish adversarial operating-system isolation.
 ## Reusable semantics and scoped output
 
 The Contractor and Verifier each have one document that defines their judgment,
-authority and write limits. Their TOML files configure the host and direct the
-agent to read the document before starting work. A governed general-purpose
-executor receives the same document through its assignment. See the
+authority and write limits. On control 1.2 both registered and general-purpose
+executors receive that document in the role view. Ordinary callers read it
+from the installed skill. See the
 [Contractor instructions](../../.agents/skills/author-product-contract/references/role-instructions.md)
 and [Verifier instructions](../../.agents/skills/independent-verification/references/role-instructions.md).
 

@@ -1,5 +1,14 @@
 # ITP public seed history
 
+## 2026-11-30 - ITP-20261130-COMPACT-GUIDANCE - Read procedures by stage and role
+
+Root starts with a 1,224-word stage guide. A new-product intake uses four
+command reference sections totaling 370 words. The previous entry guide and
+command map together contained 8,952 words. The compact assignment view gives
+specialists their original role instructions and task procedures. Existing
+automation can still request the full audit response or omit the view option.
+[Component history](tools/intent-tool-pipeline/CHANGELOG.md)
+
 ## 2026-11-30 - ITP-20261130-CURRENT-PIPELINE - Start every delivery at contract
 
 Direct requests and prepared intent now use the same five-directory run layout.

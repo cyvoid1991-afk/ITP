@@ -96,12 +96,12 @@ Control `1.0` follows the two-attempt procedure below. Controls `1.1` and `1.2` 
 
 아래 항목은 기존 skill·gate를 통해 적용한다. 이 문서나 파일의 존재만으로 의미 보존이 자동 집행되지는 않는다.
 
-- 작업을 시작하거나 재개할 때 Root는 공통 지침과 이 절차, 현재 요청과 적용 근거를 읽는다. 각 역할에는 필요한 원문, 조건, 미결정 사항, 위임 범위와 적용 버전을 전달한다.
+- 작업을 시작하거나 재개할 때 Root는 현재 요청과 적용 근거를 확인하고, 위임·변경 판단이 필요한 시점에 이 문서의 해당 절을 읽는다. 각 역할에는 필요한 원문, 조건, 미결정 사항, 위임 범위와 적용 버전을 전달한다.
 - 담당 agent의 실제 반환 내용과 Root가 저장한 산출물, 관련 검토·검증 대상 버전이 연결되도록 한다. Root가 작성한 자기 확인 문장만으로 판정의 존재를 인정하지 않는다.
 - 중요한 미확정 사항, 필요한 담당 검토·사용자 승인 누락, 변경으로 무효화된 검증이 있으면 관련 단계·최종 전달을 완료 상태로 처리하지 않도록 기존 gate와 연동한다.
 
 실행 명령과 준비/직접 경로의 기존 상태 매핑은
-[gate map](../../../../.agents/skills/build-tool-pipeline/references/gate-map.md)을 따른다.
+[gate map](../../../../.agents/skills/build-tool-pipeline/references/gate-map.md#stage-command-map)의 해당 단계를 따른다.
 완료 전 PASS를 재검토할 때는 기존 후보 식별을 유지하고 새로운 Verifier 판정을
 받는다. 코드·계약을 바꾸어야 하면 정식 repair를 거친다. 이미 완료한 release는
 수정하지 않고 revision intake로 처리하며, 이전 archive와 현재 개발 소스를 구별한다.
