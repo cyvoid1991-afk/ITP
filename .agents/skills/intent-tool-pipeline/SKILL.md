@@ -26,7 +26,7 @@ Select the smallest authorized route that fulfills the request. This skill adds 
 | Small compatible change to one existing authoritative tool, or local patch/full delivery with current evidence, without formal verified release or independent verification | Assess `$minor-tool-revision` qualification and its local-delivery reference. Package-only delivery is allowed; qualification failure requires the appropriate development route. |
 | Requested rework of an existing product's operator documentation | Use `$rework-product-docs`. Use the build pipeline when the user requests a verified release. |
 
-At governed intake or resume, read the selected skill and the Root authority, delegation, and template documents in `docs/governance/`. Bind governed role invocations through [invocation.md](../build-tool-pipeline/references/invocation.md). The control plane owns deterministic transitions and rejects unsupported advances.
+For governed delivery, follow the [Root skill](../build-tool-pipeline/SKILL.md) from the current stage. Consult the applicable governance section when making an authority, delegation or change decision.
 
 Distinguish `NEW_PRODUCT` from exact-baseline `REVISION` using the build skill's intake rules. Collect marked minor history and linked delivery records as cumulative delta evidence. Preserve historical run evidence and hashes. Local delivery grants no eligibility as a verified baseline or authority to bypass a failed gate.
 
