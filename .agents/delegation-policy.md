@@ -2,7 +2,7 @@
 
 Read this policy before delegating repository work. It preserves the execution
 limits formerly recorded in root [AGENTS.md](../AGENTS.md) and describes how
-Root may assign bounded implementation work during authorized Workflow B.
+Root may assign bounded work during authorized implementation.
 
 ## Built-in Workers
 
@@ -17,7 +17,7 @@ Root may assign bounded implementation work during authorized Workflow B.
 - Built-in workers and explorers follow the current runtime's delegation
   authority. This document does not override runtime restrictions.
 
-## Workflow B Implementation
+## Governed Implementation
 
 After contract readiness and before product edits, inspect the active contract,
 implementation scope and live agent inventory. Account for retained threads and
@@ -65,10 +65,10 @@ identity and the observed integration result.
   `product_contract_agent`, `independent_verifier`, `theoretical_analysis_agent`,
   and `collaborative_intent_shaping_agent`
   must not spawn subagents.
-  Their role configurations retain those prohibitions.
-- A general-purpose agent holding the governed Workflow B Contractor or
+  Their applicable role instructions carry those prohibitions.
+- A general-purpose agent holding the governed Contractor or
   Verifier assignment must complete it directly. Use the
-  [Workflow B dispatch procedure](skills/build-tool-pipeline/references/invocation.md#select-workflow-b-executors)
+  [dispatch procedure](skills/build-tool-pipeline/references/invocation.md#select-semantic-executors)
   to select eligible instances and retain host evidence.
 - Reserve capacity for required roles. Keep concurrent writes on disjoint
   files and leave canonical run state and semantic registration to Root.
@@ -88,9 +88,8 @@ Root retains canonical registration and state ownership.
 
 For ITP, use the selected/legacy branches in the
 [invocation procedure](skills/build-tool-pipeline/references/invocation.md).
-Revision `ITP-20261101-DEFAULT12` (2026-11-01), authorized by the user after S7,
-makes control `1.2` the new-run default. Explicit `1.1` remains compatible;
-legacy `1.0` requires explicit `--control-revision 1.0` for a new run. Follow the
+New runs default to control `1.2`. Select `1.0` or `1.1` explicitly with
+`--control-revision`. Follow the
 [rollout procedure](../tools/intent-tool-pipeline/docs/contracts/agent-rollout.md)
 for selection, procedure drift and compatible recovery. Check effective role
 reload; do not claim permission support from static configuration. Existing runs

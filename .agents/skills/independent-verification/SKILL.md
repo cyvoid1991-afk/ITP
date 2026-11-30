@@ -274,28 +274,3 @@ Before finalizing, confirm that:
 - the report is concise, traceable, and free of repeated rules.
 
 Remove catalog-like phrasing and consolidate overlapping rules before finalizing.
-
-## Revision History
-
-### 2026-09-17 — SS-20260917: reusable semantic roles and explicit workflow binding
-
-- Trigger: user-approved separation of custom-agent semantics from A/B procedures.
-- Difference: role definitions retain independent judgment and common runtime
-  boundaries; skills and named adapters bind repository-specific execution rules.
-  Generic role use no longer requires pipeline artifacts. Governed invocations
-  must still load their adapters and pass the existing gates.
-- Components: four role definitions, A/B and generic role skills, invocation and
-  role adapter references, repository guidance and policy regression tests.
-- Compatibility: role IDs, model/effort/sandbox settings, schemas, run ownership,
-  exact revision checks, repair limits and control-plane code are unchanged.
-  Existing child sessions must not be assumed to reload changed instructions.
-- Verification: repository .venv targeted suite 63 passed; full suite 230 passed,
-  3 Windows-symlink privilege skips and one expected duplicate-ZIP fixture warning;
-  all six skill validators, CLI help and integration diff checks passed. Four
-  native ordinary-role trials and A/direct-B/verifier artifact finalization ran.
-  Missing-procedure and blocked-frame gate checks refused unsupported progression.
-- Limitations: finite synthetic trials, not a new real-product delivery or a
-  universal guarantee of model behavior. Legacy/prepared/revision control coverage
-  is deterministic; no new full native delivery was run for each such combination.
-- Authoritative rule mapping, results and evidence: see
-  `workspace/framework_development/ss_review.md`.

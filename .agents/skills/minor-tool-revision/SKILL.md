@@ -32,7 +32,7 @@ Use this skill only when every condition holds:
 - focused regression tests plus the maintained product suite can provide proportionate local evidence; and
 - the user is requesting source maintenance or local patch/full delivery, without a formal verified release, formal acceptance, or independent verification.
 
-Route to `$build-tool-pipeline` when staged delivery is needed and its source-location rules apply; otherwise return the exact qualification failure for an appropriate development procedure. An unfinished pipeline stage owning or potentially mutating the tree prevents this workflow. Do not split broad work into artificial minor edits or use local packaging to bypass a failed B gate.
+Route to `$build-tool-pipeline` when staged delivery is needed and its source-location rules apply; otherwise return the exact qualification failure for an appropriate development procedure. An unfinished pipeline stage owning or potentially mutating the tree prevents this workflow. Do not split broad work into artificial minor edits or use local packaging to bypass a failed pipeline gate.
 
 ## Establish the baseline boundary
 
@@ -80,28 +80,8 @@ When a later `$build-tool-pipeline` run starts from an older eligible archive:
 5. Re-run all applicable tests, package the current candidate, and independently verify the combined current behavior.
 
 If no eligible exact baseline exists, follow the pipeline's `FRESH_REQUIRED` path. Never promote a minor-revision record into a verified baseline by editing hashes or run state.
-An unknown pipeline baseline does not by itself make a patch target unknown: a separately proven coherent local base may support a patch, while B baseline eligibility remains unchanged.
+An unknown pipeline baseline does not by itself make a patch target unknown: a separately proven coherent local base may support a patch, while pipeline baseline eligibility remains unchanged.
 
 ## Final report
 
 State the changed behavior and files, focused/full test results, revision-history location, and explicit non-changes. For delivery, also state patch/full choice, actual repository-root package and record paths, base/prerequisites, application or clean-extraction checks, recovery limitations, and any unperformed check. Say plainly that local evidence does not establish a pipeline-verified baseline, and quote the carry-forward disposition the next pipeline must consume.
-
-## Revision History
-
-### 2026-10-23 — MP-20261023 local delivery extension
-
-- Trigger: approved local patch/full delivery for bounded revisions without weakening formal release controls.
-- Difference: qualify one existing declared authoritative tool location, permit package-only delivery with current evidence, separate source/package checks, and retain linked delivery records for cumulative B intake.
-- Components: this skill, UI metadata, local-delivery reference, router, and B/maintenance guidance.
-- Compatibility: no product or governed artifact-schema change; `PRE_EXISTING_DELTA_NOT_VERIFIED_BASELINE`, exact baseline eligibility, independent verification, and stopped-gate rules remain.
-- Verification: all three modified skill entry points passed `quick_validate.py` in Python UTF-8 mode using the repository virtual environment; `git diff --check` passed. CLI flags and record fields were compared with the implemented checker; broader runtime/integration evidence belongs in the framework revision record.
-- Limitation: local delivery evidence establishes only its documented scope and cannot confer formal release or baseline eligibility.
-
-### 2026-09-04 — v1 initial workflow
-
-- Trigger: requested a separately registered minor-revision workflow that remains safe to absorb into later exact-baseline pipeline revisions.
-- Behavioral scope: adds bounded-change qualification, product-tree implementation and testing rules, an append-only pipeline carry-forward record, and explicit cumulative-delta ingestion semantics.
-- Principal components: this skill and its UI metadata, plus the compatible intake rule in `$build-tool-pipeline`.
-- Compatibility: does not change product or pipeline schemas and does not make out-of-pipeline work eligible baseline evidence.
-- Verification: `quick_validate.py` passed under Python UTF-8 mode; 27 relevant pipeline-skill, delegation-policy, and revision-framing regression tests passed.
-- Known limitation: formal release and independent verification remain pipeline responsibilities.

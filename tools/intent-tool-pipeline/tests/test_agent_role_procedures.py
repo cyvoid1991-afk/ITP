@@ -14,8 +14,7 @@ from pipeline_control.submissions import SUBMISSION_FILES
 
 REPO_ROOT = Path(__file__).resolve().parents[3]
 ROLES = {
-    "intent_realizer": ("# Intent Realization Agent", "a57a8ba258b21a293fec27f51c4649f45ac7c77a9748417824e036e8114dc73a"),
-    "product_contract_agent": ("# Product Contract Agent", "5faa4d56b27ee7a5190e1da932334b3fba6af2a6a34a361303b729bff4dd57ae"),
+    "product_contract_agent": ("# Product Contract Agent", "40065d57d30718c4f90e4faa2b0704634411747c65ca4bd13527f0565200e6a7"),
     "independent_verifier": ("# Independent Verifier", "4760be163e75ba52b4df3851f196fcb1ac276b6917781955cc9502e7c88d9174"),
 }
 SHARED_ROLE_SKILLS = {
@@ -25,8 +24,7 @@ SHARED_ROLE_SKILLS = {
 
 
 def _role_config(role: str) -> dict:
-    role_dir = ".codex/retired" if role == "intent_realizer" else ".codex/agents"
-    return tomllib.loads((REPO_ROOT / role_dir / f"{role}.toml").read_text(encoding="utf-8"))
+    return tomllib.loads((REPO_ROOT / ".codex/agents" / f"{role}.toml").read_text(encoding="utf-8"))
 
 
 def _shared_instructions_ref(role: str) -> Path:
@@ -80,14 +78,11 @@ def _subsection(text: str, heading: str) -> str:
 
 
 @pytest.mark.parametrize("role", ROLES)
-def test_s4_preserves_semantic_reasoning_and_keeps_it_pipeline_independent(role: str) -> None:
+def test_role_semantics_stay_pipeline_independent(role: str) -> None:
     title, expected_digest = ROLES[role]
     instructions = _instructions(role)
     semantic = instructions.split("## Task procedure and return", 1)[0]
-    semantic = semantic[semantic.index(title):]
-    # At S4 intake realizer's old runtime paragraph followed the reasoning.
-    # Its relocation is permitted; the actual realization/readiness text is not.
-    semantic = semantic.split("\nPermitted writes:", 1)[0].replace("\r\n", "\n").strip()
+    semantic = semantic[semantic.index(title):].strip()
     assert hashlib.sha256(semantic.encode("utf-8")).hexdigest() == expected_digest
     assert not re.search(r"\bpipeline\b|Workflow [AB]|\.agents/|\.codex/|semantic_role_boundary|role-boundary|workspace/", semantic)
 
@@ -125,13 +120,12 @@ def test_result_file_exception_does_not_expand_verifier_evidence_authority() -> 
 
 
 @pytest.mark.parametrize("skill,expected_digest", [
-    ("author-product-contract", "6962a7516cedd19f7554e165541b08ec562bf4a4f2e70b316dfc5644c29ceee6"),
+    ("author-product-contract", "45998586a67f876f6260e6cd0c6a734fe15b7cadfc4e7aa963e446bb0e3d02b6"),
     ("independent-verification", "a611ff92c915838f31b684d3fc0261adf5712d9e46495165008740a9daf8654c"),
 ])
-def test_s4_leaves_generic_contract_and_verification_skill_semantics_unchanged(skill: str, expected_digest: str) -> None:
+def test_generic_skills_preserve_their_semantic_procedures(skill: str, expected_digest: str) -> None:
     body = (REPO_ROOT / ".agents/skills" / skill / "SKILL.md").read_text(encoding="utf-8")
-    semantic = body.split("## Required Inputs", 1)[1].split("## Revision History", 1)[0]
-    semantic = ("## Required Inputs" + semantic).replace("\r\n", "\n").strip()
+    semantic = "## Required Inputs" + body.split("## Required Inputs", 1)[1].rstrip()
     assert hashlib.sha256(semantic.encode("utf-8")).hexdigest() == expected_digest
 
 
@@ -185,7 +179,7 @@ def test_selected_gate_recipe_matches_runtime_assignment_and_expected_digest_int
         cells = [cell.strip() for cell in line.strip("|").split("|")]
         if len(cells) == 2 and cells[0] in SUBMISSION_FILES:
             rows[cells[0]] = cells[1]
-    assert rows == {key: f"30_execution/sub/<audit-id>/{filename}" for key, filename in SUBMISSION_FILES.items() if key != "problem_frame"}
+    assert rows == {key: f"30_execution/sub/<audit-id>/{filename}" for key, filename in SUBMISSION_FILES.items()}
     start = next(line for line in selected.splitlines() if "pipeline_ops.py" in line and "role-boundary start" in line)
     finalize = next(line for line in selected.splitlines() if "pipeline_ops.py" in line and "finalize-semantic-return" in line)
     assert all(flag in start for flag in ("--artifact", "--input-ref", "--invocation-ref"))
@@ -194,20 +188,16 @@ def test_selected_gate_recipe_matches_runtime_assignment_and_expected_digest_int
     assert "A TOML edit or earlier agent does not prove reload" in normalized
     assert "same selected procedure for both executor types" in normalized
     assert "`--dispatch-ref` at start and `--return-ref` at finalization" in normalized
-    assert "actual registered brief, contract or report and original sources" in normalized
+    assert "actual registered contract or report and original sources" in normalized
     assert "Historical replay may return is_current false; never reactivate old bytes" in normalized
 
 
-def test_archived_realizer_procedure_preserves_original_submission_semantics() -> None:
-    text = (REPO_ROOT / ".agents/retired/intent-realization/SKILL.md").read_text(encoding="utf-8")
-    invocation = " ".join(_subsection(text, "Invocation inputs and return ownership").split())
-    assert 'control.semantic_role_boundary: "1.1"' in invocation
-    assert "Legacy governed use returns the full body to Root" in invocation
-    assert "only that exact file, with no siblings, probes, canonical writes or run-state changes" in invocation
-    assert "read the original sources and actual registered inputs" in invocation
-    assert all(field in invocation for field in ("artifact ID/version", "SHA-256", "invocation", "readiness", "unresolved decisions", "--expected-source-sha256"))
-    assert "Do not return the body for transcription or claim activation" in invocation
-    assert "including BLOCKED output" in invocation
+def test_contractor_evaluates_supplied_handoffs_against_original_sources() -> None:
+    principles = " ".join(_section(_instructions("product_contract_agent"), "Contract Principles").split())
+    assert "Compare material proposals in a supplied handoff with the original authorized sources" in principles
+    assert "pass the proposed checks while failing to meet the user's goal" in principles
+    assert "You own binding behavioral requirements and checkable acceptance" in principles
+    assert "Root coordinates missing evidence and user decisions" in principles
 
 
 def test_threshold_review_is_exact_process_evidence_and_cannot_authorize_itself() -> None:

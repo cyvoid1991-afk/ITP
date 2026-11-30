@@ -33,14 +33,14 @@ repository-relative paths and retained evidence references. Run commands from
 - Never call an agent again after a bounce-back until the event records a changed input, decision, implementation, or evidence basis.
 - Never invoke a governed semantic/read-only role without a retained role-boundary start baseline. Complete semantic-artifact assignments with finalize-semantic-return; complete read-only explorers and selected threshold process reviews with role-boundary finish.
 - Use `finalize-semantic-return` with the matching baseline to register
-  `product_contract` and `verification_report`. Keep historical frames read-only.
+  `product_contract` and `verification_report`.
 - Run `prepare-verification` only after `package` and `inspect-package` pass, and bind its plan to the exact active contract, manifest, inspection, and archive paths and SHA-256 values.
 - Before run initialization and every spawn, inventory retained agents and
   available task-lifetime capacity when the runtime exposes them. Treat a
   completed agent as reusable and still retained unless disposal is explicitly
   confirmed.
-- Use the [dispatch procedure](invocation.md#select-workflow-b-executors) to
-  select Contractor and Verifier for Workflow B. Reuse a compatible eligible
+- Use the [dispatch procedure](invocation.md#select-semantic-executors) to
+  select Contractor and Verifier. Reuse a compatible eligible
   agent for the same role when the host supports it. Unmarked runs retain their
   recorded role requirements.
 - Reserve capacity for required roles before optional delegation. Contractor
@@ -87,15 +87,9 @@ and authorized boundary. Custom role selection alone does not load this protocol
 These commands govern pipeline calls. Ordinary custom-agent work follows its
 own boundary.
 
-Use `handoff.next_stage: contract` on new B requests and keep the compatibility
-framing stage and gate pending. An already-passed historical frame remains an
-input to B on its recorded route. A historical A run with incomplete framing is
-read-only. The [legacy framing adapter](framing-adapter.md) documents the prior
-artifact format.
-
 ### Legacy semantic invocation
 
-The following full-body return, read-only Realizer/Contractor and generic probe
+The following full-body return, read-only Contractor and Verifier probe
 allowances apply to legacy boundary control "1.0" and supported historical calls.
 Selected "1.1" or "1.2" runs use the next section instead. Neither procedure is required
 for unrelated ordinary role use.
@@ -151,17 +145,15 @@ procedure drift blocks forward mutations; replacement assignment and retained
 receipt recovery follow [the binding contract](../../../../tools/intent-tool-pipeline/docs/contracts/procedure-binding.md).
 
 This section applies to runs with control.semantic_role_boundary: "1.1" or "1.2".
-The user-authorized post-S7 override `ITP-20261101-DEFAULT12` (2026-11-01)
-makes "1.2" the new-run default; "1.1" remains explicit and compatible.
-New legacy runs require explicit `--control-revision 1.0`. Read the maintained
-docs/contracts/agent-artifact-protocol.md and round-recovery-clarification.md;
-the original semantic schemas, readiness judgments and quality gates remain.
+New runs default to control `1.2`. Use `--control-revision` to select `1.0` or
+`1.1` explicitly. Read `docs/contracts/agent-artifact-protocol.md` and
+`docs/contracts/round-recovery-clarification.md` for the transport and round rules.
 
 Confirm effective assigned-file permissions before dispatch. A TOML edit or
 earlier agent does not prove reload. Unmarked runs retain their recorded role
-requirements. For dispatch-bound B, follow the same selected
+requirements. On dispatch-bound runs, follow the same selected
 procedure for both executor types and supply `--dispatch-ref` at start and
-`--return-ref` at finalization. Follow the [host evidence procedure](invocation.md#select-workflow-b-executors)
+`--return-ref` at finalization. Follow the [host evidence procedure](invocation.md#select-semantic-executors)
 for the records and order of operations.
 
 ### Assign one complete artifact
@@ -202,7 +194,7 @@ reads the file, checks the returned identity and finalizes those same bytes:
 ~~~
 
 Require ok true, retain the receipt/canonical identity and run validate-run.
-Root and downstream roles read the actual registered brief, contract or report
+Root and downstream roles read the actual registered contract or report
 and original sources. A compact return or receipt is not semantic readiness.
 Preserve BLOCKED/NOT_READY/UNVERIFIED; do not routinely repeat specialist
 adjudication or transcribe/rewrite the body. Selected persist-artifact rejects.
@@ -258,15 +250,10 @@ Before running the initializer, apply the `NEW_PRODUCT` or exact-baseline `REVIS
 
 ### Pass intake and enter contract
 
-New B requests use `handoff.next_stage: contract` for both direct intent and
+New requests use `handoff.next_stage: contract` for both direct intent and
 supplied handoffs. Bind a supplied handoff with its local path/hash in
 `source_context`. The initializer binds the request's exact bytes in
 `active_artifacts.build_request.content_sha256`.
-
-For a historical run with already-passed framing, validate the active request,
-brief, original sources and delegation. Retain the recorded route and frame
-identity and use only the contract-entry call below. Incomplete historical
-framing stays read-only.
 
 ```powershell
 ..\..\.venv\Scripts\python.exe pipeline_ops.py --format json update-state `
@@ -282,9 +269,8 @@ framing stays read-only.
 ```
 
 Contractor cites the exact `build-request` version/hash in contract
-`source_artifacts`, plus the recorded `problem-frame` version/hash on a
-historical route with a completed frame. Supply these identities and actual
-original inputs before invoking Contractor.
+`source_artifacts`. Supply this identity and the actual original inputs before
+invoking Contractor.
 
 ### Pass contract and enter repository analysis
 
@@ -366,7 +352,10 @@ The implementation gate checks the canonical passing test results both at implem
 
 The verification plan must bind each explicit path and its SHA-256, enforce the full scenario minimums, and run every command against one clean extraction with isolated per-command temp/output roots. By default the harness allocates its owned short namespace under the operating-system temp directory; use `--scratch-root` only for a bounded local/test policy. Require `ok: true`, `data.status: PASS`, `data.extraction_count: 1`, immutable attempt/summary evidence, `data.cleanup_status: PASS`, no undeclared-dependency or protected-mutation diagnostic, and `python_audit_status: PASS` for every recognized Python command. Missing or disabled Python audit activation fails closed. The harness reports `independent_verifier_judgment: NOT_PERFORMED`; its argv/environment/entrypoint/Python-audit controls prepare evidence but remain not the verifier's semantic judgment or an OS sandbox.
 
-The harness must accept a null current verification report before verifier invocation. It still requires and protects every applicable upstream semantic and candidate input; direct B has no required frame. If an already active verification report exists for a later attempt, it remains a protected input; any malformed non-null entry or mutation fails closed. Never create a placeholder report to satisfy preparation.
+A null current verification report is valid before the Verifier returns. The
+harness still requires and protects the upstream semantic and candidate inputs.
+An already active verification report remains protected on later attempts.
+A malformed report reference or protected mutation stops the gate.
 
 Regenerate and reinspect after any attributable source, test-plan, contract approval binding, or package-specification change, then create a new harness attempt. `package` invalidates the prior inspection before atomically replacing package evidence.
 
@@ -384,7 +373,7 @@ After implementation, candidate packaging, package inspection, and `prepare-veri
   --next-action "Produce and register verification_report.md."
 ```
 
-Select an eligible Verifier through the [dispatch procedure](invocation.md#select-workflow-b-executors)
+Select an eligible Verifier through the [dispatch procedure](invocation.md#select-semantic-executors)
 and start the `independent_verifier` boundary. Supply the original governed
 inputs, registered contract, source identity, archive hash, release manifest,
 package inspection, immutable harness attempt and cleanup evidence, tests,
@@ -527,11 +516,11 @@ decision. No allowance waives requirement coverage, tests, candidate or release 
 The reassessment and two-attempt procedures in this section describe legacy
 control "1.0"; selected "1.1" uses the preceding round/review section.
 
-Ordinary evidence gaps and delegated technical decisions stay in B. Contractor
-corrects contract meaning; Verifier owns verdict/revalidation. Only unsupported
-material intent/preference/authority choices return to A/user, scoped to the
-affected issue, with stable work preserved. Record source, individual/cumulative
-impact, decision authority and changed basis in existing bounce-back references.
+Root addresses evidence gaps and decisions within existing authority. Contractor
+corrects contract meaning. Verifier owns verdict and revalidation. If a material
+decision falls outside delegated authority, Root takes the specific question to
+the user and preserves completed work. Record the source, impact, decision
+authority and changed basis in the existing bounce-back references.
 
 ### Reassess a prior PASS before completed release
 

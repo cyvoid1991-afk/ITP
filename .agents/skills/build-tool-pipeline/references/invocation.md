@@ -1,36 +1,22 @@
 # Semantic Role Invocation Binding
 
-## Workflow-owned assignment: selected 1.2 runs
+## Procedure binding for control 1.2
 
-For control `1.2`, including the new-run initializer default, mandatory procedure selection belongs to the control
-registry. Root supplies task intent, authorized decisions and the exact boundary
-assignment identity. The child loads [assignment-entry.md](assignment-entry.md)
-and `load-role-assignment`, then reads the required procedures and actual inputs.
-The [binding contract](../../../../tools/intent-tool-pipeline/docs/contracts/procedure-binding.md)
-governs result metadata, admission, drift and replay. The selected file-writing,
-compact-return, ownership and four-round rules below also apply to `1.2`;
-references to `1.1` preserve that earlier protocol's unchanged behavior.
-Use the mandatory procedure list returned by the loader. Missing or stale
-mandatory binding blocks registration and forward use for every executor.
-`ITP-20261101-DEFAULT12` (2026-11-01) is the user-authorized post-S7
-new-run default override; follow the
-[rollout procedure](../../../../tools/intent-tool-pipeline/docs/contracts/agent-rollout.md).
-
-This reference applies to Workflow B including a continuing historical run
-with an already-passed frame. Root selects and binds the applicable procedure.
-The role retains its semantic judgment and runtime restrictions.
+The registry assigns the mandatory procedures for control `1.2`, the default
+for new runs. Root supplies the task, authorized decisions and exact assignment
+identity. The agent follows [assignment-entry.md](assignment-entry.md), runs
+`load-role-assignment`, and reads the returned procedures and actual inputs.
+Missing or stale binding blocks registration and forward use. The
+[binding contract](../../../../tools/intent-tool-pipeline/docs/contracts/procedure-binding.md)
+defines result metadata, admission, drift and replay. Preserve the control
+revision already recorded on an existing run.
 
 ## Select and load the adapter
 
 | Assignment | Governed role | Required procedure and adapter |
 | --- | --- | --- |
-| Workflow B contract | `product_contract_agent` | [author-product-contract](../../author-product-contract/SKILL.md) and [contract-adapter.md](contract-adapter.md) |
-| Workflow B verification or revalidation | `independent_verifier` | [independent-verification](../../independent-verification/SKILL.md) and [verification-adapter.md](verification-adapter.md) |
-
-Workflow A is retired. Existing frames retain their recorded owners and hashes.
-The [Workflow A archive](../../../retired/intent-realization/SKILL.md) and
-[legacy framing adapter](framing-adapter.md) document the prior formats and
-procedure identities for validation of historical records.
+| Contract | `product_contract_agent` | [author-product-contract](../../author-product-contract/SKILL.md) and [contract-adapter.md](contract-adapter.md) |
+| Verification or revalidation | `independent_verifier` | [independent-verification](../../independent-verification/SKILL.md) and [verification-adapter.md](verification-adapter.md) |
 
 Root names the required procedure and adapter in each invocation or follow-up.
 Each role skill points to its shared role instructions. A registered agent reads
@@ -42,16 +28,17 @@ An unavailable required adapter blocks affected governed work; do not substitute
 ordinary output or a different role. Existing artifact schemas and templates
 remain authoritative for exact field names and report structure.
 
-## Select Workflow B executors
+## Select semantic executors
 
-For B with direct intent or a supplied handoff, inspect the host's callable
-types and live thread capacity before initializing the run. Select each role
-independently. Use the registered `product_contract_agent` or
-`independent_verifier` type when callable.
-A host that lacks either type may use its `general-purpose` type for that role
-on a dispatch-bound run. A mixed pair is supported. Budget for two distinct
-host agent identities, even if the roles run sequentially. Check the actual
-assigned-file capability and keep optional workers within the remaining budget.
+Before initializing a run, inspect the host's callable types and live thread
+capacity. Root selects each role independently. Use the registered
+`product_contract_agent` or `independent_verifier` type when callable. The
+registered Contractor is configured for `gpt-6.2-astra` with `high` reasoning.
+If either registered type is unavailable, Root may use the host's
+`general-purpose` type for that role on a dispatch-bound run. Root chooses the
+generic executor's model and reasoning effort within the host's options.
+Budget for two distinct host agent identities even if the roles run
+sequentially. Confirm assigned-file capability before dispatch.
 
 A reusable agent must be compatible with the same role and currently eligible.
 Read its host identity from the dispatch or retained host session. Require a
@@ -67,7 +54,7 @@ remains pending and the release gate stays closed.
 
 ### Opt in and retain host dispatch evidence
 
-For a new control `1.2` B run, pass
+For a new control `1.2` run, pass
 `--dispatch-root-id <host-root-agent-or-thread-id>` to `initialize_run.py` to
 select dispatch binding. It governs both executor types. A fallback executor requires a
 dispatch-bound run. Resume an existing run with its recorded selector and,
@@ -82,7 +69,7 @@ later applies their changes. Reserve a separate eligible Verifier instance for
 the resulting candidate. Record the repair participants before editing and
 prepare new candidate and harness evidence before revalidation.
 
-For each governed B assignment, Root follows this order:
+For each dispatch-bound assignment, Root follows this order:
 
 1. Allocate or resume the selected agent in a waiting state before giving it
    work or write permission. Retain the host-issued identity and callable type.
@@ -122,7 +109,7 @@ For each governed B assignment, Root follows this order:
    boundary and verification gates. Return any findings to the implementation
    team and revalidate against the newly identified candidate after repair.
 
-For example, from `tools/intent-tool-pipeline/` on POSIX, initialize a B run
+For example, from `tools/intent-tool-pipeline/` on POSIX, initialize a run
 after checking capacity. The request uses `handoff.next_stage: contract`:
 
 ```sh

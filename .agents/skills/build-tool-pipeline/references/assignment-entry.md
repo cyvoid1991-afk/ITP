@@ -1,9 +1,7 @@
 # Bound workflow assignment entry
 
-**For an explicitly selected `1.2` run, load the workflow-owned assignment before
-performing the assigned semantic work.** Use this entry for Contractor,
-Verifier and threshold process review. Archived framing bindings record
-earlier procedures.
+**On control `1.2`, load the assigned procedures before judging or writing.**
+This entry applies to Contractor, product Verifier and threshold process review.
 
 Root supplies the task intent/authorized decisions, project root, run directory,
 role, invocation and baseline SHA-256. From the repository root run the installed
@@ -23,7 +21,7 @@ $env:PYTHONIOENCODING = 'utf-8'
 ```
 
 Read the returned mandatory procedure bodies, their required references and
-templates, and the actual assigned inputs. On dispatch-bound Workflow B,
+templates, and the actual assigned inputs. On a dispatch-bound run,
 `dispatch` identifies the recorded executor type and host agent identity.
 Follow the assigned semantic role regardless of the callable type. Use the exact
 output path, apply the role's independent judgment and follow the bound skill's
@@ -31,8 +29,8 @@ readiness criteria. Missing or stale bindings block the assignment. Complete the
 work directly under the role's prohibition on further delegation.
 
 The loader supplies `required_result_binding`. Include it unchanged as one
-top-level `procedure_binding` in contract YAML or review JSON; for brief/report
-report Markdown include exactly one `<!-- procedure-binding: {JSON} -->` comment.
+top-level `procedure_binding` in contract YAML or review JSON. In the Markdown
+verification report, include exactly one `<!-- procedure-binding: {JSON} -->` comment.
 For dispatch-bound work, the assignment digest covers the recorded dispatch and
 current inputs. Root retains the host-routed return evidence.
 See [the binding contract](../../../../tools/intent-tool-pipeline/docs/contracts/procedure-binding.md).

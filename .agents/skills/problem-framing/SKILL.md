@@ -5,28 +5,13 @@ description: Structure ambiguous, under-specified, or unstable problems into dec
 
 # Problem Framing Workflow
 
-## Repository integration
-
-For pipeline work, first read [the tool rules](../../../tools/intent-tool-pipeline/AGENTS.md).
-The pipeline project root is `tools/intent-tool-pipeline/`, not the Nexus_AI root.
-Paths such as `docs/`, `codex_workspace/`, `workspace/`, `intent_deliver/`,
-`test_workspace/` and `deliverables/` in this workflow are relative to that tool root.
-Shared `.agents/` and `.codex/` paths are relative to the Nexus_AI root.
-Run workflow command examples from the tool directory; use the root virtual environment.
-General research and standalone role use stay outside governed delivery.
-
-
 Use this skill when a problem requires a structured framing process beyond ordinary discussion.
 Root may use it directly or as the procedure for the `collaborative_intent_shaping_agent` role;
 invoking a particular agent is not required. General framing work requires no
 pipeline run state, fixed artifact format or pipeline gates.
 
-The [legacy framing adapter](../build-tool-pipeline/references/framing-adapter.md)
-documents the format for historical `problem_framer` records. Preserve those
-artifacts and their original owners when using them as historical evidence.
-
-This skill stays within problem framing; it does not grant implementation,
-contract ownership, or independent verification authority.
+Keep the current task within problem framing and hand off any subsequent
+contract authoring, implementation, or verification as separately authorized work.
 
 ## 1. Establish the Active Framing
 
@@ -234,36 +219,3 @@ Before completing framing work, check that:
 - any claimed tool, source, calculation, or validation step was actually used.
 
 Remove repeated rules or catalog-like wording when a shorter formulation preserves the same reasoning state.
-
-## Revision History
-
-### AGENT-20261011-CIS — 2026-10-11
-
-- Route ordinary role-assisted framing to `collaborative_intent_shaping_agent`
-  after the user-authorized consolidation and retirement of both old roles.
-- Preserve historical owner names, adapter schemas and hashes; fresh retired-role
-  invocation is blocked pending authorized migration or restoration.
-- Verification is recorded in the repository agent-registration history.
-
-### 2026-09-17 — SS-20260917: reusable semantic roles and explicit workflow binding
-
-- Trigger: user-approved separation of custom-agent semantics from A/B procedures.
-- Difference: role definitions retain independent judgment and common runtime
-  boundaries; skills and named adapters bind repository-specific execution rules.
-  Generic role use no longer requires pipeline artifacts. Governed invocations
-  must still load their adapters and pass the existing gates.
-- Components: four role definitions, A/B and generic role skills, invocation and
-  role adapter references, repository guidance and policy regression tests.
-- Compatibility: role IDs, model/effort/sandbox settings, schemas, run ownership,
-  exact revision checks, repair limits and control-plane code are unchanged.
-  Existing child sessions must not be assumed to reload changed instructions.
-- Verification: repository .venv targeted suite 63 passed; full suite 230 passed,
-  3 Windows-symlink privilege skips and one expected duplicate-ZIP fixture warning;
-  all six skill validators, CLI help and integration diff checks passed. Four
-  native ordinary-role trials and A/direct-B/verifier artifact finalization ran.
-  Missing-procedure and blocked-frame gate checks refused unsupported progression.
-- Limitations: finite synthetic trials, not a new real-product delivery or a
-  universal guarantee of model behavior. Legacy/prepared/revision control coverage
-  is deterministic; no new full native delivery was run for each such combination.
-- Authoritative rule mapping, results and evidence: see
-  `workspace/framework_development/ss_review.md`.
