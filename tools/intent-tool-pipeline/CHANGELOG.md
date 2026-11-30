@@ -6,7 +6,7 @@ Root has a stage index, keeps implementation and RED/GREEN rules in the entry
 skill, and opens command, repair or recovery sections at the relevant decision.
 The entry dropped from 4,467 to 1,224 whitespace-delimited words. Four default
 new-product intake sections add 370 body words. The complete command reference
-grew from 4,485 to 4,990 words. These counts cover the skill and command map,
+grew from 4,485 to 5,008 words. These counts cover the skill and command map,
 excluding other policies, original intent, state and product evidence.
 
 For control 1.2, both registered and general-purpose specialists normally call
@@ -32,6 +32,17 @@ outside its allowed probe directory. The replacement verifier's initial report
 was rejected because its status included punctuation. The template now shows
 a status on its own line, and the reassigned Verifier retained its judgment on
 the same candidate. The gate admitted the corrected report.
+
+In the separate negative control, Root disabled a plotted mask in a disposable
+copy while preserving the numeric measurements. The original 21 tests passed.
+Independent checks on the saved and live views failed two requirements and the
+release command refused the candidate. Root recorded one repair round: a new
+regression failed against the defective renderer, then the repaired package
+passed all 22 tests. The Verifier confirmed the mask coordinates at two margins
+and across a phase wrap. All 19 requirements passed and the release gate opened.
+An earlier browser probe left a process-relative socket alias; the audit
+rejected that submission. Root contained the alias and retained the audit.
+The external source repository and its products stayed outside this revision.
 
 ## 2026-11-30 - ITP-20261130-CURRENT-PIPELINE - Unify intake, execution and evidence
 

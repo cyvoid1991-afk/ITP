@@ -168,7 +168,9 @@ After start, give the specialist [assignment-entry.md](assignment-entry.md) and
 the exact assignment identity. It loads mandatory procedures with
 `load-role-assignment --view role`. Tell the agent to read stdout in memory.
 Any verifier scratch files, including redirected output and browser profiles,
-belong in its assigned probe directory. Finalization validates the result binding. Current
+belong in its assigned probe directory. Use resolved absolute paths for browser
+profiles and temporary directories so socket links still resolve there during audit.
+Finalization validates the result binding. Current
 procedure drift blocks forward mutations; replacement assignment and retained
 receipt recovery follow the [binding recovery rules](../../../../tools/intent-tool-pipeline/docs/contracts/procedure-binding.md#recovery-clarification-from-implementation-review).
 

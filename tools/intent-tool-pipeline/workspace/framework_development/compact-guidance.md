@@ -22,3 +22,14 @@ and Verifier JSON evidence files were 663,776 and 660,593 bytes respectively.
    agents using the role view. Exercise a defective candidate, release blocking,
    one repair and re-verification. Keep external product files and run evidence
    outside the framework distribution. Record measured outcomes in the changelogs.
+
+## Outcome
+
+All three steps completed. Root reads 1,594 words across the entry skill and
+default intake sections, down from 8,952 in those two documents. The Contractor
+and Verifier role responses were 34,937 and 35,875 bytes. The previous full
+responses exceeded 660,000 bytes. Both independent exercises reached release,
+including a refused negative control and a passing re-verification. The suite
+passed 723 tests with seven Windows-specific skips. See the
+[component changelog](../../CHANGELOG.md) for the comparison method and
+admission issues found during live validation.
