@@ -138,7 +138,7 @@ def _project_path(root: Path, run: Path, raw: str) -> Path:
     candidate = root / normalized
     if candidate.is_relative_to(run) or candidate.exists():
         return candidate
-    if Path(normalized).parts[0] in {"00_intake", "10_framing", "20_contract", "30_execution", "40_verification", "50_release"}:
+    if Path(normalized).parts[0] in {"00_intake", "20_contract", "30_execution", "40_verification", "50_release"}:
         return run / normalized
     return candidate
 

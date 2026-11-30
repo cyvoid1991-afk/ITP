@@ -1,5 +1,5 @@
-# Minimal Workflow B intake. Replace placeholders before activation.
-schema_version: "1.0" # Supported Phase 2 artifact-contract schema.
+# Minimal governed delivery intake. Replace placeholders before activation.
+schema_version: "1.0" # Build request schema.
 artifact:
   artifact_id: build-request # Stable within this run.
   version: 1 # Increment after a downstream stage consumes this artifact.
@@ -93,7 +93,7 @@ blockers: []
 
 handoff:
   readiness: PASS # PASS | PASS_WITH_ASSUMPTIONS | BLOCKED
-  next_stage: contract # Required for both direct and prepared Workflow B intake.
+  next_stage: contract # Required for direct requests and supplied handoffs.
   required_inputs:
     - build-request
   rationale: Replace with why the selected entry is ready and its authority is sufficient.

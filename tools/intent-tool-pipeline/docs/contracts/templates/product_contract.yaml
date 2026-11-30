@@ -11,9 +11,8 @@ artifact:
 source_artifacts:
   - artifact_id: build-request
     version: 1
-    # New identity-bound runs: supply the exact active content_sha256.
+    # Supply the active build request digest.
     # content_sha256: replace-with-active-request-sha256
-  # Only a historical run with a registered frame includes its exact identity here.
 
 readiness:
   status: BLOCKED # PASS | PASS_WITH_ASSUMPTIONS | BLOCKED

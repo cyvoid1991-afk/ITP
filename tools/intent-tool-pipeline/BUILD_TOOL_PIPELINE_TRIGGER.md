@@ -1,16 +1,14 @@
 # Triggering the Build Tool Pipeline
 
-This Codex-native workflow is an optional local tool in Nexus_AI. Its runtime/project
+This Codex-native workflow governs delivery of local tools. Its runtime project
 root is `tools/intent-tool-pipeline/`, while `.agents/` and `.codex/` are at the
 repository root. Research and experiments do not automatically start the pipeline.
 Read [repository rules](../../AGENTS.md) and [tool rules](AGENTS.md) before use.
-The imported framework replaced its older Python agent runtime with native
-agents, repository skills, and the deterministic control plane.
 
 Use the current framework when asking Codex to create or behaviorally revise a
 local software tool under `codex_workspace/` and you want governed delivery.
-Workflow B begins with Root and Contractor. Supply a sufficiently clear request
-or existing prepared intent. Both paths start at contract and require implementation,
+Root and Contractor handle intake. Supply a sufficiently clear request
+or an existing handoff. Both paths proceed to contract and require implementation,
 deterministic tests, independent verification, bounded repair, and release packaging.
 
 ## Short Trigger
@@ -19,7 +17,7 @@ Unified form:
 
 > Use `$intent-tool-pipeline` to build and verify `<the tool you want>`.
 
-Explicit B form:
+Explicit build form:
 
 > Use `$build-tool-pipeline` to create `<the tool and behavior you want>`.
 

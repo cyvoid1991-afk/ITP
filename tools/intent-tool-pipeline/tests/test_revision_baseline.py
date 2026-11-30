@@ -50,7 +50,7 @@ def _build_request(project_id: str = "baseline-tool", kind: str = "NEW_PRODUCT")
         "user_decisions": [],
         "assumptions": [],
         "blockers": [],
-        "handoff": {"readiness": "PASS", "next_stage": "framing", "required_inputs": ["build-request"], "rationale": "Ready."},
+        "handoff": {"readiness": "PASS", "next_stage": "contract", "required_inputs": ["build-request"], "rationale": "Ready."},
     }
 
 
@@ -58,7 +58,7 @@ def _contract() -> dict:
     return {
         "schema_version": "1.0",
         "artifact": _artifact("product-contract", "product_contract_agent"),
-        "source_artifacts": [{"artifact_id": "build-request", "version": 1}, {"artifact_id": "problem-frame", "version": 1}],
+        "source_artifacts": [{"artifact_id": "build-request", "version": 1}],
         "readiness": {"status": "PASS", "rationale": "Complete."},
         "product": {"name": "Tool", "objective": "Deterministic output.", "primary_user": "Tester", "interface_summary": "CLI"},
         "scope": {"included": ["CLI"], "excluded": ["Network"]},
@@ -77,7 +77,7 @@ def _contract() -> dict:
             "category": "FUNCTIONAL",
             "title": "Stable output",
             "statement": "Output remains stable.",
-            "source_refs": ["problem-frame@1"],
+            "source_refs": ["build-request@1"],
             "acceptance_refs": ["ACC-001"],
         }],
         "acceptance_methods": [{
@@ -111,28 +111,6 @@ def _report() -> str:
     return "# Verification Report\n\n" + "\n\n".join(f"## {heading}\n\n{body}" for heading, body in sections.items()) + "\n"
 
 
-def _problem_frame() -> str:
-    headings = [
-        "Contract Metadata", "Completion Status", "Input Reviewed", "Active Problem",
-        "Objective and User Need", "Target UX Flow", "Scope", "Non-Scope",
-        "Inputs and Outputs", "Failure Behavior", "Constraints", "Assumptions",
-        "Decisions", "Open Issues and Blockers", "Validation Needs", "Handoff Readiness",
-    ]
-    sections = []
-    for heading in headings:
-        body = "Complete baseline framing evidence."
-        if heading == "Contract Metadata":
-            body = "\n".join([
-                "- Schema version: `1.0`", "- Artifact ID: `problem-frame`",
-                "- Version: `1`", "- Lifecycle status: `ACTIVE`",
-                "- Semantic owner: `problem_framer`",
-            ])
-        elif heading == "Completion Status":
-            body = "PASS — Baseline framing is complete."
-        sections.append(f"## {heading}\n\n{body}")
-    return "# Problem Frame\n\n" + "\n\n".join(sections) + "\n"
-
-
 def _boundary_result(run: Path, role: str, invocation_ref: str) -> str:
     path = run / "30_execution" / "role_boundary" / "results" / role / invocation_ref / "result.json"
     path.parent.mkdir(parents=True, exist_ok=True)
@@ -147,15 +125,16 @@ def _boundary_result(run: Path, role: str, invocation_ref: str) -> str:
 
 def _baseline(root: Path) -> tuple[Path, dict, dict]:
     run = root / "workspace" / "build_runs" / "baseline-release"
-    for stage in ("00_intake", "10_framing", "20_contract", "30_execution", "40_verification", "50_release"):
+    for stage in ("00_intake", "20_contract", "30_execution", "40_verification", "50_release"):
         (run / stage).mkdir(parents=True, exist_ok=True)
     build = _build_request()
     contract = _contract()
-    (run / "00_intake" / "build_request.yaml").write_text(yaml.safe_dump(build, sort_keys=False), encoding="utf-8")
+    build_path = run / "00_intake" / "build_request.yaml"
+    build_path.write_text(yaml.safe_dump(build, sort_keys=False), encoding="utf-8")
+    build_sha256 = sha256_file(build_path)
+    contract["source_artifacts"][0]["content_sha256"] = build_sha256
     contract_path = run / "20_contract" / "product_contract.yaml"
     contract_path.write_text(yaml.safe_dump(contract, sort_keys=False), encoding="utf-8")
-    frame_path = run / "10_framing" / "problem_frame.md"
-    frame_path.write_text(_problem_frame(), encoding="utf-8")
     report_path = run / "40_verification" / "verification_report.md"
     report_path.write_text(_report(), encoding="utf-8")
     archive = root / "deliverables" / "tool.zip"
@@ -190,7 +169,7 @@ def _baseline(root: Path) -> tuple[Path, dict, dict]:
         "archive_path": "deliverables/tool.zip",
         "archive_sha256": archive_hash,
     }
-    stages = ["intake", "framing", "contract", "repository_analysis", "implementation", "verification", "repair", "release"]
+    stages = ["intake", "contract", "repository_analysis", "implementation", "verification", "repair", "release"]
     stage_records = [{"id": item, "status": "PENDING" if item == "repair" else "PASSED", "gate_id": f"GATE-{item.upper()}"} for item in stages]
     gates = [{"id": item["gate_id"], "status": item["status"], "evidence_refs": ["evidence"] if item["status"] == "PASSED" else [], "rationale": "Completed baseline."} for item in stage_records]
     state = {
@@ -200,8 +179,7 @@ def _baseline(root: Path) -> tuple[Path, dict, dict]:
         "stages": stage_records,
         "gates": gates,
         "active_artifacts": {
-            "build_request": {"artifact_id": "build-request", "version": 1, "path": "00_intake/build_request.yaml"},
-            "problem_frame": {"artifact_id": "problem-frame", "version": 1, "path": "10_framing/problem_frame.md", "content_sha256": sha256_file(frame_path), "semantic_owner": "problem_framer", "persistence_owner": "root_codex", "source_invocation_ref": "frame", "boundary_evidence_ref": _boundary_result(run, "problem_framer", "frame")},
+            "build_request": {"artifact_id": "build-request", "version": 1, "path": "00_intake/build_request.yaml", "content_sha256": build_sha256},
             "product_contract": {"artifact_id": "product-contract", "version": 1, "path": contract_rel, "content_sha256": binding["product_contract_sha256"], "semantic_owner": "product_contract_agent", "persistence_owner": "root_codex", "source_invocation_ref": "contract", "boundary_evidence_ref": _boundary_result(run, "product_contract_agent", "contract")},
             "run_state": {"artifact_id": "run-state", "version": 1, "path": "30_execution/run_state.json"},
             "verification_report": {"artifact_id": "verification-report", "version": 1, "path": report_rel, "content_sha256": sha256_file(report_path), "semantic_owner": "independent_verifier", "persistence_owner": "root_codex", "source_invocation_ref": "verify", "boundary_evidence_ref": _boundary_result(run, "independent_verifier", "verify")},
@@ -238,7 +216,6 @@ def _baseline(root: Path) -> tuple[Path, dict, dict]:
         "commands": [{"id": "baseline", "status": "PASS", "artifact_paths": []}],
     }), encoding="utf-8")
     revision = _build_request("revision-tool", "REVISION")
-    revision["handoff"]["next_stage"] = "contract"
     revision["revision_of"] = {
         "run_id": "baseline-release",
         "archive_sha256": archive_hash,
@@ -401,13 +378,24 @@ def test_legacy_verification_identity_without_candidate_binding_remains_readable
 
 
 def test_revision_lineage_cycle_is_rejected_without_recursive_validation(tmp_path: Path) -> None:
-    run, request, _ = _baseline(tmp_path)
+    run, request, contract = _baseline(tmp_path)
     baseline_request_path = run / "00_intake" / "build_request.yaml"
     baseline_request = deepcopy(request)
-    baseline_request["handoff"]["next_stage"] = "framing"  # Historical prepared baseline.
     baseline_request["project"]["project_id"] = "baseline-tool"
-    baseline_request["revision_of"]["run_id"] = "baseline-release"
     baseline_request_path.write_text(yaml.safe_dump(baseline_request, sort_keys=False), encoding="utf-8")
+
+    build_sha256 = sha256_file(baseline_request_path)
+    contract["source_artifacts"][0]["content_sha256"] = build_sha256
+    contract_path = run / "20_contract" / "product_contract.yaml"
+    contract_path.write_text(yaml.safe_dump(contract, sort_keys=False), encoding="utf-8")
+    contract_sha256 = sha256_file(contract_path)
+    state_path = run / "30_execution" / "run_state.json"
+    state = json.loads(state_path.read_bytes())
+    state["active_artifacts"]["build_request"]["content_sha256"] = build_sha256
+    state["active_artifacts"]["product_contract"]["content_sha256"] = contract_sha256
+    state["control"]["verification_validation_identity"]["candidate_binding"]["product_contract_sha256"] = contract_sha256
+    state_path.write_text(json.dumps(state), encoding="utf-8")
+    request["revision_of"]["product_contract_sha256"] = contract_sha256
 
     rejected = resolve_revision_baseline(tmp_path, request)
     assert not rejected.ok

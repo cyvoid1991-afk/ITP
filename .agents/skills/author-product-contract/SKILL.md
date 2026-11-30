@@ -69,18 +69,15 @@ Separate them from proposals, implementation ideas, discussion history, and unap
 
 If authoritative inputs conflict, record the contradiction unless an approved decision resolves it.
 
-When given an intent realization brief, independently compare consequential
-conditions and defaults against the original authorized sources. The brief's
-readiness does not establish correctness or approval. Consider a concrete behavior
-that would pass its proposed checks yet violate the purpose. Accept, reject or
-defer consequential proposals with source-linked reasons in the contract's
-existing decisions/assumptions/blockers. Do not invent objections to fill a quota.
+Compare consequential conditions and defaults in a supplied handoff against
+the original authorized sources. Look for concrete behavior that would pass
+its proposed checks while failing to meet the user's goal. Record source-linked
+reasons for consequential decisions, assumptions, or blockers.
 
-The realizer proposes conditions needed for faithful implementation; the contract
-author owns binding obligations and acceptance. Return newly discovered technical
-gaps to Root with their effect and needed decision. Root can resolve bounded
-evidence/implementation choices or request a material user choice. Avoid both
-uncritical transcription and a second open-ended design exercise.
+The contract author owns binding obligations and acceptance. Tell Root how
+each unresolved technical question affects the contract and what decision it
+requires. Root can resolve bounded choices within existing authority or ask the
+user to make a material decision.
 
 ### Step 2. Classify Open Context
 
@@ -237,38 +234,3 @@ Before finalizing, confirm that:
 - the contract is self-contained, concise, and non-redundant.
 
 Before finalizing, consolidate repeated rules and catalog-like phrasing.
-
-## Revision History
-
-### 2026-09-13 — TW-20260913
-
-- Trigger: sequential two-workflow transition request.
-- Difference: prepared/direct B intake, original/cumulative source comparison,
-  consumed identities and selective returns; Contractor retains sole contract judgment.
-- Components: this skill and product-contract agent runtime guidance.
-- Compatibility: complete contract schema and exact-revision checks are retained;
-  no mandatory A or full delegation template for direct requests.
-- Completed validation and limitations: `workspace/framework_development/two_workflow_review.md`.
-
-### 2026-09-17 — SS-20260917: reusable semantic roles and explicit workflow binding
-
-- Trigger: user-approved separation of custom-agent semantics from A/B procedures.
-- Difference: role definitions retain independent judgment and common runtime
-  boundaries; skills and named adapters bind repository-specific execution rules.
-  Generic role use no longer requires pipeline artifacts. Governed invocations
-  must still load their adapters and pass the existing gates.
-- Components: four role definitions, A/B and generic role skills, invocation and
-  role adapter references, repository guidance and policy regression tests.
-- Compatibility: role IDs, model/effort/sandbox settings, schemas, run ownership,
-  exact revision checks, repair limits and control-plane code are unchanged.
-  Existing child sessions must not be assumed to reload changed instructions.
-- Verification: repository .venv targeted suite 63 passed; full suite 230 passed,
-  3 Windows-symlink privilege skips and one expected duplicate-ZIP fixture warning;
-  all six skill validators, CLI help and integration diff checks passed. Four
-  native ordinary-role trials and A/direct-B/verifier artifact finalization ran.
-  Missing-procedure and blocked-frame gate checks refused unsupported progression.
-- Limitations: finite synthetic trials, not a new real-product delivery or a
-  universal guarantee of model behavior. Legacy/prepared/revision control coverage
-  is deterministic; no new full native delivery was run for each such combination.
-- Authoritative rule mapping, results and evidence: see
-  `workspace/framework_development/ss_review.md`.

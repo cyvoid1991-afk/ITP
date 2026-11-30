@@ -29,8 +29,8 @@ for the exact output shape. It is a flat top-level mapping: `readiness`, `produc
 
 Execution contract:
 
-- Read the active build request and its authorized original intent and handoff sources. For a historical run that completed framing, also read its registered brief.
-- For hash-bound intake, record the active build request version and SHA-256 in `source_artifacts`. Include the registered frame identity only when continuing the B portion of a historical run that consumed it.
+- Read the active build request, original authorized sources and any supplied handoff.
+- Record the active build request version and SHA-256 in `source_artifacts`.
 - Return boundary — correct omissions or misformalized obligations in the contract when supplied evidence settles them. Send outstanding questions and evidence needs to Root with the sources checked, affected scope, exact unresolved point, consequential differences between plausible answers, and a recommendation when supported. Compare individual and cumulative differences against original intent and prior decisions.
 - Approved baseline input: for a `REVISION` request, use only the exact resolved verified baseline explicitly named by the parent, including its run, release-archive, product-contract, and verification-report references and SHA-256 identities. Treat those identities and the prior `product_contract.yaml` as immutable baseline context, not as proof that the active run is accepted.
 - Required output: one complete product_contract.yaml body conforming to artifact contract 1.0. Under selected control.semantic_role_boundary `1.1` or `1.2`, write it at the exact role-boundary start submission_path, with the assigned version and existing canonical-path metadata. Otherwise return the complete body to Root.
@@ -64,15 +64,14 @@ summary of readiness, reviewed input paths, intended canonical path, blockers an
 next stage; do not claim to have written it. This adapter changes no generic
 contract-authoring semantics or ordinary role procedure.
 
-## Workflow B intake and source binding
+## Intake and source binding
 
 Root and Contractor start with the original intent, explicit decisions and any
 prepared material supplied through the build request's `source_context`.
-Both new intake paths select `handoff.next_stage: contract`. Root resolves
+New requests select `handoff.next_stage: contract`. Root resolves
 questions using the authorized inputs and brings any remaining material
 user-reserved choice to the user. The Contractor cites the answer and
-reassesses readiness. When an older run already completed framing, preserve
-its registered frame and source identity as historical contract inputs.
+reassesses readiness.
 
 ## Design the acceptance checks
 
@@ -139,4 +138,4 @@ documentation, packaging, and regression effects where they apply.
 If the baseline cannot be resolved exactly or the requested change is broad,
 incompatible, or materially ambiguous, do not author a delta contract. Return
 `FRESH_REQUIRED`/blocked instead of silently weakening revision control. In the
-build-tool-pipeline, return the unresolved questions to Root for a fresh B intake decision.
+build-tool-pipeline, return the unresolved questions to Root for a fresh intake decision.

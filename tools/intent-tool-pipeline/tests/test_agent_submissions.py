@@ -16,9 +16,9 @@ from pipeline_control.submissions import (
     collect_submission_inputs, submission_audit_id, validate_submission_assignment,
 )
 from pipeline_control.validation import validate_run_directory
-from test_agent_finalize import historical_run
 from test_boundary_optimization import TIMESTAMP, _state
-from test_two_workflows import _current_contract
+from test_pipeline_gates import _current_contract
+from test_semantic_finalize import _build_request
 
 
 @pytest.fixture
@@ -29,7 +29,7 @@ def project(tmp_path_factory) -> Path:
 
 def selected_run(project: Path) -> tuple[Path, dict]:
     run = project / "r"
-    for directory in ("00_intake", "10_framing", "20_contract", "30_execution", "40_verification", "50_release"):
+    for directory in ("00_intake", "20_contract", "30_execution", "40_verification", "50_release"):
         (run / directory).mkdir(parents=True)
     request_path = run / "00_intake/build_request.yaml"
     request_path.write_text(json.dumps({
@@ -37,7 +37,7 @@ def selected_run(project: Path) -> tuple[Path, dict]:
         "source_context": [], "target": {"output_path": "deliverables/tool.zip"},
     }))
     state = _state()
-    state["control"].update(semantic_role_boundary="1.1", intent_realization="1.0",
+    state["control"].update(semantic_role_boundary="1.1",
                             semantic_registrations={}, latest_verification_result=None)
     state["repair"].update(maximum_attempts=4, rounds=[])
     state["active_artifacts"]["build_request"]["content_sha256"] = sha256_file(request_path)
@@ -181,24 +181,30 @@ def test_missing_artifact_and_legacy_submission_flags_reject(project: Path) -> N
     assert BoundaryPolicy.from_dict(old_policy).allowed_durable_files == ()
 
 
-def test_prepared_contractor_consumes_retained_request_and_brief(project: Path) -> None:
-    run = historical_run(project)
-    state = read_structured(run / "30_execution/run_state.json")
-    frame = run / "10_framing/problem_frame.md"
-    prior = frame.read_bytes()
-    framing = next(stage for stage in state["stages"] if stage["id"] == "framing")
-    framing["status"] = "PASSED"
-    state["run"]["current_stage"] = "framing"
-    state["gates"] = [gate for gate in state["gates"] if gate["id"] != framing["gate_id"]]
-    state["gates"].append({"id": framing["gate_id"], "status": "PASSED",
-                           "evidence_refs": ["problem-frame@2"], "rationale": "Historical framing passed."})
+def test_procedure_bound_contractor_consumes_retained_request_and_supplied_context(project: Path) -> None:
+    run, state = selected_run(project)
+    context = project / "intent.md"
+    context.write_text("Supplied intent for the fixture.", encoding="utf-8")
+    prior = context.read_bytes()
+    request_path = run / "00_intake/build_request.yaml"
+    request = _build_request()
+    request["project"]["project_id"] = state["run"]["project_id"]
+    request["source_context"] = [{
+        "source_id": "supplied-intent", "path": "intent.md", "type": "FILE",
+        "authority": "USER_PROVIDED", "content_sha256": sha256_file(context),
+    }]
+    request_path.write_text(json.dumps(request), encoding="utf-8")
+    state["control"]["semantic_role_boundary"] = "1.2"
+    state["active_artifacts"]["build_request"]["content_sha256"] = sha256_file(request_path)
     save_state(run, state)
-    assert validate_run_directory(project, run).ok
+
     started = start(project, run)
     assert started.ok, started.as_dict()
-    assert {(item["artifact_id"], item["version"]) for item in started.data["submission"]["inputs"]} == {
-        ("build-request", 1), ("problem-frame", 2),
-    }
+    inputs = {item["path"]: item for item in started.data["submission"]["inputs"]}
+    assert set(inputs) == {"r/00_intake/build_request.yaml", "intent.md"}
+    assert inputs["r/00_intake/build_request.yaml"]["artifact_id"] == "build-request"
+    assert inputs["r/00_intake/build_request.yaml"]["version"] == 1
+    assert inputs["intent.md"]["content_sha256"] == sha256_file(context)
     identity = {key: started.data[key] for key in ("role", "invocation_ref", "baseline_sha256")}
     loaded = load_role_assignment(project, run, **identity)
     assert loaded.ok, loaded.as_dict()
@@ -212,7 +218,7 @@ def test_prepared_contractor_consumes_retained_request_and_brief(project: Path) 
     )
     assert registered.ok, registered.as_dict()
     assert validate_run_directory(project, run).ok
-    assert frame.read_bytes() == prior
+    assert context.read_bytes() == prior
 
 
 def test_verifier_captures_current_missing_evidence(project: Path) -> None:

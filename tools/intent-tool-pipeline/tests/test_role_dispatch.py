@@ -1,4 +1,4 @@
-"""Workflow B CLI integration with fixture-simulated host dispatch and returns."""
+"""CLI integration for host dispatch and role returns."""
 
 from __future__ import annotations
 
@@ -63,12 +63,12 @@ def _transition(root, run, stage, status="IN_PROGRESS", *, ok=True, evidence_ref
     mode = ["--from-verifier"] if status is None else ["--stage-status", status, "--gate-status", status]
     failure = ["--failure-ref", failure_ref] if failure_ref is not None else []
     return _cli(root, run, "update-state", "--to-stage", stage, *mode, "--evidence-ref", evidence_ref,
-                "--rationale", "Workflow B dispatch fixture.", "--next-action", "Evaluate the next gate.",
+                "--rationale", "Role dispatch fixture.", "--next-action", "Evaluate the next gate.",
                 "--timestamp", FINALIZED_AT, *failure, ok=ok)
 
 
-def _new_run(root, *, prepared=False, root_id=ROOT):
-    """Initialize a fresh run and enter the contract stage via the chosen intake."""
+def _new_run(root, *, supplied_handoff=False, root_id=ROOT):
+    """Initialize a run and pass intake before entering contract."""
     request = _build_request()
     request["project"]["project_id"] = "bd"
     request["requested_outcome"] = {
@@ -93,13 +93,13 @@ def _new_run(root, *, prepared=False, root_id=ROOT):
         "source_id": "SRC-001", "type": "FILE", "path": "intent.md", "authority": "USER_PROVIDED",
         "description": "Original fixture intent.", "content_sha256": sha256_file(intent),
     }]
-    if prepared:
+    if supplied_handoff:
         handoff = root / HANDOFF
-        handoff.write_text("# Prepared handoff\n\nThe approved local CLI must emit identical `ok` output on two successful runs.\n",
+        handoff.write_text("# Supplied handoff\n\nThe approved local CLI must emit identical `ok` output on two successful runs.\n",
                            encoding="utf-8")
         request["source_context"].append({
-            "source_id": "SRC-002", "type": "FILE", "path": HANDOFF, "authority": "USER_PROVIDED",
-            "description": "Supplied prepared handoff for Workflow B.", "content_sha256": sha256_file(handoff),
+            "source_id": "SRC-002", "type": "HANDOFF", "path": HANDOFF, "authority": "USER_PROVIDED",
+            "description": "Supplied intent handoff.", "content_sha256": sha256_file(handoff),
         })
     path = root / "request.yaml"
     path.write_text(yaml.safe_dump(request), encoding="utf-8")
@@ -172,10 +172,9 @@ def _submit(root, run, loaded, body, *, binding=None, return_override=None, ok=T
 def _contract_body(run):
     """Describe the requirement supplied in the fixture's original intent."""
     contract = _contract()
-    active = load(run)["active_artifacts"]
+    active_request = load(run)["active_artifacts"]["build_request"]
     contract["source_artifacts"] = [
-        {k: active[key][k] for k in ("artifact_id", "version", "content_sha256")}
-        for key in ("build_request", "problem_frame") if active[key] is not None
+        {key: active_request[key] for key in ("artifact_id", "version", "content_sha256")},
     ]
     sources = ["build-request@1", "SRC-001"]
     request = yaml.safe_load((run / "00_intake/build_request.yaml").read_bytes())
@@ -284,22 +283,19 @@ def _check_verifier_inputs(root, run, assignment):
         assert paths[path.relative_to(root).as_posix()]["content_sha256"] == sha256_file(path)
 
 
-@pytest.mark.parametrize(("prepared", "contractor_type", "verifier_type"), [
+@pytest.mark.parametrize(("supplied_handoff", "contractor_type", "verifier_type"), [
     (False, GENERIC, GENERIC),
     (True, GENERIC, GENERIC),
     (False, CONTRACTOR, VERIFIER),
     (True, CONTRACTOR, GENERIC),
     (False, GENERIC, VERIFIER),
-], ids=["direct-generic", "prepared-generic", "custom", "custom-contractor", "custom-verifier"])
-def test_role_dispatch_reaches_verification_gate(project, prepared, contractor_type, verifier_type):
-    run = _new_run(project, prepared=prepared)
+], ids=["direct-generic", "supplied-handoff-generic", "custom", "custom-contractor", "custom-verifier"])
+def test_role_dispatch_reaches_verification_gate(project, supplied_handoff, contractor_type, verifier_type):
+    run = _new_run(project, supplied_handoff=supplied_handoff)
     contract, inputs = _register_contract(project, run, contractor_type)
-    assert (HANDOFF in inputs) is prepared
-    if prepared:
+    assert (HANDOFF in inputs) is supplied_handoff
+    if supplied_handoff:
         assert inputs[HANDOFF]["content_sha256"] == sha256_file(project / HANDOFF)
-    state = load(run)
-    assert state["active_artifacts"]["problem_frame"] is None
-    assert next(stage for stage in state["stages"] if stage["id"] == "framing")["status"] == "PENDING"
     evidence = _advance_to_verification(project, run)
     assignment = _start_assignment(project, run, "verification_report", "verdict", executor_type=verifier_type,
                                    agent_id="host-verifier")
@@ -324,7 +320,7 @@ def test_role_dispatch_reaches_verification_gate(project, prepared, contractor_t
     _cli(project, run, "validate-run")
 
 
-def test_unmarked_custom_role_receipts_keep_the_existing_protocol(project):
+def test_custom_role_receipts_without_host_dispatch_keep_procedure_binding(project):
     run = _new_run(project, root_id=None)
     contract, _ = _register_contract(project, run, None)
     evidence = _advance_to_verification(project, run, participants=())

@@ -1,6 +1,6 @@
 ---
 name: build-tool-pipeline
-description: Deliver an approved local software tool through Workflow B. Root and Contractor start from the request and any supplied handoff, then proceed through contract-led tests, implementation, independent verification, bounded repair, and release. Use for new or revised tools under codex_workspace/ needing staged delivery. Exclude framework maintenance, simple isolated fixes, generic analysis, and standalone documentation editing without a verified release request.
+description: Deliver an approved local tool under codex_workspace/ through contract authoring, implementation, independent verification, bounded repair, and release. Use for new or revised tools requiring governed delivery. Framework maintenance, isolated fixes, general analysis, and standalone documentation edits stay outside this procedure.
 ---
 
 # Build Tool Pipeline
@@ -33,27 +33,15 @@ Turn one approved build request into a verified local deliverable while preservi
 7. Follow [invocation.md](references/invocation.md) for Contractor, Verifier and read-only explorer work. Name the applicable skill and adapter, supply current inputs, and start the audit with `role-boundary start`. Use `finalize-semantic-return` to audit and register owner-authored semantic artifacts in one transaction. Complete an explorer or threshold process review with `role-boundary finish`. A boundary violation blocks artifact activation and advancement.
 8. Keep top-level delegation Root-owned. Root may spawn bounded agents for independent work. Semantic role assignments prohibit further delegation for every executor. Built-in workers and explorers retain the execution environment's current delegation authority.
 
-### Selected runs and legacy behavior
+### Control revision and result transport
 
-Control `1.2` runs, including new runs initialized without a selector, use the workflow-owned registry and
-[assignment entry](references/assignment-entry.md). The child loads mandatory
-procedures through its exact assignment; Root supplies intent and assignment
-identity instead of assembling a substitute procedure list. Selected `1.1`
-file/round rules below also apply, with mandatory result binding and current
-procedure checks described by the invocation reference. Revision
-`ITP-20261101-DEFAULT12` (2026-11-01), authorized by the user after S7,
-makes this the new-run default; existing run behavior remains unchanged.
-
-The current new-run default is control.semantic_role_boundary: "1.2".
-The "1.1" procedure below remains supported and also supplies `1.2` transport
-and round rules. New legacy runs require explicit `--control-revision 1.0`;
-`--control-revision 1.1` remains an explicit compatible route. Do not silently
-upgrade existing runs or infer their selection from semantic-role choice. Follow the
-[rollout procedure](../../../tools/intent-tool-pipeline/docs/contracts/agent-rollout.md)
-for compatible recovery and procedure-drift handling. Read
-[invocation.md](references/invocation.md) for the transport branches.
-Generic roles and generic contract/verifier skills remain reusable independently
-of this pipeline; only an explicit governed call loads these procedures.
+New runs default to control `1.2`. Root supplies the task and exact assignment
+identity. The agent follows the [assignment entry](references/assignment-entry.md)
+to load the mandatory procedures and original inputs. Select `1.0` or `1.1` for a
+new run only with `--control-revision`. Resume existing runs with their recorded
+revision. See [invocation.md](references/invocation.md) for result transport and
+the [recovery procedure](../../../tools/intent-tool-pipeline/docs/contracts/agent-rollout.md)
+for procedure drift and interrupted registration.
 
 | Control | Owner-authored semantic output | Modification bound |
 | --- | --- | --- |
@@ -75,7 +63,7 @@ assume that it did.
   types, live agent inventory, and available capacity. Account for retained
   threads even when their most recent turn is complete.
 - Select Contractor and Verifier executors individually using the
-  [dispatch procedure](references/invocation.md#select-workflow-b-executors).
+  [dispatch procedure](references/invocation.md#select-semantic-executors).
   Check effective instructions and assigned-file permissions. Refresh a stale
   custom role's context before relying on that registration.
 - Reserve slots for required roles before assigning optional workers or explorers.
@@ -87,7 +75,7 @@ assume that it did.
   Send the new invocation, current inputs and binding. Record the reason and
   capacity impact when a fresh instance is needed. Keep each fixed custom type
   on its registered role and each reused generic instance on its assigned role.
-- For Workflow B, exclude Root, Contractor, and any implementer, integrator or
+- Exclude Root, Contractor, and any implementer, integrator or
   repairer from the Verifier instance. A new prompt or invocation reference does
   not change an instance's identity or history.
 - Confirm the selected agent or a new slot before starting the role boundary.
@@ -107,26 +95,16 @@ Before candidate packaging, assess the product documentation using
 [optional workflows](../intent-tool-pipeline/references/optional-workflows.md).
 Required documentation defects remain implementation obligations. Suggest
 optional restructuring; execute only within existing user authorization.
-An explicit request for a new verified release of a documentation revision
-belongs to B, even if the product's executable behavior is unchanged.
+Use this procedure for a requested verified release of a documentation revision,
+including when executable behavior stays the same.
 Keep all existing contract, test, candidate and verification gates.
 Documentation-only editing without release uses the rework skill.
 
 ## Create the Run
 
-Start new governed delivery in Workflow B with Root and Contractor. Set
-`handoff.next_stage: contract` on every new request. If the user supplies
-a handoff, retain it and its available original sources as authorized
-`source_context` inputs. Contractor checks those inputs against the intended
-outcome and existing delegation. Record the intake rationale and leave the
-compatibility framing stage and gate `PENDING` with no active frame.
-
-Workflow A is retired. Preserve historical A runs and their evidence. An existing
-run that already passed framing with an audited current brief may enter B at
-contract when delivery is authorized. Validate the request, original sources
-and brief, and preserve the recorded owner, byte identity and route. An incomplete
-A run stays read-only. If delivery is separately authorized, its useful material
-can enter a new B request as source context.
+Start with Root and Contractor. Set `handoff.next_stage: contract` on every
+new request. Bind any supplied handoff and authorized original sources in
+`source_context`.
 
 Normalize the user request into an active artifact-contract `1.0` `build_request.yaml`. Preserve the user's words through source references, distinguish approved decisions from assumptions, and expose blockers. Choose exactly one initialization mode:
 
@@ -137,12 +115,17 @@ For `REVISION`, the initializer resolves the named completed run, same target re
 
 Before normalizing a revision request, inspect the target product's authoritative revision history for entries after the exact baseline marked `Disposition: PRE_EXISTING_DELTA_NOT_VERIFIED_BASELINE`. Compare the exact baseline archive with the current product tree, preserve every such entry as source/feedback evidence, and include its behavior in the cumulative delta request and complete current contract. Treat affected baseline requirements as impacted even when the new request asks only to preserve the already implemented behavior. These entries are never eligible baselines by themselves; the current candidate must pass applicable tests, packaging, inspection, and independent verification as one combined revision. If the exact baseline is ineligible, follow `FRESH_REQUIRED` without promoting a minor revision or refreshing hashes.
 
-Collect each history link written as `Local delivery record: ` followed by a backtick-enclosed repository-relative manifest JSON path. Follow the minor skill's [local-delivery intake procedure](../minor-tool-revision/references/local-delivery.md) to validate those records and retain their exact hashes in the existing hash-bound `source_context` before initialization. For external authoritative source, supply exact-byte record snapshots inside the pipeline project using existing permitted context fields; this enables discovery without changing B target or baseline eligibility. The initializer checks discovered records and retains a receipt without changing the request schema. Carry source behavior, package scope, and limitations into cumulative delta evidence; package records never establish a verified baseline. A known coherent local patch base may exist while the formal pipeline baseline is unknown. Do not bypass a failed B gate by creating a local package.
+Collect each history link written as `Local delivery record: ` followed by a
+backtick-enclosed repository-relative manifest JSON path. Follow the
+[local-delivery intake procedure](../minor-tool-revision/references/local-delivery.md)
+to validate each record, supply exact-byte snapshots for external source, and
+bind record hashes in `source_context`. Carry source behavior, package scope and
+limitations into cumulative delta evidence. Local package records confer no
+verified baseline or authority to bypass a failed gate.
 
 The initializer records `control.revision_baseline` only for an eligible
-revision. The `framing` stage and `problem_frame` key remain for compatibility.
-Historical records retain original owners and hashes. Exact delta-baseline
-eligibility still requires the fully captured verified-candidate binding.
+revision. Exact delta-baseline eligibility still requires the fully captured
+verified-candidate binding.
 
 Initialize the fixed run hierarchy with:
 
@@ -153,7 +136,7 @@ Initialize the fixed run hierarchy with:
 
 To opt into dispatch evidence for a new control `1.2` run, add
 `--dispatch-root-id <host-root-id>` as described by the
-[Workflow B dispatch procedure](references/invocation.md#select-workflow-b-executors).
+[dispatch procedure](references/invocation.md#select-semantic-executors).
 
 Never reuse or overwrite an existing run directory. Resume an existing run from its active artifacts instead.
 
@@ -234,10 +217,9 @@ unchanged contract using `finalize-semantic-return`, then run `validate-contract
 
 Supply original authorized intent sources, delegated decisions, the request
 and any supplied handoff. Cite the exact `build-request` version and hash in
-contract `source_artifacts`. Only a continuing historical run with completed
-framing cites its active `problem-frame` version and hash. Bind local intent,
-delegation and supplied handoff snapshots by path and SHA-256 in the request's
-`source_context`. Root checks consumed-input currency at adoption and
+contract `source_artifacts`. Bind local intent, delegation and supplied handoff
+snapshots by path and SHA-256 in the request's `source_context`. Root checks
+consumed-input currency at adoption and
 advancement. Contractor evaluates supplied proposals independently against source
 intent, proposed defaults, failure modes and practical constraints.
 
@@ -323,11 +305,14 @@ binding changes.
 
 After implementation, tests, candidate packaging, and package inspection pass, run `prepare-verification` against a plan bound to the exact active contract, manifest, inspection, and archive paths and SHA-256 values. Require an immutable PASS attempt, one extraction, complete fresh command repetition, PASS cleanup evidence, no undeclared-dependency or protected-mutation diagnostic, and `python_audit_status: PASS` for every recognized Python command. A missing or disabled Python audit activation is a failed attempt, not an optional evidence gap. The harness prepares deterministic evidence only: `independent_verifier_judgment` remains `NOT_PERFORMED`, and its layered argv/environment/entrypoint/Python-audit controls are not an OS sandbox.
 
-At this pre-verifier boundary, a null current verification report is the normal state because the independent verifier has not produced its judgment yet. Require and protect the active build request, product contract, run state, source, manifest, inspection, and archive; protect any audited frame carried forward from a completed historical A run. If an already active verification report exists during a later attempt, protect its exact identity too; a malformed non-null report entry still fails closed.
+A null current verification report is normal before the Verifier returns. Protect
+the active request, contract, run state, source, manifest, inspection and archive.
+During a later attempt, also protect any
+already active verification report. A malformed report reference stops the gate.
 
 After the harness passes, enter verification as `IN_PROGRESS` to open the
 report-registration window. Start the `independent_verifier` role boundary for
-the eligible executor identified by the [dispatch procedure](references/invocation.md#select-workflow-b-executors).
+the eligible executor identified by the [dispatch procedure](references/invocation.md#select-semantic-executors).
 Give it original governed inputs, the registered contract, exact candidate
 identities, harness attempt and cleanup evidence, test evidence, release
 manifest, package inspection, documentation, and repair history. Require
@@ -401,7 +386,6 @@ Keep these semantic and persistence boundaries:
 | Artifact | Semantic owner | Persistence owner |
 | --- | --- | --- |
 | `build_request.yaml` | User intent; Root normalization | Root |
-| Historical `problem_frame.md` | Recorded historical owner | Retained evidence |
 | `product_contract.yaml` | `product_contract_agent` | Root |
 | `run_state.json` | Root and approved control-plane transitions | Root/control plane |
 | `verification_report.md` | `independent_verifier` | Root |
@@ -411,7 +395,6 @@ Treat `test_results.json`, `release_manifest.json`, `package_inspection.json`, a
 Each active `product_contract` and `verification_report` reference carries the
 artifact version, canonical path, SHA-256, semantic owner, `root_codex`
 persistence owner, source invocation and matching boundary PASS evidence.
-Historical frame references preserve their recorded identities.
 
 ## Decide or Escalate
 
@@ -482,89 +465,3 @@ On resume, reread this skill, the active `run_state.json`, and every active arti
 Read [completion-report.md](references/completion-report.md) before reporting delivery, escalation, or cancellation. Store the report at `50_release/completion_report.md` for a released run and include its path in the user handoff.
 
 Do not mark framework-phase approval or product acceptance on the user's behalf. End a successful run as delivered and awaiting user approval unless explicit approval is already recorded.
-
-## Revision History
-
-### 2026-10-23 — MP-20261023 local delivery intake
-
-- Trigger: approved minor-revision local patch/full packaging while retaining formal release rules.
-- Difference: B consumes linked hash-bound local delivery records as cumulative delta; ad hoc packaging and subsequent-release restrictions explicitly govern B candidates/formal releases.
-- Compatibility: request/artifact schemas, exact baseline eligibility, independent verification and failed-gate stops are unchanged; external source evidence does not relax B target rules.
-- Verification: all three modified skill entry points passed `quick_validate.py` in Python UTF-8 mode using the repository virtual environment; `git diff --check` passed. CLI flags and record fields were compared with implemented controls; broader integration evidence belongs in the framework revision record.
-- Limitation: accepted local delivery records establish no formal release or baseline eligibility.
-
-### 2026-09-13 — TW-20260913
-
-- Trigger: requested two-workflow transition after practical product revisions.
-- Difference: A prepares a consumable handoff; B starts with Root + Contractor
-  through prepared or direct intake, source-bound adoption and selective returns.
-- Components: this skill, gate/report references, semantic role guidance and controls.
-- Compatibility: existing artifact/stage names and two repairs remain; old unbound
-  runs retain their interface. New direct intake uses existing handoff metadata.
-- Completed checks and limitations: see the authoritative sequential evidence and
-  final regression results in `workspace/framework_development/two_workflow_review.md`.
-
-### 2026-09-09 — intent realization and critical contract boundary
-
-- Trigger: user requested removal of the pipeline framing agent, stronger delegated
-  realization of incomplete intent, and critical review against confirmation bias.
-- Change: new runs route to `intent_realizer`; Root coordinates bounded technical
-  gaps and contractor independently challenges proposals against original intent.
-  Existing framing skill remains unchanged for general use.
-- Components: new role/skill, control-plane per-run owner, pipeline/contract guidance,
-  reports and regression tests. Historical stage/path names stay compatible.
-- Verification and limitations: authoritative completed evidence is recorded in
-  `workspace/framework_development/intent_realization_revision.md`.
-
-### 2026-09-07 — persistent-agent budget and reuse policy
-
-- Trigger: repeated Jitter Management revisions retained completed semantic
-  agent threads until a later packaging run could not spawn its required
-  `problem_framer` and returned `agent thread limit reached`.
-- Behavioral difference: Root now preflights task-lifetime agent capacity,
-  keeps one reusable agent per exact semantic role, records any justified fresh
-  instance, reserves required roles before optional delegation, and never
-  assumes completion releases a slot. A failed post-boundary spawn requires a
-  new invocation baseline after protected state changes.
-- Principal components: this skill and `references/gate-map.md`.
-- Compatibility and migration: product, artifact, and run-state schemas are
-  unchanged. Existing agents may be reused only for their fixed roles; existing
-  runs resume from validated artifacts with a fresh boundary when required.
-- Verification: `quick_validate.py` passed under Python UTF-8 mode; the
-  build-pipeline skill, delegation-policy, revision-framing, and control-plane
-  regression set passed 85 tests with 1 skipped; `git diff --check` passed.
-- Known limitation: the current collaboration surface exposes no agent-disposal
-  operation, so a new root task may still be required when an existing task has
-  already exhausted its retained thread budget.
-
-### 2026-09-04 — out-of-pipeline minor-delta intake compatibility
-
-- Trigger: framework review identified that locally tested minor tool revisions need a durable path into a later exact-baseline pipeline run.
-- Behavioral difference: revision intake now discovers marked post-baseline minor revisions, carries them as cumulative delta rather than baseline evidence, and requires their affected requirements to be included in current contract and verification scope.
-- Principal components: revision intake guidance in this skill and the new `$minor-tool-revision` workflow.
-- Compatibility and migration: pipeline schemas and exact-baseline eligibility rules are unchanged; existing runs remain valid, and unmarked historical changes still require ordinary repository analysis.
-- Verification: the new minor-revision skill passed `quick_validate.py` under Python UTF-8 mode; 27 relevant pipeline-skill, delegation-policy, and revision-framing regression tests passed.
-- Known limitation: the marker is documentation-driven; repository/archive comparison remains necessary to detect unmarked source drift.
-
-### 2026-09-17 — SS-20260917: reusable semantic roles and explicit workflow binding
-
-- Trigger: user-approved separation of custom-agent semantics from A/B procedures.
-- Difference: role definitions retain independent judgment and common runtime
-  boundaries; skills and named adapters bind repository-specific execution rules.
-  Generic role use no longer requires pipeline artifacts. Governed invocations
-  must still load their adapters and pass the existing gates.
-- Components: four role definitions, A/B and generic role skills, invocation and
-  role adapter references, repository guidance and policy regression tests.
-- Compatibility: role IDs, model/effort/sandbox settings, schemas, run ownership,
-  exact revision checks, repair limits and control-plane code are unchanged.
-  Existing child sessions must not be assumed to reload changed instructions.
-- Verification: repository .venv targeted suite 63 passed; full suite 230 passed,
-  3 Windows-symlink privilege skips and one expected duplicate-ZIP fixture warning;
-  all six skill validators, CLI help and integration diff checks passed. Four
-  native ordinary-role trials and A/direct-B/verifier artifact finalization ran.
-  Missing-procedure and blocked-frame gate checks refused unsupported progression.
-- Limitations: finite synthetic trials, not a new real-product delivery or a
-  universal guarantee of model behavior. Legacy/prepared/revision control coverage
-  is deterministic; no new full native delivery was run for each such combination.
-- Authoritative rule mapping, results and evidence: see
-  `workspace/framework_development/ss_review.md`.

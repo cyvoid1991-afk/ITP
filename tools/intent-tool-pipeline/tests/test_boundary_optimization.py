@@ -22,7 +22,6 @@ from pipeline_control.scratch import ScratchError, allocate_verification_scratch
 TIMESTAMP = "2026-09-01T12:00:00+09:00"
 STAGES = (
     "intake",
-    "framing",
     "contract",
     "repository_analysis",
     "implementation",
@@ -73,7 +72,6 @@ def _state() -> dict:
                 "version": 1,
                 "path": "00_intake/build_request.yaml",
             },
-            "problem_frame": None,
             "product_contract": None,
             "run_state": {
                 "artifact_id": "run-state",
@@ -95,11 +93,11 @@ def _state() -> dict:
 
 def _write_run(project_root: Path) -> Path:
     run = project_root / "run"
-    for directory in ("00_intake", "10_framing", "20_contract", "30_execution", "40_verification", "50_release"):
+    for directory in ("00_intake", "20_contract", "30_execution", "40_verification", "50_release"):
         (run / directory).mkdir(parents=True)
     request = run / "00_intake/build_request.yaml"
     request.write_text("handoff:\n  next_stage: contract\n", encoding="utf-8")
-    (run / "10_framing" / "protected.txt").write_text("protected baseline\n", encoding="utf-8")
+    (run / "20_contract" / "protected.txt").write_text("protected baseline\n", encoding="utf-8")
     state = _state()
     state["active_artifacts"]["build_request"]["content_sha256"] = sha256_file(request)
     (run / "30_execution" / "run_state.json").write_text(json.dumps(state, indent=2) + "\n", encoding="utf-8")
@@ -241,7 +239,7 @@ def test_protected_unreadability_remains_a_boundary_failure(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     run = _write_run(tmp_path)
-    protected_directory = run / "10_framing"
+    protected_directory = run / "20_contract"
     started = _start(tmp_path, run, "protected-unreadable")
     real_scandir = boundary.os.scandir
     monkeypatch.setattr(boundary, "_filesystem_path", lambda path: str(path))
@@ -261,14 +259,14 @@ def test_protected_unreadability_remains_a_boundary_failure(
 def test_protected_overwrite_remains_a_violation(tmp_path: Path) -> None:
     run = _write_run(tmp_path)
     started = _start(tmp_path, run, "protected-overwrite")
-    (run / "10_framing" / "protected.txt").write_text("changed bytes\n", encoding="utf-8")
+    (run / "20_contract" / "protected.txt").write_text("changed bytes\n", encoding="utf-8")
 
     finished = _finish(tmp_path, run, "protected-overwrite", started)
 
     assert not finished.ok
     assert finished.data["status"] == "BOUNDARY_VIOLATION"
     evidence = json.loads((tmp_path / finished.data["evidence_ref"]).read_text(encoding="utf-8"))
-    assert any(item["path"] == "10_framing/protected.txt" for item in evidence["unauthorized_mutations"])
+    assert any(item["path"] == "20_contract/protected.txt" for item in evidence["unauthorized_mutations"])
 
 
 def test_ephemeral_symlink_escape_is_rejected_when_supported(tmp_path: Path) -> None:

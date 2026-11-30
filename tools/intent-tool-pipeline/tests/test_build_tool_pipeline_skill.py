@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import json
+import re
 import subprocess
 import sys
 from pathlib import Path
@@ -89,7 +90,7 @@ def test_skill_contract_and_repository_route_are_complete() -> None:
     assert "TODO" not in skill
     assert "name: build-tool-pipeline" in skill
     assert all(role in skill for role in ("product_contract_agent", "independent_verifier"))
-    assert all(artifact in skill for artifact in ("build_request.yaml", "problem_frame.md", "product_contract.yaml", "run_state.json", "verification_report.md"))
+    assert all(artifact in skill for artifact in ("build_request.yaml", "product_contract.yaml", "run_state.json", "verification_report.md"))
     assert all(
         command in gate_map
         for command in (
@@ -149,13 +150,29 @@ def test_skill_contract_and_repository_route_are_complete() -> None:
     assert "Keep open-ended research and new objectives" in skill
 
 
+def test_active_delivery_guidance_contains_only_current_procedures() -> None:
+    current_skills = [
+        SKILL_ROOT / "SKILL.md",
+        SKILL_ROOT.parent / "author-product-contract/SKILL.md",
+        SKILL_ROOT.parent / "independent-verification/SKILL.md",
+        SKILL_ROOT.parent / "intent-tool-pipeline/SKILL.md",
+    ]
+    delivery_guidance = [*current_skills, *sorted((SKILL_ROOT / "references").glob("*.md"))]
+    obsolete = re.compile(r"\b(?:workflow [ab]|a/b|intent.realization|problem[-_]frame)\b", re.IGNORECASE)
+    for path in delivery_guidance:
+        body = path.read_text(encoding="utf-8")
+        assert not obsolete.search(body), path
+        assert "## Revision History" not in body, path
+
+
 def test_boosted_pipeline_documentation_matches_revision_and_verification_contract() -> None:
     skill = (SKILL_ROOT / "SKILL.md").read_text(encoding="utf-8")
     gate_map = (SKILL_ROOT / "references" / "gate-map.md").read_text(encoding="utf-8")
     completion = (SKILL_ROOT / "references" / "completion-report.md").read_text(encoding="utf-8")
 
+    normalized_skill = " ".join(skill.split())
     assert all(
-        phrase in skill
+        phrase in normalized_skill
         for phrase in (
             "`NEW_PRODUCT`",
             "Exact-baseline `REVISION`",
@@ -168,7 +185,6 @@ def test_boosted_pipeline_documentation_matches_revision_and_verification_contra
             "eligibility still requires the fully captured verified-candidate binding",
         )
     )
-    normalized_skill = " ".join(skill.split())
     assert "Legacy calls return the full body" in normalized_skill
     assert "one complete artifact-contract 1.0 contract" in normalized_skill
     assert all(
@@ -282,10 +298,12 @@ def test_explicit_legacy_initializer_creates_valid_run_and_refuses_overwrite(tmp
     assert state["schema_version"] == "1.1"
     assert state["control"] == {
         "semantic_role_boundary": "1.0",
-        "intent_realization": "1.0",
         "verification_validation_identity": None,
     }
     assert state["run"]["current_stage"] == "intake"
+    assert "problem_frame" not in state["active_artifacts"]
+    assert all(stage["id"] != "framing" for stage in state["stages"])
+    assert not (run_dir / "10_framing").exists()
     assert state["repair"] == {
         "active_attempt": 0,
         "maximum_attempts": 2,

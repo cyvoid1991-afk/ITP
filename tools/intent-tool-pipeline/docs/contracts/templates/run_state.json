@@ -12,42 +12,115 @@
     "run_id": "replace-me",
     "project_id": "replace-me",
     "current_stage": "intake",
-    "next_allowed_action": "Complete and validate build_request.yaml."
+    "next_allowed_action": "Validate and pass the active intake, or record its blocker."
   },
   "stages": [
-    {"id": "intake", "status": "IN_PROGRESS", "gate_id": "GATE-INTAKE"},
-    {"id": "framing", "status": "PENDING", "gate_id": "GATE-FRAMING"},
-    {"id": "contract", "status": "PENDING", "gate_id": "GATE-CONTRACT"},
-    {"id": "repository_analysis", "status": "PENDING", "gate_id": "GATE-REPOSITORY"},
-    {"id": "implementation", "status": "PENDING", "gate_id": "GATE-IMPLEMENTATION"},
-    {"id": "verification", "status": "PENDING", "gate_id": "GATE-VERIFICATION"},
-    {"id": "repair", "status": "PENDING", "gate_id": "GATE-REPAIR"},
-    {"id": "release", "status": "PENDING", "gate_id": "GATE-RELEASE"}
+    {
+      "id": "intake",
+      "status": "IN_PROGRESS",
+      "gate_id": "GATE-INTAKE"
+    },
+    {
+      "id": "contract",
+      "status": "PENDING",
+      "gate_id": "GATE-CONTRACT"
+    },
+    {
+      "id": "repository_analysis",
+      "status": "PENDING",
+      "gate_id": "GATE-REPOSITORY"
+    },
+    {
+      "id": "implementation",
+      "status": "PENDING",
+      "gate_id": "GATE-IMPLEMENTATION"
+    },
+    {
+      "id": "verification",
+      "status": "PENDING",
+      "gate_id": "GATE-VERIFICATION"
+    },
+    {
+      "id": "repair",
+      "status": "PENDING",
+      "gate_id": "GATE-REPAIR"
+    },
+    {
+      "id": "release",
+      "status": "PENDING",
+      "gate_id": "GATE-RELEASE"
+    }
   ],
   "gates": [
     {
       "id": "GATE-INTAKE",
+      "status": "IN_PROGRESS",
+      "evidence_refs": [],
+      "rationale": "Intake validation is in progress."
+    },
+    {
+      "id": "GATE-CONTRACT",
+      "status": "PENDING",
+      "evidence_refs": [],
+      "rationale": "Not yet evaluated."
+    },
+    {
+      "id": "GATE-REPOSITORY",
+      "status": "PENDING",
+      "evidence_refs": [],
+      "rationale": "Not yet evaluated."
+    },
+    {
+      "id": "GATE-IMPLEMENTATION",
+      "status": "PENDING",
+      "evidence_refs": [],
+      "rationale": "Not yet evaluated."
+    },
+    {
+      "id": "GATE-VERIFICATION",
+      "status": "PENDING",
+      "evidence_refs": [],
+      "rationale": "Not yet evaluated."
+    },
+    {
+      "id": "GATE-REPAIR",
+      "status": "PENDING",
+      "evidence_refs": [],
+      "rationale": "Not yet evaluated."
+    },
+    {
+      "id": "GATE-RELEASE",
       "status": "PENDING",
       "evidence_refs": [],
       "rationale": "Not yet evaluated."
     }
   ],
   "active_artifacts": {
-    "build_request": {"artifact_id": "build-request", "version": 1, "path": "00_intake/build_request.yaml"},
-    "problem_frame": null,
+    "build_request": {
+      "artifact_id": "build-request",
+      "version": 1,
+      "path": "00_intake/build_request.yaml",
+      "content_sha256": null
+    },
     "product_contract": null,
-    "run_state": {"artifact_id": "run-state", "version": 1, "path": "30_execution/run_state.json"},
+    "run_state": {
+      "artifact_id": "run-state",
+      "version": 1,
+      "path": "30_execution/run_state.json"
+    },
     "verification_report": null
   },
   "control": {
-    "semantic_role_boundary": "1.0",
+    "semantic_role_boundary": "1.2",
     "verification_validation_identity": null,
-    "revision_baseline": null
+    "semantic_registrations": {},
+    "latest_verification_result": null
   },
   "repair": {
     "active_attempt": 0,
-    "maximum_attempts": 2,
-    "last_failure_ref": null
+    "maximum_attempts": 4,
+    "last_failure_ref": null,
+    "rounds": []
   },
   "bounce_back_events": [],
   "blockers": [],

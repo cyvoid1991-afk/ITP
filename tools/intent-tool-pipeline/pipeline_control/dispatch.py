@@ -160,7 +160,7 @@ def check_receipt(state, record):
 
 def record_participant(root, run, agent_id, activity):
     from .mutation_guard import run_mutation_diagnostics
-    from .workflow import validate_run_state_context, workflow_b_intake_diagnostics
+    from .workflow import validate_run_state_context
 
     result = CommandResult(command="record-participant")
     result.extend(run_mutation_diagnostics(run))
@@ -170,7 +170,6 @@ def record_participant(root, run, agent_id, activity):
     try:
         state = read_structured(path)
         result.extend(validate_run_state_context(root, run, state))
-        result.extend(workflow_b_intake_diagnostics(root, run, state))
         if not result.ok:
             return result
         if not enabled(state, VERIFIER) or not _identifier(agent_id) or activity not in ACTIVITIES:

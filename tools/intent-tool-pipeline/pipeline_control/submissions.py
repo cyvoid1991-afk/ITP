@@ -9,12 +9,10 @@ from pathlib import Path
 from typing import Any, Iterable
 
 from .io_utils import InputError, normalize_repository_reference, read_structured, repository_relative, sha256_file
-from .validation import semantic_artifact_owner
-from .workflow import WORKFLOW_A_ARTIFACT, retired_workflow_a
+from .validation import SEMANTIC_ARTIFACT_OWNERS
 
 
 SUBMISSION_FILES = {
-    "problem_frame": "brief.md",
     "product_contract": "contract.yaml",
     "verification_report": "report.md",
 }
@@ -99,7 +97,7 @@ def current_round_number(state: dict[str, Any]) -> int | None:
 def _require_subject_modification_round(state: dict[str, Any], artifact_key: str) -> None:
     """Initial owner iteration is free; post-verification subject changes are not."""
     if (
-        artifact_key in {"problem_frame", "product_contract"}
+        artifact_key == "product_contract"
         and state.get("control", {}).get("latest_verification_result") is not None
         and current_round_number(state) is None
     ):
@@ -162,10 +160,6 @@ def collect_submission_inputs(
         add(path)
         if "content_sha256" in context and records[repository_relative(project_root, path)].get("content_sha256") != context["content_sha256"]:
             raise InputError("locally bound source context changed")
-    handoff = request.get("handoff")
-    direct = isinstance(handoff, dict) and handoff.get("next_stage") == "contract"
-    if artifact_key != "problem_frame" and not direct:
-        add_active("problem_frame")
     if artifact_key == "verification_report":
         add_active("product_contract")
         inspection_path = run_dir / "50_release/package_inspection.json"
@@ -232,11 +226,9 @@ def create_submission_assignment(
     project_root: Path, run_dir: Path, state: dict[str, Any], *, role: str,
     invocation_ref: str, artifact_key: str, input_refs: Iterable[str | Path] = (),
 ) -> dict[str, Any]:
-    if artifact_key == WORKFLOW_A_ARTIFACT:
-        raise InputError(retired_workflow_a("artifact").message)
     if artifact_key not in SUBMISSION_FILES:
         raise InputError(f"artifact must be one of {sorted(SUBMISSION_FILES)}")
-    if semantic_artifact_owner(state, artifact_key) != role:
+    if SEMANTIC_ARTIFACT_OWNERS[artifact_key] != role:
         raise InputError("artifact semantic owner does not match the selected role")
     _require_subject_modification_round(state, artifact_key)
     active = state.get("active_artifacts", {}).get(artifact_key)
@@ -256,8 +248,8 @@ def validate_submission_assignment(
     invocation_ref: str, baseline_sha256: str, artifact_key: str, source_path: Path,
     artifact_version: int | None = None, check_live_inputs: bool = True, require_result: bool = True,
 ) -> dict[str, Any]:
-    if check_live_inputs and artifact_key == WORKFLOW_A_ARTIFACT:
-        raise InputError(retired_workflow_a("artifact").message)
+    if artifact_key not in SUBMISSION_FILES:
+        raise InputError(f"artifact must be one of {sorted(SUBMISSION_FILES)}")
     audit_id = submission_audit_id(role, invocation_ref)
     baseline_path = run_dir / "30_execution/role_boundary/baselines" / f"{audit_id}.json"
     if sha256_file(baseline_path) != baseline_sha256:
@@ -304,7 +296,7 @@ def validate_submission_assignment(
         if enabled(state, role):
             validate_actor(state, baseline.get("dispatch"), role, invocation_ref)
         _require_subject_modification_round(state, artifact_key)
-        if semantic_artifact_owner(state, artifact_key) != role:
+        if SEMANTIC_ARTIFACT_OWNERS[artifact_key] != role:
             raise InputError("submission semantic owner changed")
         entry = state.get("active_artifacts", {}).get(artifact_key)
         next_version = entry.get("version", 0) + 1 if isinstance(entry, dict) else 1

@@ -12,7 +12,7 @@ from pipeline_control.boundary import finish_role_boundary, start_role_boundary
 from pipeline_control.cli import main
 from pipeline_control.io_utils import InputError, normalize_repository_reference, sha256_file
 from pipeline_control.result import CommandResult
-from pipeline_control.validation import PROBLEM_FRAME_HEADINGS, validate_run_directory, validate_run_state_data
+from pipeline_control.validation import validate_run_directory, validate_run_state_data
 from test_pipeline_control import _verification_report
 
 
@@ -22,7 +22,6 @@ CONTRACT_PATH = "20_contract/product_contract.yaml"
 CONTRACT_HISTORY_V1 = "20_contract/history/product_contract.v1.yaml"
 STAGES = (
     "intake",
-    "framing",
     "contract",
     "repository_analysis",
     "implementation",
@@ -63,7 +62,7 @@ def _build_request() -> dict:
         "blockers": [],
         "handoff": {
             "readiness": "PASS",
-            "next_stage": "framing",
+            "next_stage": "contract",
             "required_inputs": ["build-request@1"],
             "rationale": "The deterministic fixture is ready.",
         },
@@ -114,7 +113,6 @@ def _state() -> dict:
                 "version": 1,
                 "path": "00_intake/build_request.yaml",
             },
-            "problem_frame": None,
             "product_contract": None,
             "run_state": {
                 "artifact_id": "run-state",
@@ -130,35 +128,6 @@ def _state() -> dict:
     }
 
 
-def _problem_frame(
-    version: int = 1,
-    *,
-    artifact_id: str = "problem-frame",
-    owner: str = "problem_framer",
-    omit_heading: str | None = None,
-) -> str:
-    sections: list[str] = []
-    for heading in PROBLEM_FRAME_HEADINGS:
-        if heading == omit_heading:
-            continue
-        if heading == "Contract Metadata":
-            body = "\n".join(
-                (
-                    "- Schema version: `1.0`",
-                    f"- Artifact ID: `{artifact_id}`",
-                    f"- Version: `{version}`",
-                    "- Lifecycle status: `ACTIVE`",
-                    f"- Semantic owner: `{owner}`",
-                )
-            )
-        elif heading == "Completion Status":
-            body = "PASS — ready for contract authoring."
-        else:
-            body = "Complete deterministic fixture content."
-        sections.append(f"## {heading}\n\n{body}")
-    return "# Problem Frame\n\n" + "\n\n".join(sections) + "\n"
-
-
 def _contract(version: int = 1, *, owner: str = "product_contract_agent", backlink: bool = True) -> dict:
     return {
         "schema_version": "1.0",
@@ -172,7 +141,6 @@ def _contract(version: int = 1, *, owner: str = "product_contract_agent", backli
         },
         "source_artifacts": [
             {"artifact_id": "build-request", "version": 1},
-            {"artifact_id": "problem-frame", "version": 1},
         ],
         "readiness": {"status": "PASS", "rationale": "The contract is complete."},
         "product": {
@@ -198,7 +166,7 @@ def _contract(version: int = 1, *, owner: str = "product_contract_agent", backli
                 "category": "FUNCTIONAL",
                 "title": "Atomic finalize",
                 "statement": "Finalize is atomic.",
-                "source_refs": ["problem-frame@1"],
+                "source_refs": ["build-request@1"],
                 "acceptance_refs": ["ACC-001"],
             }
         ],
@@ -226,12 +194,10 @@ def _contract(version: int = 1, *, owner: str = "product_contract_agent", backli
 
 def _write_run(project_root: Path) -> Path:
     run = project_root / "run"
-    for relative in ("00_intake", "10_framing", "20_contract", "30_execution", "40_verification", "50_release"):
+    for relative in ("00_intake", "20_contract", "30_execution", "40_verification", "50_release"):
         (run / relative).mkdir(parents=True, exist_ok=True)
-    request = _build_request()
-    request["handoff"]["next_stage"] = "contract"
     request_path = run / "00_intake/build_request.yaml"
-    request_path.write_text(yaml.safe_dump(request, sort_keys=False), encoding="utf-8")
+    request_path.write_text(yaml.safe_dump(_build_request(), sort_keys=False), encoding="utf-8")
     state = _state()
     state["active_artifacts"]["build_request"]["content_sha256"] = sha256_file(request_path)
     (run / "30_execution/run_state.json").write_text(json.dumps(state, indent=2) + "\n", encoding="utf-8")
@@ -239,7 +205,7 @@ def _write_run(project_root: Path) -> Path:
     return run
 
 
-def _direct_contract(run: Path, version: int = 1, **kwargs) -> dict:
+def _bound_contract(run: Path, version: int = 1, **kwargs) -> dict:
     body = _contract(version, **kwargs)
     body["source_artifacts"] = [{
         "artifact_id": "build-request",
@@ -252,7 +218,7 @@ def _direct_contract(run: Path, version: int = 1, **kwargs) -> dict:
 
 def _write_contract_body(source: Path, run: Path, version: int = 1, **kwargs) -> None:
     source.write_text(
-        yaml.safe_dump(_direct_contract(run, version, **kwargs), sort_keys=False),
+        yaml.safe_dump(_bound_contract(run, version, **kwargs), sort_keys=False),
         encoding="utf-8",
         newline="\n",
     )
@@ -281,7 +247,7 @@ def test_contractor_activates_exact_body(tmp_path: Path, method: str) -> None:
     assert (run / CONTRACT_PATH).read_bytes() == source.read_bytes()
     assert validate_run_directory(tmp_path, run).ok
     state["active_artifacts"]["product_contract"]["semantic_owner"] = "independent_verifier"
-    assert "SEMANTIC_OWNER" in {item.code for item in validate_run_state_data(state, direct_entry=True)}
+    assert "SEMANTIC_OWNER" in {item.code for item in validate_run_state_data(state)}
 
 
 @pytest.mark.parametrize("method", ["finalize", "persist"])
@@ -306,20 +272,6 @@ def test_other_owner_body_cannot_activate(tmp_path: Path, method: str) -> None:
     assert not (run / CONTRACT_PATH).exists()
 
 
-@pytest.mark.parametrize("marker", [None, "2.0", 1, {}, []])
-def test_invalid_intent_marker_is_rejected(marker: object) -> None:
-    state = _state()
-    state["control"]["intent_realization"] = marker
-    assert "INTENT_REALIZATION_REVISION" in {item.code for item in validate_run_state_data(state)}
-
-
-def test_intent_marker_requires_controlled_schema() -> None:
-    state = _state()
-    state["schema_version"] = "1.0"
-    state["control"]["intent_realization"] = "1.0"
-    assert "INTENT_REALIZATION_REVISION" in {item.code for item in validate_run_state_data(state)}
-
-
 def _start(project_root: Path, run: Path, *, role: str, invocation: str) -> dict:
     result = start_role_boundary(
         project_root,
@@ -342,7 +294,7 @@ def _finalize_contract(
 ) -> CommandResult:
     started = _start(project_root, run, role="product_contract_agent", invocation=invocation)
     source = project_root / f"{invocation}.yaml"
-    source.write_text(yaml.safe_dump(body or _direct_contract(run, version), sort_keys=False), encoding="utf-8", newline="\n")
+    source.write_text(yaml.safe_dump(body or _bound_contract(run, version), sort_keys=False), encoding="utf-8", newline="\n")
     return finalize_semantic_return(
         project_root,
         run,
@@ -471,7 +423,7 @@ def test_invalid_contract_body_is_rejected_after_boundary_and_journaled(
     tmp_path: Path, change: str, code: str,
 ) -> None:
     run = _write_run(tmp_path)
-    body = _direct_contract(
+    body = _bound_contract(
         run, version=2 if change == "version" else 1,
         owner="explorer" if change == "owner" else "product_contract_agent",
     )
@@ -548,7 +500,7 @@ def test_contract_yaml_parse_failure_is_not_reinterpreted_or_activated(tmp_path:
     invocation = "contract-yaml-parse-error"
     started = _start(tmp_path, run, role="product_contract_agent", invocation=invocation)
     source = tmp_path / f"{invocation}.yaml"
-    valid_body = yaml.safe_dump(_direct_contract(run), sort_keys=False)
+    valid_body = yaml.safe_dump(_bound_contract(run), sort_keys=False)
     invalid_body = valid_body.replace(
         "  statement: Finalize is atomic.\n",
         "  statement: : malformed plain scalar\n",

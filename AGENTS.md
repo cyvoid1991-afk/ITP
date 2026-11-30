@@ -24,10 +24,9 @@ out of disposable directories. Use the repository-root `.venv/`; follow the
 [engineering guide](docs/engineering.md) for path budgets and package checks.
 
 ITP is optional. Framework maintenance, analysis and simple isolated fixes stay
-outside governed delivery. Read the Workflow B skill and bound adapter for
-governed tool delivery. Do not bypass failed deterministic gates or migrate existing runs
-automatically. New governed runs default to `1.2`; explicit `1.1` is compatible,
-and new legacy `1.0` requires explicit selection.
+outside governed delivery. Read the build-tool-pipeline skill and bound adapter
+for governed tool delivery. Do not bypass failed deterministic gates. The
+initializer defaults to control `1.2` and accepts explicit `1.1` or `1.0`.
 
 ## Delegation and evidence
 

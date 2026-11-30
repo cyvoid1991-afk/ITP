@@ -40,7 +40,6 @@ from pipeline_control.validation import (  # noqa: E402
 PROJECT_ID_PATTERN = re.compile(r"^[a-z0-9]+(?:-[a-z0-9]+)*$")
 GATE_IDS = {
     "intake": "GATE-INTAKE",
-    "framing": "GATE-FRAMING",
     "contract": "GATE-CONTRACT",
     "repository_analysis": "GATE-REPOSITORY",
     "implementation": "GATE-IMPLEMENTATION",
@@ -112,7 +111,6 @@ def _state(
                 "version": 1,
                 "path": "00_intake/build_request.yaml",
             },
-            "problem_frame": None,
             "product_contract": None,
             "run_state": {
                 "artifact_id": "run-state",
@@ -123,7 +121,6 @@ def _state(
         },
         "control": {
             "semantic_role_boundary": control_revision,
-            "intent_realization": "1.0",
             "verification_validation_identity": None,
         },
         "repair": {
@@ -194,7 +191,7 @@ def initialize(project_root: Path, request_path: Path, run_id: str | None, times
     revision_baseline: dict[str, Any] | None = None
     handoff = request.get("handoff")
     if not isinstance(handoff, dict) or handoff.get("next_stage") != "contract":
-        return {"ok": False, "diagnostics": [{"code": "INTAKE_ROUTE", "path": "$.handoff.next_stage", "message": "new Workflow B requests must explicitly select contract; cite any prepared inputs in source_context"}], "data": {}}
+        return {"ok": False, "diagnostics": [{"code": "INTAKE_ROUTE", "path": "$.handoff.next_stage", "message": "new requests must explicitly select contract; cite any prepared inputs in source_context"}], "data": {}}
     if project.get("request_kind") == "REVISION":
         baseline_result = resolve_revision_baseline(project_root, request)
         if not baseline_result.ok:
@@ -223,7 +220,6 @@ def initialize(project_root: Path, request_path: Path, run_id: str | None, times
     staging = runs_root / f".init-{uuid.uuid4().hex[:8]}"
     stage_directories = [
         "00_intake",
-        "10_framing",
         "20_contract",
         "30_execution",
         "40_verification",
@@ -278,7 +274,7 @@ def initialize(project_root: Path, request_path: Path, run_id: str | None, times
 
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
-        description="Create one non-overwriting Workflow B run from an active build request.",
+        description="Create one non-overwriting delivery run from an active build request.",
     )
     parser.add_argument(
         "--project-root",
@@ -287,7 +283,7 @@ def build_parser() -> argparse.ArgumentParser:
     )
     parser.add_argument("--request", required=True, help="Active build request under the project root with handoff.next_stage set to contract.")
     parser.add_argument("--run-id", help="Optional run ID; defaults to project.project_id.")
-    parser.add_argument("--dispatch-root-id", help="Opt new Workflow B assignments into host identity checks using this host-issued Root identity.")
+    parser.add_argument("--dispatch-root-id", help="Bind new assignments to host identity checks using this host-issued Root identity.")
     parser.add_argument("--control-revision", choices=SUPPORTED_BOUNDARY_REVISIONS, default="1.2", help="Boundary control revision: default 1.2 procedure-bound submissions; explicitly select 1.0 for legacy control, or 1.1 for earlier submission control. New runs only; existing runs are never migrated.")
     parser.add_argument("--timestamp", help="Timezone-aware ISO 8601 initialization timestamp; defaults to current UTC.")
     parser.add_argument("--format", choices=("human", "json"), default="human", help="Output format.")

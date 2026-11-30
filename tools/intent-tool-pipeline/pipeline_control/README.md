@@ -1,35 +1,19 @@
 # Deterministic Pipeline Control Plane
 
-## Purpose
+`pipeline_ops.py` validates artifacts and state transitions, audits semantic
+writes, runs tests, builds and inspects ZIPs, and prepares independent
+verification evidence. Root owns orchestration and release. Contractor and
+Verifier supply semantic judgments.
 
-New runs default to control `1.2`, requiring workflow-owned procedure assignments;
-explicit `--control-revision 1.2` has the same result. `load-role-assignment` is read-only and
-returns mandatory procedure bodies, bound inputs, exact outputs and result
-binding. Registration/forward mutations reject missing, mismatched or stale
-binding; matching historical receipt replay retains its original procedure bytes.
-See [the binding contract](../docs/contracts/procedure-binding.md) and
-[assignment entry](../../../.agents/skills/build-tool-pipeline/references/assignment-entry.md).
-The user-authorized post-S7 override `ITP-20261101-DEFAULT12` (2026-11-01)
-sets that new-run default; explicit compatible `1.1` remains and new legacy
-`1.0` requires explicit selection. Existing runs retain their recorded control.
-S7 (`ITP-20261101-ARTIFACT-S7`, 2026-11-01) publishes the
-[operating and recovery procedure](../docs/contracts/agent-rollout.md).
+## Submission and round controls
 
-This package implements the deterministic control plane of the Codex-native product-delivery framework. It moves artifact structure checks, semantic-role mutation audits, Root-controlled artifact activation, contract traceability, run-state transitions, test execution, deterministic ZIP creation, and archive inspection out of LLM reasoning.
+The initializer defaults to control `1.2` and accepts explicit `1.1` or `1.0`.
+Controls `1.1` and `1.2` use exact submissions, recoverable registrations and
+repair ledgers. Control `1.2` also requires registry-bound procedures and result
+binding. Use the [artifact protocol](../docs/contracts/agent-artifact-protocol.md),
+[binding contract](../docs/contracts/procedure-binding.md) and
+[run setup and recovery procedure](../docs/contracts/agent-rollout.md).
 
-The utility does not invoke an LLM, select an agent, make semantic product decisions, or replace independent verification. Root remains the orchestration and release owner.
-
-## Selected submission and round controls
-
-The [S1 control protocol](../docs/contracts/agent-artifact-protocol.md) defines
-the selected submission/round interface; `1.2` adds procedure binding.
-The protocol's original staged status describes S1 design provenance.
-Use the [operating procedure](../docs/contracts/agent-rollout.md) for selection,
-assignment, recovery and rollback, including the post-S7 default override.
-
-Initializer `--control-revision 1.1` explicitly selects exact
-assignments and recoverable registration. The initializer default is `1.2`;
-`--control-revision 1.0` explicitly selects legacy new-run behavior.
 `role-boundary start --artifact KEY --input-ref FILE` binds the derived next
 version, mandatory inputs and optional additional local inputs. Use the returned
 `submission_path` exactly; only that file and the selected Verifier's invocation
@@ -40,8 +24,8 @@ Call existing `finalize-semantic-return` with the assignment's role, invocation,
 baseline, source path and mandatory `--expected-source-sha256`. It compares
 captured bytes with the expected identity, audits the write, validates input
 currency and body, then registers a receipt with the canonical reference.
-Selected `persist-artifact` is rejected. Legacy finalization remains supported;
-an explicitly supplied expected digest is checked there too.
+`persist-artifact` is available under control `1.0`. Finalization under `1.0`
+checks the expected digest when Root supplies it.
 
 If registration is interrupted, reissue the same finalization request. A matching
 committed request returns its receipt with `replayed: true`; `is_current: false`
@@ -67,7 +51,7 @@ authority until independent re-verification.
 Evidence-only recovery requires an attributable unchanged contract, packaged
 source and archive. Unknown subject identity is not equality. Recovery cannot
 hide contract/source drift or substitute an old report for a fresh verdict.
-Post-verification brief/contract assignments require an in-progress round.
+Post-verification contract assignments require an in-progress round.
 
 Four rounds are initially available. A passing fourth result can proceed
 through ordinary gates; a fifth modification cannot start automatically.
@@ -80,7 +64,7 @@ product verification report. Finish the audit before requesting user approval.
 
 After evidence-only recovery, the latest report must have an authenticated
 unchanged-subject lineage to the exhausted round's original result; see the
-[S3 recovery clarification](../docs/contracts/round-recovery-clarification.md).
+[threshold review recovery rules](../docs/contracts/round-recovery-clarification.md).
 The completed round's original result is never rewritten.
 
 A bounded recommendation records `schema_version: "1.0"`,
@@ -108,80 +92,20 @@ then atomically adds the approved allowance while retaining every prior round.
 Identical resolution replay cannot add it twice. Missing, stale, denied or
 intent-changing authorization does not raise the ceiling.
 
-S7 publishes selected operation after integrated role and rollout review. Verify
-effective role loading and exact-file permission in the operating installation;
-static configuration alone is insufficient. Models, reasoning, independence and
-delegation boundaries remain unchanged, and unbound role selection grants no
-write permission. Retain a compatible installation before procedure-byte updates
-or rollback. Recover interrupted work against original paths, then obtain fresh
-owner bindings before forward use. Never rewrite prior evidence or receipts.
-No existing-run migration, framework/product release, baseline promotion or
-additional-round permission follows from S7 or the default override. Existing
-legacy runs keep `1.0`; new runs default to `1.2`.
+## Intake
 
-## Workflow B intake and historical framing
+Set `build_request.handoff.next_stage: contract`. Supply original intent and any
+prepared handoff in `source_context`. The initializer binds the exact request
+bytes. Contract adoption and forward gates verify consumed versions and hashes.
 
-New runs require `build_request.handoff.next_stage: contract`. Include existing
-prepared material in the request's `source_context`. New runs leave framing
-`PENDING` and the active `problem_frame` null. The initializer still records
-`control.intent_realization: "1.0"` for compatibility.
+Before completed release, candidate reconciliation compares packaged source
+entries with manifest hashes and sizes. Baseline checks for a completed release
+use the retained archive and evidence identities. A later authorized source
+change for a new revision does not modify the completed release.
 
-Workflow A is retired. `validate-run` checks historical framing records using
-their original owner, hashes and provenance. A valid, previously completed frame
-can serve as fixed input for downstream Workflow B on the same run. Preserve
-the recorded route, owner and frame identity. See the
-[archived realization procedure](../../../.agents/retired/intent-realization/SKILL.md)
-for historical reference.
+## Entry point and requirements
 
-## Entry Point and Requirements
-
-### Two-workflow control revision — TW-20260913, 2026-09-13
-
-Historical revision account. Use the current intake rules above.
-
-S7 compatibility annotation (2026-11-01): this retained revision account describes
-the legacy two-attempt repair path. Selected `1.1`/`1.2` instead uses the
-Root-owned round controls above, including authorized repair after a PASS before
-completed release. No historical evidence or legacy allowance is changed.
-
-Trigger: practical product revisions motivated separate intent preparation and
-implementation intake. `workflow.py` now derives direct B solely from canonical
-`build_request.handoff.next_stage: contract` with a bound request identity. A's
-prepared run resumes at Contractor; direct B keeps unused framing PENDING/null.
-Contextual validation, transitions, semantic adoption, exact-baseline resolution
-and verifier preparation share this route. State-only validation stays strict.
-
-New requests are hash-bound on initialization. New contracts name consumed request
-and applicable brief versions/hashes; declared local intent/delegation snapshots
-are checked. Stale sources block adoption/progression while intermediate owner
-correction remains possible. Captured returned bytes are parsed, validated and
-persisted consistently. Existing unbound runs retain their interface and owners.
-
-A recorded exact-report bounce-back can reopen prior verification PASS before
-completed release. It sets verification IN_PROGRESS and incomplete release PENDING,
-retains the old candidate basis, and requires a fresh independent verdict. A
-contract/candidate change requires normal failed/blocked verification → repair;
-that transition clears the binding and increments the unchanged maximum of two.
-Completed release cannot reopen. No new agent, harness, status enum or repair credit.
-
-Before completed release, candidate reconciliation also compares packaged canonical
-source entries with existing manifest hashes/sizes through the same source check
-used by verifier preparation. Completed baseline validation keeps its immutable
-archive basis: live source changes for a subsequent revision do not invalidate
-the old release. Non-packaged additions are outside this source-inventory check.
-
-Principal components: workflow/state/validation, semantic finalization, initializer,
-boundary and harness inputs, revision resolution, skills/configs and routing docs.
-Compatibility and migration: no rewrite of historical runs; direct B is explicit
-for newly bound requests. Operational commands are in the
-[gate map](../../../.agents/skills/build-tool-pipeline/references/gate-map.md).
-Completed regression/trial evidence and known limitations are recorded in the
-[authoritative revision review (source history)](../docs/provenance.md).
-The earlier intent-realization record mentioned above was already deleted in the
-user's working tree; this revision preserves that deletion and does not restore
-or silently rewrite its historical claims.
-
-Run these command examples from `tools/intent-tool-pipeline/` using the Nexus_AI root virtual environment:
+Run these command examples from `tools/intent-tool-pipeline/` using the repository-root virtual environment:
 
 ```powershell
 ..\..\.venv\Scripts\python.exe pipeline_ops.py -h
@@ -216,15 +140,15 @@ The framework hierarchy remains fixed and is not configurable through a test or 
 ```text
 workspace/build_runs/<project_id>/
   00_intake/build_request.yaml
-  10_framing/problem_frame.md
   20_contract/product_contract.yaml
   30_execution/run_state.json
   30_execution/test_results.json       # active summary generated by run-tests
   30_execution/test_attempts/<attempt-id>/test_results.json
   30_execution/role_boundary/           # mutation baselines, results, and latest-role status
   30_execution/semantic_finalize/failed_attempts/<attempt-id>.json
+  30_execution/semantic_finalize/tx/<audit-id>.json
   40_verification/verification_report.md
-  40_verification/probes/               # only semantic-agent write allowance (verifier)
+  40_verification/probes/               # assigned Verifier probes
   40_verification/harness/attempts/<attempt-id>/
   40_verification/harness/cleanup/<attempt-id>.json
   40_verification/harness/latest.json
@@ -232,7 +156,7 @@ workspace/build_runs/<project_id>/
   50_release/package_inspection.json    # PENDING after package; PASS/FAIL after inspection
 ```
 
-Test attempts, boundary/finalize records, harness attempts, cleanup records, and release evidence are durable deterministic outputs. Verification command workspaces instead use a bounded short-lived OS temporary namespace. None of these files adds a semantic owner or replaces the five artifact-contract 1.0 coordination artifacts.
+Test attempts, boundary/finalize records, harness attempts, cleanup records, and release evidence are durable deterministic outputs. Verification command workspaces instead use a bounded short-lived OS temporary namespace. The four coordination artifacts and their owners are defined in the [artifact contract](../docs/contracts/README.md).
 
 ## Revision Initialization
 
@@ -249,9 +173,9 @@ Before it creates a run directory, the initializer resolves exactly one complete
   --run-dir workspace/build_runs/<run_id>
 ```
 
-Checks the six fixed stage directories, required artifacts for the recorded stage, common metadata, supported schema major version, active artifact ID/version/path/hash/provenance agreement (including the run-state artifact's self-version), matching role-boundary PASS evidence, Markdown heading order, run-state namespaces, gate evidence, bounce-back provenance, repair limits, blocker/approval consistency, contract traceability, verification coverage, release reconciliation, and false READY/release claims. For `REVISION` runs it also re-resolves the exact completed baseline and rejects missing or hash-drifted contract, report, manifest, inspection, or archive evidence. Once a revision contract is active, it verifies exact unchanged requirement bundles and complete, disjoint baseline/current impact coverage.
+Checks the fixed run directories, required artifacts for the recorded stage, common metadata, supported schema major version, active artifact ID/version/path/hash/provenance agreement (including the run-state artifact's self-version), matching role-boundary PASS evidence, Markdown heading order, run-state namespaces, gate evidence, bounce-back provenance, repair limits, blocker/approval consistency, contract traceability, verification coverage, release reconciliation, and false READY/release claims. For `REVISION` runs it also re-resolves the exact completed baseline and rejects missing or hash-drifted contract, report, manifest, inspection, or archive evidence. Once a revision contract is active, it verifies exact unchanged requirement bundles and complete, disjoint baseline/current impact coverage.
 
-An early-stage run may leave downstream active artifact references null. At contract and verification, `IN_PROGRESS` allows the owning artifact to be null before `finalize-semantic-return` registers it. Terminal `PASSED`, `FAILED`, or `BLOCKED` semantic stages require their corresponding active artifact. The same validation rule applies to recorded historical framing stages. Release requires the registered verification report as soon as release is non-pending.
+An early-stage run may leave downstream active artifact references null. At contract and verification, `IN_PROGRESS` allows the owning artifact to be null before `finalize-semantic-return` registers it. Terminal `PASSED`, `FAILED`, or `BLOCKED` semantic stages require their corresponding active artifact. Release requires the registered verification report as soon as release is non-pending.
 
 ### `validate-contract`
 
@@ -278,9 +202,9 @@ This is structural validation. It cannot decide whether prose captures the user'
 
 The command validates the existing state, checks the transition, updates the target stage and gate, increments the run-state artifact version, sets `updated_at`, and atomically replaces `run_state.json`. If any check fails, the state file is unchanged.
 
-For a registered verifier report, use `--to-stage verification --from-verifier` with the regular run, rationale, next action and evidence arguments. Omit both explicit status flags. The shared transition checks map READY with complete all-PASS coverage to PASSED, NOT_READY to FAILED, and UNVERIFIED to BLOCKED. An explicit terminal request must match the same verdict. Selected-control replay uses the existing round and receipt rules. A historical snapshot that disagrees with its report remains readable. A terminal replay of that conflict is rejected and leaves the snapshot untouched.
+For a registered verifier report, use `--to-stage verification --from-verifier` with the regular run, rationale, next action and evidence arguments. Omit both explicit status flags. The shared transition checks map READY with complete all-PASS coverage to PASSED, NOT_READY to FAILED, and UNVERIFIED to BLOCKED. An explicit terminal request must match the same verdict. Controls `1.1` and `1.2` reject a terminal replay that conflicts with the retained verdict.
 
-New Workflow B runs follow this sequence:
+The stage sequence is shown below.
 
 ```text
 intake -> contract -> repository_analysis -> implementation -> verification -> release
@@ -290,9 +214,9 @@ intake -> contract -> repository_analysis -> implementation -> verification -> r
 Important controls:
 
 - Normal advancement requires the current stage and gate to be `PASSED`. Completing implementation and advancing from implementation to verification require passing canonical test evidence bound to the test plan.
-- A semantic stage cannot be recorded as `PASSED`, or used as an advancement prerequisite, unless its owning artifact carries the required machine-readable readiness result: intake handoff `PASS`, framing completion `PASS`, contract readiness `PASS`, or verification overall `READY`.
+- A semantic stage cannot be recorded as `PASSED`, or used as an advancement prerequisite, unless its owning artifact carries the required machine-readable readiness result: intake handoff `PASS`, contract readiness `PASS`, or verification overall `READY`.
 - These checks enforce the declared result; deciding whether the supporting prose deserves that result remains semantic work.
-- Under legacy control, `verification -> repair` requires verification `FAILED` or `BLOCKED`, `--failure-ref`, and an available repair attempt; entering repair increments `active_attempt`. Selected control also permits a prior PASS before completed release on an attributable authorized modification request, reserving one round as described above.
+- Under control `1.0`, `verification -> repair` requires verification `FAILED` or `BLOCKED`, `--failure-ref`, and an available repair attempt; entering repair increments `active_attempt`. Selected control also permits a prior PASS before completed release on an attributable authorized modification request, reserving one round as described above.
 - `repair -> verification` requires a resolved implementation-defect or contract-contradiction bounce-back with an allowed retry and non-empty change basis.
 - A `PASSED` gate requires one or more `--evidence-ref` values.
 - A stage cannot pass while an applicable blocking record or pending approval remains.
@@ -360,15 +284,15 @@ Create always assigns the next `BB-###` identifier and produces an `OPEN` event 
 
 ### `role-boundary`
 
-Start the audit immediately before a semantic/read-only role invocation. This
-example uses legacy boundary control `1.0`; selected artifact/review invocations
-require the assignment arguments and exact scopes described above:
+Start the audit immediately before the role invocation. A read-only explorer
+uses the start/finish pair below. Semantic assignments under `1.1` and `1.2`
+also need an artifact or threshold-review event.
 
 ```powershell
 ..\..\.venv\Scripts\python.exe pipeline_ops.py --format json role-boundary start `
   --run-dir workspace/build_runs/<run_id> `
-  --role independent_verifier `
-  --invocation-ref verifier-attempt-1
+  --role explorer `
+  --invocation-ref explore-1
 ```
 
 Retain `data.baseline_sha256`, invoke the role serially, and finish with the same role/reference:
@@ -376,22 +300,44 @@ Retain `data.baseline_sha256`, invoke the role serially, and finish with the sam
 ```powershell
 ..\..\.venv\Scripts\python.exe pipeline_ops.py --format json role-boundary finish `
   --run-dir workspace/build_runs/<run_id> `
-  --role independent_verifier `
-  --invocation-ref verifier-attempt-1 `
+  --role explorer `
+  --invocation-ref explore-1 `
   --baseline-sha256 <start-result-sha256>
 ```
 
-Policies are derived from role and selected invocation and classified as `PROTECTED`, `ALLOWED_DURABLE`, `ALLOWED_EPHEMERAL`, or `EXCLUDED_BY_POLICY`. Under legacy control, `product_contract_agent` and `explorer` have no run write allowance, and `independent_verifier` may write only ephemeral `40_verification/probes/**`. Selected control adds only the assigned noncanonical file and the Verifier's exact invocation probe scope; process review permits only its exact review file. Protected files retain SHA-256/size/mode, while allowed roots retain root and reparse identity without recursively hashing ordinary descendants. The diff still detects protected create, content modification/overwrite, truncation, delete, and rename. A reparse path under an allowed root must resolve inside that root, and protected disappearance or unreadability fails the audit. Ephemeral descendant churn is permitted. Legacy baselines without the explicit path-policy block remain finish-compatible.
+Policies are derived from role and selected invocation and classified as `PROTECTED`, `ALLOWED_DURABLE`, `ALLOWED_EPHEMERAL`, or `EXCLUDED_BY_POLICY`. Under control `1.0`, `product_contract_agent` and `explorer` have no run write allowance, and `independent_verifier` may write only ephemeral `40_verification/probes/**`. Selected control adds only the assigned noncanonical file and the Verifier's exact invocation probe scope; process review permits only its exact review file. Protected files retain SHA-256/size/mode, while allowed roots retain root and reparse identity without recursively hashing ordinary descendants. The diff still detects protected create, content modification/overwrite, truncation, delete, and rename. A reparse path under an allowed root must resolve inside that root, and protected disappearance or unreadability fails the audit. Ephemeral descendant churn is permitted.
 
 `finish` writes immutable per-invocation evidence plus a latest-result index. Unauthorized mutation returns `BOUNDARY_VIOLATION`, and if the invocation changed/deleted `run_state.json`, the command restores its exact baseline bytes before returning. `update-state` refuses PASS or advancement while any role's latest result is a violation. Contain the filesystem changes and run a new audited invocation with a new reference; a later PASS supersedes that role's latest status without deleting the original violation evidence.
 
 The baseline file is hash-bound through the value returned by `start`. This is a deterministic accidental/instruction-failure control for the trusted, serial, local operating model, not an adversarial tamper-proof audit store or OS permission sandbox.
 
+### `load-role-assignment`
+
+For `1.2`, the assigned executor calls this read-only command with the run path,
+role, invocation and baseline digest. It returns the bound procedure bodies,
+input identities, exact output path and `required_result_binding`.
+
+```powershell
+..\..\.venv\Scripts\python.exe pipeline_ops.py --format json load-role-assignment `
+  --run-dir workspace/build_runs/<run_id> `
+  --role product_contract_agent `
+  --invocation-ref contract-attempt-1 `
+  --baseline-sha256 <start-result-sha256>
+```
+
+### `record-participant`
+
+On a dispatch-bound `1.2` run, record each implementation, integration and repair
+participant's host identity before the work. Pass `--agent-id` and `--activity`
+with `implement`, `integrate` or `repair`. Verifier assignment rejects Root and
+candidate participants. The [semantic executor procedure](../../../.agents/skills/build-tool-pipeline/references/invocation.md#select-semantic-executors)
+explains how to retain host dispatch and return evidence.
+
 ### `finalize-semantic-return`
 
-This is the activation path after `role-boundary start` and completion of the
-semantic body. The example shows legacy returned-body transport; selected calls
-use the exact assigned source and mandatory `--expected-source-sha256` above:
+After the executor completes its assigned body, Root registers the exact file.
+Controls `1.1` and `1.2` require `--expected-source-sha256`. Dispatch-bound
+registration also requires matching host return evidence through `--return-ref`.
 
 ```powershell
 ..\..\.venv\Scripts\python.exe pipeline_ops.py --format json finalize-semantic-return `
@@ -400,14 +346,16 @@ use the exact assigned source and mandatory `--expected-source-sha256` above:
   --role product_contract_agent `
   --invocation-ref contract-attempt-1 `
   --baseline-sha256 <start-result-sha256> `
-  --source workspace/artifacts/<domain>/product_contract.returned.yaml
+  --source <assigned-submission-path> `
+  --expected-source-sha256 <submission-sha256>
 ```
 
 The command preflights source containment, role ownership, and semantic structure; finishes the matching mutation audit; archives an existing canonical version; atomically writes and activates the exact returned bytes; and validates the complete run. Any artifact, state, or post-validation failure restores the prior canonical bytes and run state. Structured failures are retained under `30_execution/semantic_finalize/failed_attempts/`. Invalid semantic content is rejected, never repaired or reinterpreted by the command.
 
-### `persist-artifact` (legacy compatibility composition)
+### `persist-artifact` for control `1.0`
 
-For legacy control only, after a matching boundary PASS, Root stores the semantic role's complete returned body at a separate repository path and runs. Selected control rejects this command:
+After a matching boundary PASS under `1.0`, Root saves the complete returned
+body at a separate project path and registers it.
 
 ```powershell
 ..\..\.venv\Scripts\python.exe pipeline_ops.py --format json persist-artifact `
@@ -418,11 +366,11 @@ For legacy control only, after a matching boundary PASS, Root stores the semanti
   --boundary-evidence-ref workspace/build_runs/<run_id>/30_execution/role_boundary/results/<audit-id>.json
 ```
 
-Workflow B supports `product_contract` and `verification_report`. The source must not be the canonical active path. The command requires a new boundary-control run, a latest matching boundary PASS, the expected artifact ID, complete structural validity, and exact next version. It archives an existing active version, writes a same-directory temporary payload, verifies SHA-256, atomically replaces the canonical file, then atomically activates version/path/hash/semantic owner/Root persistence owner/source invocation/boundary evidence in `run_state.json`. If state activation or post-validation fails, it attempts bounded restoration of the prior state and canonical bytes.
+Use this command for `product_contract` or `verification_report`. The source must not be the canonical active path. The command requires a new boundary-control run, a latest matching boundary PASS, the expected artifact ID, complete structural validity, and exact next version. It archives an existing active version, writes a same-directory temporary payload, verifies SHA-256, atomically replaces the canonical file, then atomically activates version/path/hash/semantic owner/Root persistence owner/source invocation/boundary evidence in `run_state.json`. If state activation or post-validation fails, it attempts bounded restoration of the prior state and canonical bytes.
 
 Registration is a normal semantic-stage lifecycle transition, not a validation exception. Before registration, an owning stage may be `IN_PROGRESS` with a null active reference. The command validates that pre-state, constructs the complete registered candidate state, validates it under the same run invariants, and only then commits the canonical bytes and active reference. A terminal semantic stage can never rely on an unregistered document.
 
-Filesystem presence alone never activates a semantic artifact. `role-boundary finish` plus `persist-artifact` remains available for legacy orchestration and diagnostics; selected control rejects `persist-artifact`. New runs should use `finalize-semantic-return` so audit completion and activation cannot be misordered. Existing completed run-state `1.0` records remain readable but are not implicitly upgraded; new initializations use run-state `1.1` and this activation protocol.
+Use `finalize-semantic-return` for the combined audit and registration operation.
 
 ### `run-tests`
 
@@ -505,7 +453,7 @@ The shell-free plan binds the active contract, release manifest, package inspect
 
 Before the independent verifier is invoked, a null current verification report is expected and does not block `prepare-verification`. The active build request, product contract, run state, canonical source, manifest, inspection, and archive remain mandatory protected inputs. For a run continuing from a valid completed frame, the retained frame is also protected. If an already active verification report exists during a later preparation attempt, the harness protects its exact identity; malformed non-null report entries and report mutations fail closed.
 
-Harness success is deterministic evidence only: every result declares `independent_verifier_judgment: NOT_PERFORMED`. The independent verifier must still inspect the exact candidate and may reject the supplied evidence. Additional probes are confined to legacy `40_verification/probes/**` or, for selected control, only its assigned `40_verification/probes/<audit-id>/` directory.
+Harness success is deterministic evidence only: every result declares `independent_verifier_judgment: NOT_PERFORMED`. The independent verifier must still inspect the exact candidate and may reject the supplied evidence. Additional probes are confined to `40_verification/probes/**` under `1.0` or to its assigned `40_verification/probes/<audit-id>/` directory.
 
 ## Example Configuration
 
@@ -530,24 +478,18 @@ Edit paths and command arguments for the active run. The examples are documentat
 
 Producing semantic readiness judgments, external-model authorization, product decisions, verifier conclusions, and user phase approval remains outside these utilities. Once an owning artifact records one of those results, the control plane deterministically enforces its status and reference integrity.
 
-## Migration and Superseded Context
-
-Preserve older engineering/UX handoffs and refer to them descriptively as `SUPERSEDED_CONTEXT`; do not overwrite or promote them into canonical artifacts. That label is not a `source_context.authority` enum: use `REFERENCE_ONLY` unless explicit approval grants stronger authority. Start a new fixed-layout run and reference the old file from its build request instead of copying legacy root-level state or ad hoc frames into active paths.
-
-Completed run-state `1.0`/`1.1` files remain read-compatible and are not auto-upgraded. Existing `role-boundary finish` and `persist-artifact` commands remain available, legacy boundary baselines without `path_policy` use compatibility handling, and old test results are not backfilled with attempts. A historical release without a complete `candidate_binding` remains readable but cannot seed delta mode; an explicit fresh request is required.
-
 ## Limitations and Deferred Work
 
 - Only artifact-contract and utility-plan major version `1` are supported.
-- Validation is imperative rather than published JSON Schema; schema migration tooling remains deferred until observed need.
+- The Python validator defines the accepted artifact structure.
 - Markdown validation checks structure, metadata, requirement result coverage, and readiness consistency, not prose quality.
 - The ZIP writer packages regular files with normalized read permissions; preservation of executable mode bits, empty directories, and symlinks is intentionally unsupported.
-- Concurrent writers to one `run_state.json` are not coordinated beyond atomic replacement; Phase 5 orchestration must retain one state owner.
-- The tool does not invoke roles, author semantic conclusions, create bounce-back resolutions, or create user approvals. `finalize-semantic-return` validates and registers the complete supplied bytes without changing their conclusion: selected calls use the role-authored assigned file and expected digest; legacy calls use Root's unchanged copy of the returned body. `prepare-verification` is not verifier judgment.
+- Concurrent writers to one `run_state.json` are not coordinated beyond atomic replacement; Root coordinates all state writes.
+- The tool does not invoke roles, author semantic conclusions, create bounce-back resolutions, or create user approvals. `finalize-semantic-return` validates and registers the complete supplied bytes without changing their conclusion: selected calls use the role-authored assigned file and expected digest; `1.0` uses Root's unchanged copy of the returned body. `prepare-verification` is not verifier judgment.
 - Per-agent OS write denial, adversarial tamper resistance, concurrent multi-writer transactions, process/container isolation, RBAC, and cryptographic signing remain outside this local trusted-agent revision.
 - Verifier-harness dependency controls inspect argv, inherited environment values, and the executed package entrypoint; recognized Python commands also use CPython audit events. This is not an OS sandbox: native/`ctypes` access and non-Python code that computes or decodes an external path without exposing it through argv, environment, or the entrypoint literal remain outside complete containment, as does network isolation. Protected-input writes are still detected by the identity guard.
 - Delta mode trusts the caller's explicit `scope_classification: BOUNDED`; target and provenance/hash disagreements still deterministically return `FRESH_REQUIRED` before run creation.
-- Read-valid historical runs without a complete verification `candidate_binding` are not eligible delta baselines.
+- Delta baselines require a complete verification `candidate_binding`.
 
 ## Verification
 
@@ -558,138 +500,6 @@ Run the maintained suite with a repository-local pytest temporary root on this W
   --basetemp=test_workspace\framework_boost_full
 ```
 
-The suite covers valid and invalid command fixtures, optimized path-policy boundaries, protected and reparse mutations, ephemeral churn, semantic finalize success and rollback injection, immutable test attempts, exact verifier-harness binding and cleanup, revision baseline drift and impact coverage, release reconciliation, legacy reads, allowed and rejected transitions, deterministic packaging, agent/skill contract parity, subcommand help, JSON diagnostics, and absence of LLM/agent calls.
+The suite covers valid and invalid command fixtures, optimized path-policy boundaries, protected and reparse mutations, ephemeral churn, semantic finalize success and rollback injection, immutable test attempts, exact verifier-harness binding and cleanup, revision baseline drift and impact coverage, release reconciliation, selected controls, allowed and rejected transitions, deterministic packaging, agent/skill contract parity, subcommand help, JSON diagnostics, and absence of LLM/agent calls.
 
-## Revision History
-
-### 1.0.0 — 2026-08-15 — Immutable baseline
-
-- Source request: explicit user request to execute framework development Phase 4,
-  governed by the now-retained
-  `workspace/framework_development/history/legacy/Frame_work_develope.md`, artifact
-  contract `1.0`, and the approved Phase 3 completion baseline.
-- Objective: establish deterministic structural gates, state management, test execution, packaging, and package inspection without LLM execution behavior.
-- Initial interfaces: `pipeline_ops.py` with `validate-run`, `validate-contract`, `update-state`, `run-tests`, `package`, and `inspect-package`.
-- Initial outputs: atomic `run_state.json` updates, `test_results.json`, deterministic ZIP archive, `release_manifest.json`, and `package_inspection.json`.
-- Initial source: `pipeline_control/`, `pipeline_ops.py`, examples, and `tests/test_pipeline_control.py`.
-- Assumptions: artifact contract major version 1 remains authoritative; Root remains the single orchestration/state owner; semantic verification and user approval remain separate.
-
-### 1.0.1 — 2026-08-16 — Phase 4 review repair
-
-- Trigger: user review asked whether deterministic checks had been fully extracted, whether state was an enforcement mechanism rather than a log, and whether test evidence was independently reusable; the user then approved repair.
-- Behavioral differences: stage advancement and stage PASS now require the owning artifact's declared readiness; run-state self-version is synchronized and validated; package specs require contract-bound approval plus mandatory README/source/tests/examples roles; test evidence records its own path, plan hash, and command-attributed artifact snapshots.
-- Main files changed: `validation.py`, `state.py`, `packaging.py`, `test_runner.py`, `evidence.py`, both example plans, the maintained tests, and this README.
-- Compatibility: package specifications and test plans written for 1.0.0 must add `approval` and `artifact_paths`; previously emitted test evidence lacks the new attribution fields and cannot satisfy current release/package gates.
-- Verification: 24 maintained tests passed, including blocked-contract transition rejection, omitted-README-role rejection, unapproved-decision rejection, run-state self-version synchronization, retained evidence attribution, moved-result rejection, and changed-plan rejection. Python compilation and the active Phase 3 contract validation passed; the historical Phase 3 run still fails only for its already-recorded missing `50_release/` directory.
-
-### 1.1.0 — 2026-08-26 — Semantic-role persistence boundary control
-
-- Trigger: Phase 6 Pilot B revise exposed that an `independent_verifier` could write the canonical active report even though the ownership contract made Root the persistence owner.
-- Behavioral differences: new runs use run-state `1.1`; `role-boundary start/finish` records deterministic run mutations and blocks progression after violations; `persist-artifact` is the Root-only semantic activation path; active semantic artifacts carry SHA-256 and provenance; verification PASS captures release-reconciliation identity.
-- Main files changed: `boundary.py`, `artifacts.py`, `io_utils.py`, `validation.py`, `state.py`, `cli.py`, the initializer, maintained tests, skill/gate instructions, artifact-contract documents, and this README.
-- Compatibility: existing completed run-state `1.0` artifacts retain read validation and are not implicitly migrated. New controls do not add RBAC, sandboxing, signing, generalized transactions, or multi-user security behavior.
-- Verification: see the Phase 6 semantic-boundary revision note for the final maintained-suite result and the host-specific symlink fixture status.
-
-### 1.1.1 — 2026-08-31 — Semantic document registration lifecycle repair
-
-- Trigger: the first governed transient-PSIJ revision followed the documented `framing IN_PROGRESS` sequence and exposed a bootstrap deadlock: run validation required an active problem frame before `persist-artifact` could register it. The same run also exposed drift between the problem-framer developer output contract and the validator's required headings.
-- Behavioral differences: framing, contract, and verification now treat `IN_PROGRESS` as the normal document-registration window; terminal semantic states still require their active artifact. The problem-framer contract now includes `Contract Metadata` and `Decisions` in the validator-defined order.
-- Compatibility: no artifact shape or schema version changes. Existing valid run-state `1.0` and `1.1` records remain valid, terminal gates are not weakened, and provenance, boundary, hash, rollback, and release reconciliation controls remain mandatory.
-- Verification: maintained control-plane, agent-contract parity, pipeline-skill, and full framework regression tests cover pre-registration `IN_PROGRESS`, atomic registration, terminal artifact requirements, and heading-order parity.
-
-### 1.2.0 — 2026-09-01 — Pipeline boost-up
-
-- Trigger and source request: implement `workspace/framework_development/pipeline_boostup_plan_20260901.md` step by step without weakening semantic ownership, deterministic gates, independent verification, exact candidate identity, repeatability, or release reconciliation.
-- Behavioral differences: boundary evidence now uses explicit path policies and bounded verifier scratch; `prepare-verification` reconciles and extracts one inspected candidate, records immutable execution/cleanup evidence, guards canonical inputs, rejects undeclared repository dependencies through argv/environment/entrypoint controls and fail-closed CPython auditing, and leaves judgment `NOT_PERFORMED`; `finalize-semantic-return` atomically validates, archives, writes, activates, validates, journals, and rolls back semantic returns; exact-baseline `REVISION` initialization and validation now enforce full completed-run provenance, complete current impact coverage, cycle rejection, and contract/manifest/inspection/archive drift reconciliation through release.
-- Principal components: `boundary.py`, `scratch.py`, `verifier_harness.py`, `artifacts.py`, `revision.py`, `validation.py`, `state.py`, `io_utils.py`, `cli.py`, `test_runner.py`, the run initializer, artifact-contract templates, semantic role contracts, build-pipeline guidance, and maintained regression tests.
-- Compatibility and migration: run-state `1.0` and `1.1` reads and the individual boundary/persistence commands remain supported. Historical releases without a complete verification-time `candidate_binding` remain readable but cannot seed delta mode. Earlier handoffs remain `SUPERSEDED_CONTEXT`, not active artifacts. Verification plans that relied on undeclared repository files, repository-valued inherited environment entries, or Python audit-disable flags now fail and must package or explicitly model their required inputs.
-- Verification and independent review: Root's final fresh full suite passed `164 passed, 3 skipped`; focused harness passed `55 passed, 1 skipped`; documentation/role parity passed. Independent Round 2 passed seven dependency probes, `55 passed, 1 skipped` harness tests, `58 passed, 1 skipped` cross-workstream/parity tests, and the full `164 passed, 3 skipped` suite, and returned `READY`. The duplicate-ZIP warning is an intentional rejection fixture.
-- Known limitations and incomplete checks: three symlink/reparse fixtures were skipped because the current Windows token cannot create symlinks. The verifier harness is a trusted-local error-control boundary, not an adversarial OS/process sandbox; native or `ctypes` access outside CPython audit events, non-Python paths hidden from argv/environment/entrypoint inspection, and network isolation remain outside its claims.
-
-### 1.2.1 — 2026-09-03 — Pre-verifier report lifecycle repair
-
-- Trigger and source request: the PSI-J 3.1 compose/report revision reached an inspected candidate but `prepare-verification` failed because the harness incorrectly required the not-yet-produced current verification report. The causal analysis and approved patch scope are retained in `workspace/framework_development/verifier_harness_lifecycle_patch_plan_20260903.md`.
-- Behavioral differences: harness preparation now accepts a null current verification report while retaining all upstream semantic and candidate guards; an already active report is still protected and malformed non-null entries fail closed. Verification transitions to `PASSED`, `FAILED`, or `BLOCKED` now require a current report before persistence and leave state bytes unchanged when that prerequisite is absent. The generated Python audit guard uses a portable access-mode mask when `os.O_ACCMODE` is unavailable on Windows.
-- Principal components: `verifier_harness.py`, `state.py`, lifecycle and transition regressions in `tests/test_verifier_harness.py` and `tests/test_pipeline_control.py`, build-pipeline documentation parity tests, the build-tool-pipeline skill/gate map, and this README.
-- Compatibility and migration: no command signature, artifact schema, or run-state schema changed. Existing run-state 1.0/1.1 reads and completed runs remain compatible; no placeholder report or historical-artifact migration is required.
-- Verification: Root's repaired full maintained suite passed `174 passed, 3 skipped`; the warning is the intentional duplicate-ZIP rejection fixture. Independent Round 1 found and retained the terminal-transition atomicity defect as `NOT_READY`. After repair, independent Round 2 ran a fixture-independent raw public lifecycle through release, passed a 13-test focused regression, satisfied `PATCH-ACC-001` through `PATCH-ACC-012`, and returned `READY`. Round 3 demonstrated `NamedTemporaryFile` with the active audit handshake on Windows, confirmed a dynamically constructed forbidden external read still fails closed, passed five focused regressions, and retained `READY`.
-- Known limitations and incomplete checks: verifier-owned deeply nested Windows test paths can exceed legacy path limits; shortened verifier-owned identifiers reproduced the same relevant scenarios successfully. The existing trusted-local harness and symlink-privilege limitations remain unchanged.
-
-### 1.2.2 — 2026-09-07 — Pipeline semantic-agent model change
-
-- Trigger: user request to move every pipeline custom semantic agent from GPT-6
-  Astra to GPT-5.6 Sol.
-- Behavioral differences: `problem_framer`, `product_contract_agent`, and
-  `independent_verifier` now select `gpt-5.6-sol` while retaining `high`
-  reasoning effort, their existing role instructions, sandbox modes, ownership
-  boundaries, and delegation prohibition.
-- Principal components: the three `.codex/agents/*.toml` semantic-role
-  definitions, agent configuration regression coverage, and this framework
-  revision record.
-- Compatibility and migration: pipeline artifacts, schemas, commands, role
-  names, and completed runs are unchanged. New role invocations use the revised
-  model after the Codex project configuration is reloaded.
-- Verification: TOML parsing confirmed all three roles select `gpt-5.6-sol`
-  with `high` reasoning and retain their prior sandbox modes. The focused agent-
-  delegation suite passed 7 tests. The full maintained framework suite passed
-  176 tests with 3 expected skips; its one warning came from the intentional
-  duplicate-ZIP rejection fixture.
-- Known limitation: an already-running agent invocation retains the model with
-  which it started; the setting applies when a new invocation loads the updated
-  project configuration.
-
-### 1.2.3 — 2026-09-24 — GPT-6 Sol semantic-agent migration
-
-- Trigger: user request to replace remaining GPT-5.6 Sol custom-agent model
-  selections with GPT-6 Sol at high reasoning effort.
-- Behavioral differences: `problem_framer`, `product_contract_agent`, and
-  `independent_verifier` now select `gpt-6-sol`; all three retain `high`
-  reasoning effort and their existing role, sandbox, ownership, and delegation
-  boundaries. `intent_realizer` remains on `gpt-6-astra` / `high`.
-- Principal components: the three `.codex/agents/*.toml` semantic-role
-  definitions, agent-configuration regression expectations, and this revision
-  record.
-- Compatibility and migration: artifact schemas, commands, role names, and
-  completed historical evidence are unchanged. New invocations use the revised
-  model after project configuration reload.
-- Verification: the focused agent-delegation policy suite passed 17 tests,
-  including TOML parsing and exact model/effort assertions. Per user direction,
-  no additional full-suite result is required for this configuration-only
-  revision.
-- Known limitation: live model availability and an actual new custom-agent
-  invocation were not exercised; already-running invocations retain their
-  original runtime configuration.
-
-
-### 2026-09-13 — FD-20260913-CLEAN historical-path correction
-
-The user archived completed framework development records and discarded six
-selected mixed/open documents. Earlier revision-history entries above retain
-source paths as recorded at the time; their current retained locations include:
-
-- [Pipeline boost-up plan (source history)](../docs/provenance.md).
-- [Verifier harness lifecycle patch plan (source history)](../docs/provenance.md).
-
-The full old-to-new mapping and user-directed disposal list are in the
-[framework history index (source history)](../docs/provenance.md).
-No control-plane behavior or artifact schema changed. Completed validation for
-this organization-only revision is recorded in the
-[current framework inventory](../docs/current-framework.md).
-
-### 1.2.4 — 2026-10-01 — GPT-6.1 Sol agent selections
-
-- Trigger: user request to replace current GPT-6 Sol agent selections with
-  GPT-6.1 Sol throughout the repository.
-- Behavioral differences: `problem_framer`, `product_contract_agent`, and
-  `independent_verifier` now select `gpt-6.1-sol`. Root's fallback subagent
-  model and worker Sol allowlist entry also select `gpt-6.1-sol`.
-- Components: `.codex/config.toml`, three semantic-agent TOMLs, `AGENTS.md`,
-  agent-delegation regression expectations, and repository policy history
-  (`AM-20261001` in `workspace/framework_development/REPO_HISTORY.md`).
-- Compatibility/migration: reasoning effort, other models, role instructions,
-  sandbox modes, concurrency, delegation restrictions, schemas, and historical
-  evidence are preserved. New invocations load the updated configuration.
-- Verification: repository `.venv` agent-delegation policy suite passed 17
-  tests, including TOML parsing and exact model/effort assertions.
-- Limitations: live model invocation and the full framework suite were not run;
-  already-running invocations retain their original model.
+For release history, see the [component changelog](../CHANGELOG.md).

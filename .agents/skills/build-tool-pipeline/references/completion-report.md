@@ -51,17 +51,15 @@ Do not use a delivered outcome unless the release stage and gate passed. Do not 
 
 Name the run, active request version, contract version, target path, requested deliverables, included scope, and exclusions. State `NEW_PRODUCT` or `REVISION`. For a revision, report the exact baseline run/archive/contract/report references and SHA-256 values, `BOUNDED` scope classification, requested changes, explicit non-changes, feedback evidence, and whether baseline revalidation remained current. Never describe `SUPERSEDED_CONTEXT` as a `source_context.authority` value.
 
-State the B intake rationale and record the consumed source, supplied handoff
-and delegation identities. If B continued after completed historical framing,
-identify the retained frame and its original owner.
+State the intake rationale and identify consumed sources, supplied handoffs and
+delegated decisions.
 
 ### Delivered Artifacts
 
-List the product source, documentation, tests, examples, complete current frame and contract, build-run artifacts, and release archive. Use repository-relative paths and identify anything requested but not delivered. For a revision, identify `revision_control` and retained semantic history; do not present a delta fragment as the current frame or contract.
-
-New B runs report the compatibility framing stage and gate as `PENDING`.
-A continuing historical run lists any completed frame under its recorded
-identity and uses the actual historical stage status.
+List the product source, documentation, tests, examples, registered contract,
+build-run artifacts and release archive. Use repository-relative paths and
+identify any outstanding deliverable. For revisions, identify `revision_control`,
+the full current contract and its retained history.
 
 ### Gate Results
 
@@ -71,16 +69,12 @@ Report every fixed stage, status, and primary evidence reference. Include each d
 
 List the governed role, invocation reference, boundary baseline and result,
 input versions, return and persisted output version for each semantic invocation.
-For dispatch-bound B, include the actual executor type and host-issued identity,
+For dispatch-bound runs, include the actual executor type and host-issued identity,
 dispatch and return evidence references, implementation participants, and
 the verifier receipt's contract and candidate digests. If verification remains
-pending, record why an eligible executor was unavailable. Preserve the recorded
-legacy role in historical runs. Include an explorer when it materially
+pending, record why an eligible executor was unavailable. Include an explorer when it materially
 contributed evidence. If bounded implementation work was delegated, include
 its ownership and integrated result.
-
-List actual B invocations under the current run. Cite any historical framing
-invocation as retained evidence.
 
 ### Decisions and Escalations
 

@@ -34,8 +34,8 @@ pure preflight, retaining their existing provenance and transition checks.
     if diagnostics or not state_path.is_file():
         return diagnostics
     from .procedures import active_procedure_diagnostics
-    from .workflow import workflow_b_intake_diagnostics
+    from .workflow import intake_identity_diagnostics
 
     state = read_structured(state_path)
-    diagnostics = workflow_b_intake_diagnostics(project_root, run_dir, state)
+    diagnostics = intake_identity_diagnostics(project_root, run_dir, state)
     return diagnostics or active_procedure_diagnostics(project_root, run_dir, state, current=True)

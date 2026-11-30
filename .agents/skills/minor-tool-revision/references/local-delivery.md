@@ -83,7 +83,7 @@ Run from `tools/intent-tool-pipeline/` using the repository virtual environment.
 
 `--check-source` compares declared inventory to current authoritative files. Omit it when checking immutable historical delivery bytes after source legitimately advances. Historical checks still verify package and retained evidence. A successful `--target` check writes no installation files or backup.
 
-## History and next B intake
+## History and future governed intake
 
 Append authoritative tool history, including package-only deliveries. Discovery reads `REVISION_HISTORY.md`, `CHANGELOG.md`, and `README.md` at the source root; use the owning tool's authoritative file or labeled README section among these, and preserve its existing history conventions. Retain date/revision, scope, compatibility, checks and limitations, plus `Disposition: PRE_EXISTING_DELTA_NOT_VERIFIED_BASELINE` and this exact link syntax:
 
@@ -99,7 +99,7 @@ Before B initialization, collect marked history and validate every linked record
   --output "<repository-relative-new-receipt.json>"
 ```
 
-Retain exact discovered record content hashes in the build request's existing hash-bound `source_context`; preserve history and relevant delivery evidence as intake/feedback context. For source outside the pipeline project, provide an exact-byte record snapshot inside the project through an existing permitted `source_context` type/authority, with `content_sha256` matching the original JSON. This snapshot is intake evidence, not a competing source tree. The initializer discovers the external authoritative `source.root` through the supplied record and collects its linked history; it does not expand B target or baseline eligibility. It validates discovered records and stores a receipt in the new run without changing governed artifact schemas.
+Retain exact discovered record content hashes in the build request's existing hash-bound `source_context`; preserve history and relevant delivery evidence as intake/feedback context. For source outside the pipeline project, provide an exact-byte record snapshot inside the project through an existing permitted `source_context` type/authority, with `content_sha256` matching the original JSON. This snapshot is intake evidence, not a competing source tree. The initializer discovers the external authoritative `source.root` through the supplied record and collects its linked history; it does not expand the eligible target or baseline. It validates discovered records and stores a receipt in the new run without changing governed artifact schemas.
 
 The receipt uses `schema_version: "1.0"`, `artifact_type: "minor-delivery-intake"`, `method_version`, `source_roots`, hash-bound `history` entries, verified `records`, and `status: "PASS"`. A receipt records deterministic intake checks; it grants no baseline or release authority.
 

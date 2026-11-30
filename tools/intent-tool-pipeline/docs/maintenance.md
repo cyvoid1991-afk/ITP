@@ -24,9 +24,8 @@ not replace governed independent verification or candidate inspection. Record
 unrun checks as `NOT_RUN`.
 
 On Windows, an editor watching repository scratch files can temporarily prevent
-atomic replacement of a ZIP or state file. S6 directly observed a Visual Studio
-Code lock through Windows Restart Manager; the original failing attempts remain
-in its evidence. Preserve the error and identify the lock before classifying it.
+atomic replacement of a ZIP or state file. Preserve the error and identify the
+lock before classifying it.
 For regression checks, keep the same declared Python environment and use a fresh,
 short system-temporary `--basetemp` outside the watched repository if needed.
 Record the actual path and original failure; do not waive assertions, rewrite
@@ -40,11 +39,11 @@ For authorized local source revisions or package-only delivery, use
 Source focused/full tests and package loading/application evidence are separate.
 Retain `PRE_EXISTING_DELTA_NOT_VERIFIED_BASELINE` and link the repository-relative
 manifest from authoritative history using `Local delivery record: ` followed by
-its backtick-enclosed path. The next B intake validates linked records and carries
+its backtick-enclosed path. The next governed intake validates linked records and carries
 their cumulative scope without relaxing exact-baseline or release gates.
 
 Docs-only local corrections do not modify old releases. A requested formal
-documentation release follows Workflow B. The
+documentation release uses governed delivery. The
 [optional-workflows reference](../../../.agents/skills/intent-tool-pipeline/references/optional-workflows.md)
 describes the pre-package documentation assessment. Preserve original source
 manifests, run-specific hashes and candidate identities; do not refresh evidence

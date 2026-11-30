@@ -76,9 +76,8 @@ def _compatible_copy(root):
     shutil.copytree(TOOL / "pipeline_control", target / "pipeline_control",
                     ignore=shutil.ignore_patterns("__pycache__", "*.pyc"))
     assets = set(procedures.COMMON + procedures.HOST_ASSETS)
-    for workflow, _, _, required in procedures.REGISTRY.values():
-        if workflow == "B":
-            assets.update(required)
+    for _, _, _, required in procedures.REGISTRY.values():
+        assets.update(required)
     for namespace, relative in assets:
         source = procedures.procedure_path(namespace, relative)
         destination = (installed / ".agents" if namespace == "agents" else target) / relative
@@ -97,7 +96,6 @@ def _initialize(project, *, revision=None, installation=REPO):
     project.mkdir(exist_ok=True)
     request = _build_request()
     request["project"]["project_id"] = "s6"
-    request["handoff"]["next_stage"] = "contract"
     source = project / "request.yaml"
     source.write_text(yaml.safe_dump(request), encoding="utf-8")
     argv = [installation / INITIALIZER, "--project-root", project, "--request", source,
@@ -114,7 +112,6 @@ def _contract_body(run, version=1):
     body = _contract(version)
     request = _state(run)["active_artifacts"]["build_request"]
     body["source_artifacts"] = [{k: request[k] for k in ("artifact_id", "version", "content_sha256")}]
-    body["requirements"][0]["source_refs"] = ["build-request@1"]
     return body
 
 

@@ -10,9 +10,9 @@ identifies each role. See the [official custom-agent documentation](https://lear
 | Agent | Purpose | Model / effort | Write boundary |
 | --- | --- | --- | --- |
 | [theoretical_analysis_agent](theoretical_analysis_agent.toml) | Mathematical and engineering model validity, derivation review, assumptions, and interpretation | `gpt-6.2-sol` / `high` | Read-only |
-| [product_intake_consultant](product_intake_consultant.toml) | Free discussion, challenge, clarification, and convergence of user product/tool intent before formal framing | `gpt-6.2-astra` / `high` | Read-only |
+| [product_intake_consultant](product_intake_consultant.toml) | Discussion, challenge, and clarification of product or tool intent | `gpt-6.2-astra` / `high` | Read-only |
 | [collaborative_intent_shaping_agent](collaborative_intent_shaping_agent.toml) | Make partially understood problems concrete, examine solution directions, and progressively refine user intent | `gpt-6.2-astra` / `high` | Read-only |
-| [product_contract_agent](product_contract_agent.toml) | Behavioral and acceptance contract authoring | `gpt-6.2-sol` / `high` | Read-only by default; exact bound submission only |
+| [product_contract_agent](product_contract_agent.toml) | Behavioral and acceptance contract authoring | `gpt-6.2-astra` / `high` | Read-only by default; exact bound submission only |
 | [independent_verifier](independent_verifier.toml) | Independent evidence-based verification | `gpt-6.2-sol` / `high` | Bound result file and explicitly isolated evidence only |
 
 Use a local Codex session opened in this repository. Root coordinates custom
@@ -46,14 +46,13 @@ in the semantic instruction. Other tasks can use these roles without a pipeline
 run. Governed ITP calls load the
 [invocation procedure](../../.agents/skills/build-tool-pipeline/references/invocation.md),
 which uses the new transport for control revision `1.1` or `1.2`.
-The user-authorized post-S7 override `ITP-20261101-DEFAULT12` (2026-11-01)
-makes `1.2` the new-run default. Explicit `1.1` remains compatible; new legacy
-`1.0` requires explicit selection. Existing legacy complete-body returns remain.
-In dispatch-bound Workflow B, Contractor and Verifier may each use the
-host's general-purpose type when its registered type is unavailable. They
-still use the registry-owned procedures and write boundary. The
-[Workflow B dispatch procedure](../../.agents/skills/build-tool-pipeline/references/invocation.md#select-workflow-b-executors)
-covers selection, independence and evidence.
+New runs default to control `1.2`. Select `1.0` or `1.1` explicitly, and resume
+existing runs with their recorded revision. On a dispatch-bound run, Root may
+use the host's general-purpose type for either role when its registered type
+is unavailable. The registered model settings apply to the custom agent. Root
+chooses the generic model and reasoning effort within the host's options.
+Follow the [dispatch procedure](../../.agents/skills/build-tool-pipeline/references/invocation.md#select-semantic-executors)
+for selection, independence and evidence.
 
 After role edits, check live discovery and the effective loaded boundary.
 Observe a permitted fixture write before claiming write support; a static TOML
@@ -63,15 +62,6 @@ limitation belong in the
 [S4 checkpoint](../../tools/intent-tool-pipeline/workspace/framework_development/aa-impl/s4-checkpoint.md).
 Current selection and recovery instructions are in the
 [rollout procedure](../../tools/intent-tool-pipeline/docs/contracts/agent-rollout.md).
-S7 changes operational scope, not role models, judgment or write boundaries.
-
-## Retired Workflow A role
-
-The [Intent Realizer configuration](../retired/intent_realizer.toml) is retained
-verbatim with its [retirement identity](../retired/manifest.json). Existing
-Workflow A evidence preserves its original owner. The
-[Workflow A archive](../../.agents/retired/intent-realization/SKILL.md) documents
-the earlier procedure.
 
 ## Collaborative Intent Shaping Agent 0.3.0
 
@@ -90,62 +80,11 @@ solution directions, and refine the user's intent. Example: ask Root to invoke
 `collaborative_intent_shaping_agent` with the idea, current uncertainties,
 and sufficiently settled choices. Role selection does not start a workflow.
 
-The user explicitly retired `problem_framer` and
-`collaborative_intent_framing_agent`. They have no active registration or alias.
-Their exact prior configurations are retained outside the discovery directory:
-[Problem Framer](../retired/problem_framer.toml),
-[Collaborative Intent Framing Agent](../retired/collaborative_intent_framing_agent.toml),
-and [retirement identities](../retired/manifest.json). Historical evidence keeps
-its original owners and hashes. Governed historical runs requiring the retired
-`problem_framer` cannot obtain a fresh role invocation without an explicitly
-authorized migration or restoration; do not substitute the successor under
-that recorded identity.
-
 Registration verification is recorded in the
 [development record](../../develop/framing-agent/registration.md).
 Live discovery, model dispatch, and final-semantic behavior are NOT_RUN.
 Use a fresh repository session and check the exposed role before invocation;
 configuration edits do not prove that this existing session has reloaded them.
-
-## Collaborative Intent Framing Agent 0.1.0 (retired history)
-
-Revision `AGENT-20261010-CIF` registers the user-supplied semantics as
-[collaborative_intent_framing_agent](../retired/collaborative_intent_framing_agent.toml),
-with `gpt-6-astra` / `high`. The requested display name is
-"collaborative intent framing agent"; the callable name uses underscores to
-match existing registrations. The supplied title and Role identity are renamed
-from collaborative problem framing; the four semantic sections otherwise retain
-the user's wording, with Markdown headings and apostrophe normalization only.
-The conversation supplied on 2026-10-10 is the provenance source.
-
-This role was used for provisional, collaborative framing when the problem and
-solutions remained tentative. At registration, `problem_framer` was also available
-for research and formal framing. Both registrations were retired by
-`AGENT-20261011-CIS` above. No workflow stage or automatic routing was added.
-Repository integration adds read-only operation, Root-mediated conversation and
-persistence, and no nested delegation. These boundaries limit direct action
-without changing the user's ownership of material intent decisions.
-
-Historical invocation example (retired): ask Root to invoke `collaborative_intent_framing_agent`
-with the current problem, tentative directions, and settled decisions.
-
-Validation and limitations are recorded in the dated repository changelog.
-Live discovery, model dispatch, and conversational behavior are NOT_RUN.
-If the role is absent, start a fresh repository session and check discovery;
-do not substitute a generic role and claim this custom agent ran.
-
-| Control | Method / evidence | Disposition |
-| --- | --- | --- |
-| H1 | User-supplied semantics; exact name, model, effort checks | ADDED |
-| H2 | Read-only TOML and no-delegation instructions; enforcement not live-tested | REUSED |
-| H3 | TOML parsing, unique names, settings, links, path budgets, diff checks | REUSED |
-| H4 | Maintained TOML and dated validation record in repository changelog | ADDED |
-| H5 | Four supplied sections retained; explicit identity and integration changes above | ADDED |
-| H6 | Missing discovery/model access blocks invocation; live checks disclosed | REUSED |
-| H7 | Project-scoped registration and invocation guidance above | ADDED |
-| H8 | Source-to-instruction semantic review; behavioral evaluation NOT_RUN | ADDED |
-
-Profile: Light plus H8 for semantic fidelity. This is a one-off registration.
 
 ## Product Intake Consultant Runtime Revision 2026-10-06
 
@@ -155,16 +94,6 @@ read-only scope and delegation restrictions remain unchanged. TOML parsing,
 exact settings and preservation of all other configuration fields were checked.
 Live Astra dispatch is NOT_RUN; the editing session still advertises Sol/high.
 Check the available role in a refreshed session before using the updated model.
-
-## Problem Framer Runtime Revision 2026-10-05 (retired history)
-
-Revision `AGENT-20261005-PF` changes `problem_framer` to `gpt-6-astra` / `high`
-at the user's request. Role instructions, read-only scope, and no-delegation
-boundaries remain unchanged. The model-policy suite passed all 17 tests.
-The editing session still advertises a fixed Sol/high role; Astra dispatch
-has not been verified. Use a refreshed repository session and check its actual
-available role before invoking it. Configuration changes alone are not evidence
-that an existing runtime has reloaded them.
 
 ## Theoretical Analysis Agent 0.1.0
 
@@ -191,8 +120,8 @@ Existing roles and pipeline release identities are unchanged.
 ## Product Intake Consultant 0.1.0
 
 **Judgment:** use this role while the user is freely discussing and converging
-what a product or tool should enable and feel like. Use downstream roles for
-formal framing, realization, contracts, implementation, or verification.
+what a product or tool should enable and feel like. Contract authoring,
+implementation and verification require separate assignments.
 
 Example request to Root:
 

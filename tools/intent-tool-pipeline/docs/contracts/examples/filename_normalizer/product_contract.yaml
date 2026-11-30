@@ -10,8 +10,7 @@ artifact:
 source_artifacts:
   - artifact_id: build-request
     version: 1
-  - artifact_id: problem-frame
-    version: 1
+    content_sha256: 1e437de92cb7feaa78a980f019025aa4dae2617317330163fd6d13878c6b2e92
 
 readiness:
   status: PASS
@@ -69,91 +68,91 @@ requirements:
     category: FUNCTIONAL
     title: CLI invocation and help
     statement: The tool shall accept one input-directory positional argument, an optional --apply flag, and -h/--help; help shall exit without any filesystem operation.
-    source_refs: [problem-frame@1]
+    source_refs: [build-request@1, SRC-001]
     acceptance_refs: [ACC-001]
   - id: REQ-002
     category: FUNCTIONAL
     title: Input path validation
     statement: A missing path or a path that is not a directory shall produce a clear stderr error, perform no filesystem operation, and exit with code 2.
-    source_refs: [problem-frame@1]
+    source_refs: [build-request@1, SRC-001]
     acceptance_refs: [ACC-002]
   - id: REQ-003
     category: FUNCTIONAL
     title: Candidate discovery
     statement: The tool shall evaluate only directly contained regular files with .csv or .json extensions matched case-insensitively, excluding rename_report.csv, nested entries, directories, and unsupported files.
-    source_refs: [problem-frame@1]
+    source_refs: [build-request@1, SRC-001]
     acceptance_refs: [ACC-003]
   - id: REQ-004
     category: FUNCTIONAL
     title: Deterministic name normalization
     statement: The tool shall lowercase the extension and normalize the stem by trimming surrounding whitespace, lowercasing letters, replacing each run of spaces or hyphens with one underscore, removing non-ASCII-letter/digit/underscore characters, collapsing repeated underscores, and trimming surrounding underscores.
-    source_refs: [problem-frame@1]
+    source_refs: [build-request@1, SRC-001]
     acceptance_refs: [ACC-004]
   - id: REQ-005
     category: FUNCTIONAL
     title: Policy classification
     statement: The tool shall classify leading-dot files as hidden, empty normalized stems as invalid_name, unchanged valid names as already_normalized, and otherwise use only the approved mode-appropriate statuses would_rename, renamed, collision, target_exists, or failed.
-    source_refs: [problem-frame@1]
+    source_refs: [build-request@1, SRC-001]
     acceptance_refs: [ACC-005]
   - id: REQ-006
     category: FUNCTIONAL
     title: Collision preflight
     statement: Before the first rename, the tool shall classify every member of any multi-source normalized-target group as collision and shall not rename any member of that group.
-    source_refs: [problem-frame@1]
+    source_refs: [build-request@1, SRC-001]
     acceptance_refs: [ACC-006]
   - id: REQ-007
     category: FUNCTIONAL
     title: Occupied target protection
     statement: Before the first rename, the tool shall classify a normalized target occupied by a different existing file as target_exists and shall never overwrite that file.
-    source_refs: [problem-frame@1]
+    source_refs: [build-request@1, SRC-001]
     acceptance_refs: [ACC-007]
   - id: REQ-008
     category: FUNCTIONAL
     title: Deterministic row order
     statement: Terminal and report rows shall be sorted by original filename using case-insensitive comparison with the original filename as the tie-breaker.
-    source_refs: [problem-frame@1]
+    source_refs: [build-request@1, SRC-001]
     acceptance_refs: [ACC-008]
   - id: REQ-009
     category: FUNCTIONAL
     title: Preview behavior
     statement: Without --apply, the tool shall display current name, proposed name, and status for every eligible candidate, create no report, change no file, and count would_rename rows in the summary's renamed count.
-    source_refs: [problem-frame@1]
+    source_refs: [build-request@1, SRC-001]
     acceptance_refs: [ACC-009]
   - id: REQ-010
     category: FUNCTIONAL
     title: Apply behavior
     statement: With --apply, the tool shall attempt only candidates classified as safe to rename during preflight and shall preserve all preflight skip classifications.
-    source_refs: [problem-frame@1]
+    source_refs: [build-request@1, SRC-001]
     acceptance_refs: [ACC-010]
   - id: REQ-011
     category: FUNCTIONAL
     title: Apply report
     statement: After apply processing, the tool shall write or replace rename_report.csv with original_name, normalized_name, and status for every eligible candidate, including hidden and skipped candidates; normalized_name shall be empty only when no valid target exists.
-    source_refs: [problem-frame@1]
+    source_refs: [build-request@1, SRC-001]
     acceptance_refs: [ACC-011]
   - id: REQ-012
     category: FUNCTIONAL
     title: Operational failure continuation
     statement: A per-file rename failure shall be recorded as failed without stopping remaining safe renames; a report write failure shall be reported clearly and shall not roll back completed renames.
-    source_refs: [problem-frame@1]
+    source_refs: [build-request@1, SRC-001]
     acceptance_refs: [ACC-012]
   - id: REQ-013
     category: FUNCTIONAL
     title: Summary and exit semantics
     statement: The command shall print renamed, skipped, and failed counts; policy skips shall not be operational failures; successful preview/apply shall exit 0, any per-file or report failure shall exit 1, and invalid input path shall exit 2.
-    source_refs: [problem-frame@1]
+    source_refs: [build-request@1, SRC-001]
     acceptance_refs: [ACC-013]
   - id: REQ-014
     category: NON_FUNCTIONAL
     title: Runtime and portability
     statement: The implementation shall run on Python 3.11 or later using only the standard library and shall handle Windows and Linux paths.
-    source_refs: [problem-frame@1]
+    source_refs: [build-request@1, SRC-001]
     acceptance_refs: [ACC-014]
   - id: REQ-015
     category: DOCUMENTATION
     title: Deliverable documentation
     statement: The deliverable shall include the CLI script, automated tests, a README with invocation and behavior guidance, and a description of a small example directory.
-    source_refs: [problem-frame@1]
+    source_refs: [build-request@1, SRC-001]
     acceptance_refs: [ACC-015]
 
 acceptance_methods:
@@ -179,8 +178,8 @@ acceptance_methods:
   - id: ACC-004
     requirement_refs: [REQ-004]
     evidence_method: TEST
-    procedure: Parameterize stems covering whitespace, case, space/hyphen runs, punctuation, non-ASCII characters, repeated underscores, and empty normalized results.
-    expected_result: Every output exactly matches the approved ordered normalization rules and uses a lowercase extension.
+    procedure: Run preview against files named Sales-- Q1.CSV and !!!.json, then repeat with stems covering whitespace, non-ASCII characters, and repeated underscores.
+    expected_result: Sales-- Q1.CSV proposes sales_q1.csv. The !!!.json entry is invalid_name because its normalized stem is empty. A proposal preserving repeated separators or uppercase extensions fails.
     evidence_required: [parameterized test results]
   - id: ACC-005
     requirement_refs: [REQ-005]
@@ -265,7 +264,6 @@ handoff:
   next_stage: repository_analysis
   required_artifacts:
     - build-request@1
-    - problem-frame@1
     - product-contract@1
   carried_assumptions: []
   open_blockers: []

@@ -6,7 +6,6 @@ from pathlib import Path
 
 import pytest
 
-from pipeline_control.validation import PROBLEM_FRAME_HEADINGS, markdown_metadata, validate_markdown_headings
 from test_agent_role_procedures import _instructions
 
 
@@ -51,7 +50,7 @@ def test_custom_agents_use_gpt_6_2_and_high_reasoning() -> None:
         "collaborative_intent_shaping_agent.toml": "gpt-6.2-astra",
         "product_intake_consultant.toml": "gpt-6.2-astra",
         "independent_verifier.toml": "gpt-6.2-sol",
-        "product_contract_agent.toml": "gpt-6.2-sol",
+        "product_contract_agent.toml": "gpt-6.2-astra",
         "theoretical_analysis_agent.toml": "gpt-6.2-sol",
     }
     for filename, expected in models.items():
@@ -86,70 +85,22 @@ def test_root_controlled_delegation_policy_is_explicit() -> None:
         assert requirement in delegation
 
 
-def test_problem_framer_output_contract_matches_validator_heading_order() -> None:
-    instructions = (ADAPTER_ROOT / 'framing-adapter.md').read_text(encoding='utf-8')
-    markers = [f"`## {heading}`" for heading in PROBLEM_FRAME_HEADINGS]
-    positions = [instructions.find(marker) for marker in markers]
-
-    assert all(position >= 0 for position in positions), {
-        heading: marker
-        for heading, marker, position in zip(PROBLEM_FRAME_HEADINGS, markers, positions)
-        if position < 0
-    }
-    assert positions == sorted(positions)
-    assert "Use every level-2 heading exactly once" in instructions
-    for metadata_line in (
-        "- Schema version: `1.0`",
-        "- Artifact ID: `problem-frame`",
-        "- Version: `<positive integer assigned by the parent>`",
-        "- Lifecycle status: `ACTIVE`",
-        "- Owner role: `problem_framer`",
-        "- Run ID: `<run ID named by the parent>`",
-        "- Canonical path: `<exact path named by the parent>`",
-    ):
-        assert metadata_line in instructions
-    assert "Do not bold the metadata labels" in instructions
+def test_obsolete_role_and_skill_files_are_absent() -> None:
+    for role in ("collaborative_intent_framing_agent", "intent_realizer", "problem_framer"):
+        assert not (REPO_ROOT / ".codex/agents" / f"{role}.toml").exists()
+        assert not (REPO_ROOT / ".codex/retired" / f"{role}.toml").exists()
+    assert not (REPO_ROOT / ".codex/retired/manifest.json").exists()
+    assert not (REPO_ROOT / ".agents/skills/intent-realization/SKILL.md").exists()
+    assert not (REPO_ROOT / ".agents/retired/intent-realization/SKILL.md").exists()
+    assert not (ADAPTER_ROOT / "framing-adapter.md").exists()
 
 
-def test_archived_realizer_retains_its_artifact_format() -> None:
-    assert not (REPO_ROOT / ".codex/agents/intent_realizer.toml").exists()
-    config = _load_toml(REPO_ROOT / ".codex/retired/intent_realizer.toml")
-    instructions = config["developer_instructions"]
-    assert config["sandbox_mode"] == "read-only"
-    skill_ref = ".agents/retired/intent-realization/SKILL.md"
-    assert skill_ref not in instructions
-    skill = (REPO_ROOT / skill_ref).read_text(encoding="utf-8")
-
-    # The published format must still produce the adapter's exact heading set.
-    headings = re.findall(r"^\d+\. `(#{1,2} [^`]+)`$", skill, flags=re.MULTILINE)
-    assert headings == ["# Problem Frame", *(f"## {h}" for h in PROBLEM_FRAME_HEADINGS)]
-    assert not validate_markdown_headings("\n".join(headings), PROBLEM_FRAME_HEADINGS, "problem_frame.md")
-    metadata = markdown_metadata(skill.replace("<positive integer assigned by Root>", "3"))
-    assert metadata == {
-        "artifact_id": "problem-frame",
-        "version": 3,
-        "lifecycle_status": "ACTIVE",
-        "semantic_owner": "intent_realizer",
-    }
-
-    # Repository-specific input/output contracts must not drift back into the role.
-    for runtime_marker in ("build_request.yaml", "problem_frame.md", "FRESH_REQUIRED", "- Artifact ID:"):
-        assert runtime_marker in skill
-        assert runtime_marker not in instructions
-    assert "headings/metadata in the role runtime" not in skill
-
-
-def test_problem_framer_revision_contract_is_complete_and_fresh_safe() -> None:
-    for raw_contract in [(ADAPTER_ROOT / 'framing-adapter.md').read_text(encoding='utf-8')]:
-        contract = _normalized(raw_contract)
-        assert "exact resolved verified baseline" in contract
-        assert "immutable context" in contract
-        assert "complete current frame" in contract
-        assert "explicit non-changes" in contract
-        assert "migration impact" in contract
-        assert "regression" in contract
-        assert "FRESH_REQUIRED" in contract
-        assert "broad, incompatible, or materially ambiguous" in contract
+def test_standalone_problem_framing_stays_available() -> None:
+    skill = (REPO_ROOT / ".agents/skills/problem-framing/SKILL.md").read_text(encoding="utf-8")
+    assert "collaborative_intent_shaping_agent" in skill
+    assert "pipeline run state, fixed artifact format or pipeline gates" in skill
+    assert "build-tool-pipeline" not in skill
+    assert "framing-adapter" not in skill
 
 
 def test_product_contract_adapter_preserves_exact_revision_rules() -> None:
@@ -214,18 +165,15 @@ def test_reusable_role_has_no_fixed_pipeline_dependency(filename: str) -> None:
 @pytest.mark.parametrize('skill,adapter', [
     ('author-product-contract', 'contract-adapter.md'),
     ('independent-verification', 'verification-adapter.md'),
-    ('problem-framing', 'framing-adapter.md'),
 ])
 def test_generic_skill_routes_to_existing_adapter_without_owning_its_schema(skill: str, adapter: str) -> None:
     path = REPO_ROOT / '.agents' / 'skills' / skill / 'SKILL.md'
     body = path.read_text(encoding='utf-8')
-    # History is append-only and can describe the old location of a rule.
-    active = body.split('## Revision History')[0]
-    targets = [path.parent / link for link in re.findall(r'\]\(([^)#]+)(?:#[^)]*)?\)', active)]
+    targets = [path.parent / link for link in re.findall(r'\]\(([^)#]+)(?:#[^)]*)?\)', body)]
     assert (ADAPTER_ROOT / adapter).resolve() in [target.resolve() for target in targets]
     assert all(target.is_file() for target in targets)
     for marker in ('baseline_bundle_sha256', '40_verification/probes/', 'FRESH_REQUIRED', 'revision_control'):
-        assert marker not in active
+        assert marker not in body
 
 
 def test_governed_invocation_routes_are_loadable_and_explicit() -> None:
@@ -233,10 +181,12 @@ def test_governed_invocation_routes_are_loadable_and_explicit() -> None:
     body = invocation.read_text(encoding='utf-8')
     targets = [invocation.parent / link for link in re.findall(r'\]\(([^)#]+)(?:#[^)]*)?\)', body)]
     assert all(target.is_file() for target in targets)
-    dispatch = _normalized(body.split("## Select Workflow B executors")[1].split("## Select the governed transport")[0])
+    dispatch = _normalized(body.split("## Select semantic executors")[1].split("## Select the governed transport")[0])
     for term in (
-        "B with direct intent or a supplied handoff",
-        "select each role independently",
+        "Root selects each role independently",
+        "registered Contractor is configured for `gpt-6.2-astra` with `high` reasoning",
+        "If either registered type is unavailable, Root may use the host's `general-purpose` type for that role",
+        "Root chooses the generic executor's model and reasoning effort within the host's options",
         "distinct host agent identities",
         "implemented, integrated or repaired",
         "--dispatch-root-id",
@@ -247,17 +197,15 @@ def test_governed_invocation_routes_are_loadable_and_explicit() -> None:
         "candidate_sha256",
     ):
         assert term.lower() in dispatch.lower()
-    for adapter in ('contract-adapter.md', 'verification-adapter.md', 'framing-adapter.md'):
+    for adapter in ('contract-adapter.md', 'verification-adapter.md'):
         assert adapter in body
         assert 'invocation.md' in (ADAPTER_ROOT / adapter).read_text(encoding='utf-8')
     pipeline = (ADAPTER_ROOT.parent / 'SKILL.md').read_text(encoding='utf-8')
     gate = (ADAPTER_ROOT / 'gate-map.md').read_text(encoding='utf-8')
-    realizer = (REPO_ROOT / '.agents/retired/intent-realization/SKILL.md').read_text(encoding='utf-8')
     assert 'references/invocation.md' in pipeline
-    assert 'invocation.md' in gate and 'invocation.md' in realizer
+    assert 'invocation.md#select-semantic-executors' in gate
     assert 'references/contract-adapter.md' in pipeline
     assert 'references/verification-adapter.md' in pipeline
-    assert 'framing-adapter.md' in gate
 
 
 def test_verifier_generic_boundary_does_not_grant_ambient_write_access() -> None:

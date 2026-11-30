@@ -28,7 +28,7 @@ from .packaging import DEFAULT_PROHIBITED_PATTERNS, prohibited_reason
 from .result import CommandResult
 from .mutation_guard import run_forward_diagnostics
 from .scratch import ScratchError, VerificationScratch, allocate_verification_scratch
-from .workflow import entry_context
+from .workflow import intake_identity_diagnostics
 
 
 ATTEMPT_ID_PATTERN = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]{0,95}$")
@@ -581,10 +581,8 @@ def _guard_baseline(
         except ValueError:
             result.add("HARNESS_GUARD", f"active_artifacts.{key}.path", "must remain inside the project root")
 
-    direct, route_diagnostics = entry_context(project_root, run_dir, state)
-    result.extend(route_diagnostics)
+    result.extend(intake_identity_diagnostics(project_root, run_dir, state))
     protect_active_artifact("build_request", required=True)
-    protect_active_artifact("problem_frame", required=not direct)
     protect_active_artifact("verification_report", required=False)
 
     raw_source = manifest.get("source_root")
