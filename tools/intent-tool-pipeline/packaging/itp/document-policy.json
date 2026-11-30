@@ -2,18 +2,6 @@
   "format": "itp-document-policy-1",
   "unbundled_references": [
     {
-      "source": ".agents/retired/intent-realization/SKILL.md",
-      "target": ".agents/retired/build-tool-pipeline/references/assignment-entry.md",
-      "reason": "The archived skill preserves original bytes. This relative reference resolves at its former location under .agents/skills/.",
-      "kind": "source-only"
-    },
-    {
-      "source": ".agents/retired/intent-realization/SKILL.md",
-      "target": ".agents/retired/build-tool-pipeline/references/invocation.md",
-      "reason": "The archived skill preserves original bytes. This relative reference resolves at its former location under .agents/skills/.",
-      "kind": "source-only"
-    },
-    {
       "source": ".agents/skills/apply-harness/setup/AGENTS.full.md",
       "target": ".agents/skills/apply-harness/setup/.agents/skills/apply-harness/SKILL.md",
       "reason": "Portable setup template link resolves after merging its text into the target repository root AGENTS.md, not from this template location.",
@@ -41,6 +29,18 @@
       "source": ".codex/agents/README.md",
       "target": "tools/intent-tool-pipeline/workspace/framework_development/aa-impl/s4-checkpoint.md",
       "reason": "Historical framework development record retained only in the source repository; not a runtime dependency or bundled evidence.",
+      "kind": "source-only"
+    },
+    {
+      "source": "CHANGELOG.md",
+      "target": "deliverables/ITP-4e6a6bd-windows.zip",
+      "reason": "This historical Windows transfer is distributed separately from the framework bundle.",
+      "kind": "source-only"
+    },
+    {
+      "source": "CHANGELOG.md",
+      "target": "deliverables/WINDOWS_MIGRATION.md",
+      "reason": "This historical Windows transfer is distributed separately from the framework bundle.",
       "kind": "source-only"
     },
     {
@@ -106,30 +106,6 @@
     {
       "source": "tools/intent-tool-pipeline/CHANGELOG.md",
       "target": "tools/intent-tool-pipeline/workspace/framework_development/agent-artifact-revision-plan.md",
-      "reason": "Historical framework development record retained only in the source repository; not a runtime dependency or bundled evidence.",
-      "kind": "source-only"
-    },
-    {
-      "source": "tools/intent-tool-pipeline/docs/contracts/agent-artifact-protocol.md",
-      "target": "tools/intent-tool-pipeline/workspace/framework_development/agent-artifact-implementation-plan.md",
-      "reason": "Historical framework development record retained only in the source repository; not a runtime dependency or bundled evidence.",
-      "kind": "source-only"
-    },
-    {
-      "source": "tools/intent-tool-pipeline/docs/contracts/agent-artifact-protocol.md",
-      "target": "tools/intent-tool-pipeline/workspace/framework_development/agent-artifact-revision-plan.md",
-      "reason": "Historical framework development record retained only in the source repository; not a runtime dependency or bundled evidence.",
-      "kind": "source-only"
-    },
-    {
-      "source": "tools/intent-tool-pipeline/docs/contracts/procedure-binding.md",
-      "target": "tools/intent-tool-pipeline/workspace/framework_development/aa-impl/s5-design.md",
-      "reason": "Historical framework development record retained only in the source repository; not a runtime dependency or bundled evidence.",
-      "kind": "source-only"
-    },
-    {
-      "source": "tools/intent-tool-pipeline/docs/governance/Root_Delegation_and_Delta_Procedure_v0.3.md",
-      "target": "tools/intent-tool-pipeline/workspace/framework_development/aa-impl/s4-checkpoint.md",
       "reason": "Historical framework development record retained only in the source repository; not a runtime dependency or bundled evidence.",
       "kind": "source-only"
     },

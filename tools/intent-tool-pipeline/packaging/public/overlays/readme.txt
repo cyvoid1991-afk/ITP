@@ -74,10 +74,9 @@ into a personal agent directory as an installation step. See the
 [role loading guide](.codex/agents/README.md).
 
 Check the host's callable types, available capacity, effective instructions
-and assigned-file permissions. Workflow B can use registered types or, on a
-dispatch-bound run, a general-purpose executor for a role whose registered
-type is unavailable.
-Follow the [Workflow B dispatch procedure](.agents/skills/build-tool-pipeline/references/invocation.md#select-workflow-b-executors).
+and assigned-file permissions. A dispatch-bound run can use a general-purpose
+executor for a role whose registered type is unavailable.
+Follow the [semantic executor selection procedure](.agents/skills/build-tool-pipeline/references/invocation.md#select-semantic-executors).
 Static configuration checks and CLI tests do not establish live dispatch.
 
 Trigger the workflow in that Codex session:
@@ -86,21 +85,16 @@ Trigger the workflow in that Codex session:
 Use $intent-tool-pipeline to build and verify <the tool you want>.
 ```
 
-Use `$build-tool-pipeline` to start Workflow B directly. Include the intended
+Use `$build-tool-pipeline` to start governed delivery directly. Include the intended
 behavior, inputs, outputs, constraints and authority boundaries. If you already
 have prepared intent material, supply it as intake evidence. Both paths start
 at contract. See the [trigger guide](tools/intent-tool-pipeline/BUILD_TOOL_PIPELINE_TRIGGER.md).
 Simple fixes and general analysis do not automatically require the full workflow.
 
-New governed runs default to **control `1.2`**, including workflow-owned procedure
-binding. Explicit `1.1` remains compatible. A new legacy run requires the explicit
-initializer option `--control-revision 1.0`; see the initializer `--help` and
-[rollout/recovery procedure](tools/intent-tool-pipeline/docs/contracts/agent-rollout.md).
-The public version `0.3.0-rc.1` is a bundle identity, not control revision `1.2`.
-The seed contains no live runs and performs **no automatic existing-run migration**.
-Workflow A is retired. Incomplete A work is available for read-only validation.
-An existing run with a valid, previously completed frame can continue downstream
-in Workflow B. Preserve historical selectors, receipts and artifacts.
+The initializer defaults to **control `1.2`** with procedure-bound assignments.
+Select `1.1` or `1.0` explicitly when the delivery uses those controls.
+See the [run setup and recovery procedure](tools/intent-tool-pipeline/docs/contracts/agent-rollout.md).
+The distribution uses a separate version number. The seed contains no live runs.
 
 The CLI defaults to `tools/intent-tool-pipeline/` regardless of the caller's
 working directory. Product source belongs in its `codex_workspace/<tool_name>/`,

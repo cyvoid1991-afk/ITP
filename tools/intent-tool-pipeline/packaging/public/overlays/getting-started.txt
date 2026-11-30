@@ -12,21 +12,18 @@ independent of the current working directory; explicit `--project-root` wins.
 Run skill examples from this tool directory. Read [workflow selection](workflows.md),
 the selected skill and its invocation adapter before governed work.
 
-New governed runs default to `1.2` under `ITP-20261101-DEFAULT12`; explicit `1.1`
-remains compatible and new legacy `1.0` requires `--control-revision 1.0`.
-Read [operating/recovery instructions](contracts/agent-rollout.md). This public
-candidate includes no existing runs and performs no automatic migration.
+The initializer defaults to `1.2` and accepts explicit `1.1` or `1.0`. Read the
+[setup and recovery instructions](contracts/agent-rollout.md) for the selected control.
 
 Open a fresh Codex session at the repository root and check live callable types,
-capacity, effective instructions and assigned-file permissions. For Workflow B, see the
-[Workflow B dispatch procedure](../../../.agents/skills/build-tool-pipeline/references/invocation.md#select-workflow-b-executors)
-for using a host's general-purpose type when a registered type is unavailable.
+capacity, effective instructions and assigned-file permissions. The
+[semantic executor procedure](../../../.agents/skills/build-tool-pipeline/references/invocation.md#select-semantic-executors)
+explains how to use a host's general-purpose type when a registered type is unavailable.
 Static configuration checks and CLI tests do not establish live dispatch.
 
-Start new delivery at `handoff.next_stage: contract`. For a prepared input,
-reference the existing material in `source_context`. Use `validate-run` to inspect
-retained Workflow A records. Existing runs with a valid completed frame can
-continue downstream in B. See [workflow selection](workflows.md).
+Set `handoff.next_stage: contract` in the build request. Record supplied handoffs
+under `source_context` with their authority and exact local path and SHA-256.
+See [workflow selection](workflows.md).
 Run state belongs in `workspace/build_runs/`, product source in
 `codex_workspace/<tool_name>/` and governed archives in `deliverables/`.
 

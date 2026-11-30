@@ -1,4 +1,4 @@
-"""Workflow B intake and consumed input identities."""
+"""Contract intake and consumed input identities."""
 
 from __future__ import annotations
 

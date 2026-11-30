@@ -4,6 +4,7 @@ from __future__ import annotations
 import hashlib
 import importlib.util
 import json
+import shutil
 import zipfile
 from pathlib import Path
 
@@ -26,8 +27,22 @@ VERIFIER = load_module("public_seed_verifier", TOOL / "verify_bundle.py")
 
 def test_public_seed_fresh_integrity_boundary_mapping_and_rebuild(tmp_path):
     first, second = tmp_path / "first.zip", tmp_path / "second.zip"
-    BUILDER.build(REPO, first)
-    BUILDER.build(REPO, second)
+    # A current source checkout also holds the original seed's provenance.
+    # Stage the reviewed profile inputs to exercise the new-publication path.
+    source = tmp_path / "source"
+    profile = TOOL / "packaging/public"
+    inventory = json.loads((profile / "include-list.json").read_bytes())
+    overlays = json.loads((profile / "overlays.json").read_bytes())
+    core = BUILDER.legacy_builder(REPO)
+    for name in sorted(set(inventory) | set(overlays.values())):
+        path = REPO / name
+        if name in overlays and not path.is_file():
+            continue
+        destination = source / name
+        destination.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(core.safe_file(REPO, name), destination)
+    BUILDER.build(source, first)
+    BUILDER.build(source, second)
     assert first.read_bytes() == second.read_bytes()
     extracted = tmp_path / "seed"
     with zipfile.ZipFile(first) as archive:
@@ -54,7 +69,6 @@ def test_public_seed_fresh_integrity_boundary_mapping_and_rebuild(tmp_path):
     for name in names:
         if name.startswith((".codex/agents/", ".agents/skills/", "tools/intent-tool-pipeline/pipeline_control/")):
             assert (extracted / name).read_bytes() == (REPO / name).read_bytes()
-    core = BUILDER.legacy_builder(REPO)
     inventory = json.loads((extracted / "tools/intent-tool-pipeline/packaging/itp/include-list.json").read_text())
     references = core.document_references(extracted, inventory)
     assert references == json.loads((extracted / "DOCUMENT_REFERENCES.json").read_text())
@@ -73,8 +87,8 @@ def test_public_seed_fresh_integrity_boundary_mapping_and_rebuild(tmp_path):
 def test_public_installation_instructions_match_supported_entry_points():
     readme = (TOOL / "packaging/public/overlays/readme.txt").read_text(encoding="utf-8")
     for text in ("Python 3.11", "verify_bundle.py", "requirements-dev.txt", "pipeline_ops.py --help",
-                 "initialize_run.py --help", "Use $intent-tool-pipeline", "--control-revision 1.0",
-                 "no automatic existing-run migration", "packaging/public/build.py"):
+                 "initialize_run.py --help", "Use $intent-tool-pipeline", "Both paths start",
+                 "procedure-bound assignments", "packaging/public/build.py"):
         assert text in readme
     for relative in ("pipeline_ops.py", "verify_bundle.py", "requirements-dev.txt", "docs/contracts/agent-rollout.md"):
         assert (TOOL / relative).is_file()
