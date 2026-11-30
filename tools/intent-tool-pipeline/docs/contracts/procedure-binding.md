@@ -32,7 +32,8 @@ assets and current inputs before returning either view.
 | `full` (default) | All registry-bound bodies and retained byte snapshots for audit and compatibility |
 
 Both views return the result binding, assigned inputs and write scope. The role
-view includes identities and digests for all bound assets. The baseline retains
+view identifies and hashes each returned procedure. The result binding covers
+the complete snapshot, including assets only visible in the full view. The baseline retains
 the same complete original bytes, and `required_result_binding` is identical
 in both views. Loading is read-only. The child reads the actual authorized
 inputs and judges them independently. The only permitted writes are the assigned
