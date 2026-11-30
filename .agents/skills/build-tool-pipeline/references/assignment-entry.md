@@ -1,50 +1,46 @@
 # Bound workflow assignment entry
 
-**On control `1.2`, load the assigned procedures before judging or writing.**
-This entry applies to Contractor, product Verifier and threshold process review.
+For control `1.2`, load the exact assignment before judging or writing.
+Use this entry for Contractor, product Verifier and threshold process review.
 
-Root supplies the task intent/authorized decisions, project root, run directory,
-role, invocation and baseline SHA-256. From the repository root run the installed
-control CLI with the declared repository Python environment:
+Root supplies the task, authorized decisions, project root, run directory,
+role, invocation and baseline SHA-256. Run the installed control CLI from
+the repository root with the declared Python environment.
 
 ```sh
 .venv/bin/python tools/intent-tool-pipeline/pipeline_ops.py --project-root "<project-root>" \
-  --format json load-role-assignment --run-dir "<run-directory>" --role "<role>" \
-  --invocation-ref "<invocation>" --baseline-sha256 "<sha256>"
+  --format json load-role-assignment --view role --run-dir "<run-directory>" \
+  --role "<role>" --invocation-ref "<invocation>" --baseline-sha256 "<sha256>"
 ```
 
-On Windows:
+On Windows, use PowerShell.
 
 ```powershell
 $env:PYTHONIOENCODING = 'utf-8'
-.\.venv\Scripts\python.exe tools/intent-tool-pipeline/pipeline_ops.py --project-root <project-root> --format json load-role-assignment --run-dir <run-directory> --role <role> --invocation-ref <invocation> --baseline-sha256 <sha256>
+.\.venv\Scripts\python.exe tools/intent-tool-pipeline/pipeline_ops.py --project-root <project-root> --format json load-role-assignment --view role --run-dir <run-directory> --role <role> --invocation-ref <invocation> --baseline-sha256 <sha256>
 ```
 
-Read the returned mandatory procedure bodies, their required references and
-templates, and the actual assigned inputs. On a dispatch-bound run,
-`dispatch` identifies the recorded executor type and host agent identity.
-Follow the assigned semantic role regardless of the callable type. Use the exact
-output path, apply the role's independent judgment and follow the bound skill's
-readiness criteria. Missing or stale bindings block the assignment. Complete the
-work directly under the role's prohibition on further delegation.
+Read the procedures returned for your assignment and the actual authorized inputs.
+For product work, the procedures include the complete shared role instructions,
+role skill, adapter and output template. For threshold review, read the complete
+Verifier role instructions and follow the adapter's threshold review section.
+Use the assignment, input identities, exact `output_path` and `permitted_outputs`
+from the response. On a dispatch-bound run, `dispatch` identifies the recorded
+executor and host agent. Both executor types follow the same semantic procedure.
 
-The loader supplies `required_result_binding`. Include it unchanged as one
-top-level `procedure_binding` in contract YAML or review JSON. In the Markdown
-verification report, include exactly one `<!-- procedure-binding: {JSON} -->` comment.
-For dispatch-bound work, the assignment digest covers the recorded dispatch and
-current inputs. Root retains the host-routed return evidence.
-See [the binding contract](../../../../tools/intent-tool-pipeline/docs/contracts/procedure-binding.md).
-Do not add a sibling acknowledgment file. Produce only the exact assigned semantic
-file and, for product Verifier work, authorized isolated probes. Never modify
-canonical artifacts, prior submissions, run state, procedure sources or product
-files outside the assigned implementation role.
+The role view is the normal reading path. If you need a specific additional
+rule, look it up in its governing reference. The default `full` view remains
+available for audit and compatibility. Missing or stale bindings block the
+assignment. Loading alone establishes neither reading nor semantic readiness.
 
-Return path, artifact/version, invocation, final SHA-256, semantic status,
-inputs actually read, unresolved conditions and evidence references. Do not send
-the complete body for Root transcription. Root registers unchanged bytes and
-consumes the actual registered artifact. Format/admission success is not semantic
-readiness, and a loading acknowledgment is not independently observed compliance.
+Copy `required_result_binding` unchanged into the result. Use one top-level
+`procedure_binding` mapping in contract YAML or threshold review JSON. Use exactly
+one `<!-- procedure-binding: {JSON} -->` comment in the Markdown product report.
 
-For threshold process review use its separate assigned review shape and exact
-output file. Do not turn it into a product verdict or approve continuation. Real
-additional rounds require independent review followed by an actual user response.
+Write the exact assigned file and any product Verifier probes explicitly
+permitted by the assignment. Keep all work within the assigned boundary and
+complete it directly. Return the path, artifact/version where applicable,
+invocation, final SHA-256, judgment, inputs read, unresolved conditions and
+evidence references. Root registers the exact submission bytes for product
+work and finishes the audit for threshold process review. Any additional
+rounds require an independent review and an actual affirmative user response.

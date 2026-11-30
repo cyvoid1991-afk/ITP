@@ -70,13 +70,15 @@ Additional local sources use repeatable `--input-ref`.
 ```powershell
 & $py $ops --project-root $project --format json role-boundary start --run-dir $run --role product_contract_agent --invocation-ref '<invocation>' --artifact product_contract
 
-# Required for 1.2: the child reads returned original procedures and actual inputs.
-& $py $ops --project-root $project --format json load-role-assignment --run-dir $run --role product_contract_agent --invocation-ref '<invocation>' --baseline-sha256 '<baseline-sha256>'
+# The child loads the role view for control 1.2, then reads the actual inputs.
+& $py $ops --project-root $project --format json load-role-assignment --view role --run-dir $run --role product_contract_agent --invocation-ref '<invocation>' --baseline-sha256 '<baseline-sha256>'
 
 # Root registers the specialist's unchanged assigned file, under both 1.1 and 1.2.
 & $py $ops --project-root $project --format json finalize-semantic-return --run-dir $run --artifact product_contract --role product_contract_agent --invocation-ref '<invocation>' --baseline-sha256 '<baseline-sha256>' --source '<exact-assigned-file>' --expected-source-sha256 '<submission-sha256>'
 ```
 
+Use `--view role` for normal Contractor, product Verifier and threshold
+dispatch. The default `full` view remains available for audit and compatibility.
 Copy `required_result_binding` exactly for a `1.2` assignment. Use one
 top-level `procedure_binding` in YAML/JSON or one
 `<!-- procedure-binding: {JSON} -->` comment in Markdown.

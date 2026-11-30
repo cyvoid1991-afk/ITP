@@ -1,32 +1,31 @@
-# Semantic Role Invocation Binding
+# Semantic role invocation
 
 ## Procedure binding for control 1.2
 
-The registry assigns the mandatory procedures for control `1.2`, the default
-for new runs. Root supplies the task, authorized decisions and exact assignment
-identity. The agent follows [assignment-entry.md](assignment-entry.md), runs
-`load-role-assignment`, and reads the returned procedures and actual inputs.
-Missing or stale binding blocks registration and forward use. The
+Control `1.2` is the default for new runs. Root supplies the task, authorized
+decisions and exact assignment identity. The agent follows the
+[assignment entry](assignment-entry.md), runs `load-role-assignment --view role`
+and reads the returned procedures and actual inputs. Both executor types use
+this role view. The default `full` view is available for audit and compatibility.
+Missing or stale binding blocks registration and forward use. Preserve the
+recorded control revision on resume. See the
 [binding contract](../../../../tools/intent-tool-pipeline/docs/contracts/procedure-binding.md)
-defines result metadata, admission, drift and replay. Preserve the control
-revision already recorded on an existing run.
+for admission, drift and replay.
 
-## Select and load the adapter
+## Select the assignment
 
-| Assignment | Governed role | Required procedure and adapter |
+| Assignment | Governed role | Semantic procedure |
 | --- | --- | --- |
 | Contract | `product_contract_agent` | [author-product-contract](../../author-product-contract/SKILL.md) and [contract-adapter.md](contract-adapter.md) |
 | Verification or revalidation | `independent_verifier` | [independent-verification](../../independent-verification/SKILL.md) and [verification-adapter.md](verification-adapter.md) |
+| Threshold process review | `independent_verifier` | [Threshold review section](verification-adapter.md#selected-threshold-process-review) |
 
-Root names the required procedure and adapter in each invocation or follow-up.
-Each role skill points to its shared role instructions. A registered agent reads
-those instructions on entry, including for an ordinary assignment. On control
-1.2 the loader returns the full text for the assigned role to either executor.
-The agent applies the role instructions and adapter before producing its return.
-Loading one role's adapter does not require loading the other roles' adapters.
-An unavailable required adapter blocks affected governed work; do not substitute
-ordinary output or a different role. Existing artifact schemas and templates
-remain authoritative for exact field names and report structure.
+Root names the assignment and expected judgment in each invocation or follow-up.
+The control `1.2` role view supplies the complete shared role instructions and
+the applicable adapter. Product assignments also receive their role skill and
+exact artifact template. Threshold reviewers apply only the threshold section
+of the adapter. For `1.0` or `1.1`, use the selected skill and the adapter's
+legacy or exact-file instructions.
 
 ## Select semantic executors
 
@@ -92,10 +91,10 @@ For each dispatch-bound assignment, Root follows this order:
 2. Start the audit using the governed role and `--dispatch-ref
    <project-relative-dispatch.json>`. For a product artifact, pass its normal
    `--artifact`. For threshold review, pass the normal `--review-event`.
-   Give the bound assignment only to the identified agent. Require it to use
-   [assignment-entry.md](assignment-entry.md), read the assigned procedures and
-   actual original inputs, and write only its exact assigned result and any
-   permitted isolated probes.
+   Give the assignment only to the identified agent. Require it to use
+   [assignment-entry.md](assignment-entry.md) with `--view role`, read the returned
+   procedures and authorized original inputs, and keep writes to the assigned
+   result and any permitted isolated probes.
 3. Check the host-routed reply against the assigned identity and invocation.
    Save a separate Root-controlled return JSON with the same five fields and
    `content_sha256` for the returned file. Use the actual sender identity and
@@ -117,14 +116,26 @@ after checking capacity. The request uses `handoff.next_stage: contract`:
   --format json --request "<request>" --dispatch-root-id "<host-root-id>"
 ```
 
-Then capture the waiting Contractor's dispatch, start its assignment, and
-finalize after its host-routed return:
+Capture the waiting Contractor's dispatch and start its assignment.
 
 ```sh
 ../../.venv/bin/python pipeline_ops.py --format json role-boundary start \
   --run-dir "<run>" --role product_contract_agent --invocation-ref "<invocation>" \
   --artifact product_contract --dispatch-ref "<dispatch-json>"
+```
 
+The Contractor loads its role view, reads the actual inputs and completes the
+assigned file.
+
+```sh
+../../.venv/bin/python pipeline_ops.py --format json load-role-assignment --view role \
+  --run-dir "<run>" --role product_contract_agent --invocation-ref "<invocation>" \
+  --baseline-sha256 "<start-baseline-sha256>"
+```
+
+Root finalizes after the host-routed return.
+
+```sh
 ../../.venv/bin/python pipeline_ops.py --format json finalize-semantic-return \
   --run-dir "<run>" --role product_contract_agent --invocation-ref "<invocation>" \
   --artifact product_contract --baseline-sha256 "<start-baseline-sha256>" \
@@ -142,7 +153,7 @@ and the separate Verifier's dispatch and return evidence. On Windows use
 submissions. Normal initialization selects "1.2" for new runs.**
 Explicit `--control-revision 1.0` selects a new legacy run; explicit `1.1`
 remains compatible. Read the maintained agent-artifact protocol
-and round-recovery clarification under tools/intent-tool-pipeline/docs/contracts/.
+and round-recovery clarification for Root's transport and recovery operations.
 Never infer selection from a role name, a file, a requested limit or schema_version.
 Do not upgrade an existing run or strip its marker for rollback.
 Missing `1.2` dependencies or failed binding gates block affected work; do not

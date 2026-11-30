@@ -13,9 +13,7 @@ the mandatory list. Trusted `agents` and `tool` namespaces resolve only allowlis
 assets from the installed framework and its repository/bundle `.agents` tree.
 The product project root still bounds ordinary input references. The registry
 uses the governed role to select procedures for both registered and
-general-purpose executors. Contractor, Verifier and threshold review assignments
-include the complete applicable role instructions. The loader returns the exact
-procedure text and digests. A read-only explorer uses the start/finish audit
+general-purpose executors. A read-only explorer uses the start/finish audit
 without a semantic artifact or submission.
 
 `role-boundary start` retains `procedure_binding` in the existing baseline,
@@ -24,8 +22,21 @@ the run, role, invocation, procedures, inputs and exact output assignment togeth
 The child reads the stable
 [assignment entry](../../../../.agents/skills/build-tool-pipeline/references/assignment-entry.md)
 and invokes `load-role-assignment` with the run, role, invocation and baseline
-digest. Loading is read-only; the child must then read original inputs and perform
-its own semantic judgment. No child sidecar or control-state write is authorized.
+digest. For normal dispatch, pass `--view role`. The loader validates all bound
+assets and current inputs before returning either view.
+
+| View | Procedure bodies |
+| --- | --- |
+| `role`, Contractor or product Verifier | Complete shared role instructions, role skill, governing adapter and exact output template |
+| `role`, threshold process review | Complete Verifier role instructions and the verification adapter. Follow its threshold review section. |
+| `full` (default) | All registry-bound bodies and retained byte snapshots for audit and compatibility |
+
+Both views return the result binding, assigned inputs and write scope. The role
+view includes identities and digests for all bound assets. The baseline retains
+the same complete original bytes, and `required_result_binding` is identical
+in both views. Loading is read-only. The child reads the actual authorized
+inputs and judges them independently. The only permitted writes are the assigned
+result and any explicitly allowed product Verifier probes.
 
 ## Dispatch evidence
 
