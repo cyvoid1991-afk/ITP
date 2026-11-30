@@ -1,5 +1,30 @@
 # Changelog
 
+## 2026-11-30 - ITP-20261130-COMPACT-GUIDANCE - Load instructions by stage and assignment
+
+Root has a stage index, keeps implementation and RED/GREEN rules in the entry
+skill, and opens command, repair or recovery sections at the relevant decision.
+The entry dropped from 4,467 to 1,224 whitespace-delimited words. Four default
+new-product intake sections add 370 body words. The complete command reference
+grew from 4,485 to 4,965 words. These counts cover the skill and command map,
+excluding other policies, original intent, state and product evidence.
+
+For control 1.2, both registered and general-purpose specialists normally call
+`load-role-assignment --view role`. They receive original role text, applicable
+procedures, inputs, output permissions and the result binding. Product roles
+receive four procedure bodies and threshold review receives two. Omitting the
+view preserves the full response shape. The runtime still authenticates every
+bound asset. Existing in-flight assignments retain the procedure-drift rules.
+
+In a prepared-request exercise, the same fresh Contractor assignment returned
+608,776 bytes in the full view and 34,937 in the role view. Product verification
+returned 610,327 and 35,878 bytes. The pre-revision full responses in the
+earlier exercise were 663,776 and 660,593 bytes. Sizes use the same indented
+JSON evidence-file format. They measure reading payload, not token use or cost.
+The earlier completed run passed read-only validation under the revised
+installation. The full framework suite passed 723 tests with seven
+Windows-specific skips.
+
 ## 2026-11-30 - ITP-20261130-CURRENT-PIPELINE - Unify intake, execution and evidence
 
 The initializer creates intake, contract, execution, verification and release
