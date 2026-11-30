@@ -1,5 +1,18 @@
 # ITP public seed history
 
+## 2026-11-30 - ITP-20261130-CURRENT-PIPELINE - Start every delivery at contract
+
+Direct requests and prepared intent now use the same five-directory run layout.
+The Contractor specifies acceptance checks, implementation supplies the tests,
+and a separate Verifier judges the candidate. The registered Contractor uses
+`gpt-6.2-astra` at high effort. Root chooses the model for a general-purpose
+executor. The skills, CLI, templates and both distribution profiles describe
+the current process. Use `4371cc1` to inspect a run created with the previous
+layout. [Component history](tools/intent-tool-pipeline/CHANGELOG.md)
+
+The maintained suite passed 717 tests and skipped seven. A live prepared request
+exercised release blocking, one repair, independent re-verification and release.
+
 ## 2026-11-30 - ITP-20261130-WORKFLOW-B - Consolidate governed delivery on Workflow B
 
 New deliveries start at the contract, including those with a prepared handoff.

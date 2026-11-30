@@ -1,5 +1,37 @@
 # Changelog
 
+## 2026-11-30 - ITP-20261130-CURRENT-PIPELINE - Unify intake, execution and evidence
+
+The initializer creates intake, contract, execution, verification and release
+directories. It authenticates the active request and enters the contract from
+either a direct request or prepared source material. The runtime enforces one
+stage sequence. Registration, repair, revision baselines and independent
+verification retain their separate controls. The current installation accepts
+control revisions 1.0, 1.1 and 1.2 on this layout. Use the previous checkout
+at `4371cc1` to read runs created under the previous layout.
+
+The Contractor defines an acceptance method for each requirement. Its registered
+profile selects `gpt-6.2-astra` with high effort. Root selects an available
+executor and its model when the host supplies a general-purpose agent.
+The role assignment loads the same semantic instructions in either case.
+The distribution inventories contain the current skills, templates and tests.
+The public build test stages the inventoried publication inputs and verifies
+a second build from the extracted ZIP against its recorded provenance.
+
+A live prepared request entered contract with two distinct general-purpose
+executors. The Contractor linked 17 requirements to acceptance methods. Root
+repackaged 25 previously shipped files as the first candidate. All 21 packaged
+tests passed. The Verifier identified a missing plot annotation and returned
+NOT_READY. The release gate rejected the candidate. A regression test reproduced
+the defect in a disposable copy. The corrected package passed all 22 tests,
+in each of two clean-extraction runs. The same harness exercised the loopback
+viewer and a synthetic benchmark with 1,000,001 samples per CSV.
+
+The Verifier inspected the repaired plots in Chromium and passed all 17
+requirements on the new archive. Release and final run validation passed.
+The exercise used synthetic input and kept the external source project intact.
+The ITP suite passed 717 tests and skipped seven platform-specific cases.
+
 ## 2026-11-29 - ITP-20261129-SHARED-ROLE-INSTRUCTIONS - Bind the original role instructions
 
 The Contractor and Verifier skills each hold the full role instructions formerly
