@@ -1,33 +1,64 @@
-# Choose a workflow
+# Choose a tool delivery path
 
-All runtime paths below are relative to `tools/intent-tool-pipeline/`. Research and experiments do not automatically enter these workflows.
-
-The [router skill](../../../.agents/skills/intent-tool-pipeline/SKILL.md) selects a procedure; the sibling skills contain the actual gates and artifact requirements. This table is a starting decision aid, not a replacement for those skills.
+Use the [router skill](../../../.agents/skills/intent-tool-pipeline/SKILL.md) to
+choose a procedure. Paths throughout this guide are relative to
+`tools/intent-tool-pipeline/` unless stated otherwise.
 
 | Request | Path | Completion boundary |
 | --- | --- | --- |
-| Build a new tool or make a material behavioral revision | Workflow B, `$build-tool-pipeline` | Contract, implementation, tests, independent verification, inspected release candidate. |
-| Build from existing prepared intent | Workflow B with the supplied material in `source_context` | Same delivery gates as a direct request. |
-| Continue an existing run with a valid completed frame | Resume in Workflow B | Validate the retained frame, sources and gates before advancing. |
-| Inspect retained Workflow A records | `validate-run` | Read-only validation. |
-| Resume an in-progress B run | B resume | Validate current state, active artifacts, role capacity, and gates before advancing. |
-| Small compatible change to one existing authoritative tool, or package-only local delivery | `$minor-tool-revision`, if every qualification holds | Source evidence and optional local patch/full package with distinct package checks, history and carry-forward record; no eligible pipeline baseline. |
-| Improve an existing product's operator documentation | `$rework-product-docs` | Evidence-based documentation changes and review, within authorized scope. |
+| Build a new tool or make a material behavioral revision | `$build-tool-pipeline` with the direct request or a supplied handoff | Registered contract, tested implementation, independent verdict and inspected release. |
+| Resume an initialized delivery | `$build-tool-pipeline` with the existing run directory | Validate the run, active artifacts, current evidence and role capacity before advancing. |
+| Make a small compatible change or assemble an approved local package | `$minor-tool-revision`, when the request meets its qualification criteria | Source checks and any local package checks, with a hash-bound delivery record. |
+| Improve operator documentation | `$rework-product-docs` | Evidence-based documentation changes and review within the authorized scope. |
 
-Root and Contractor begin all new runs at `handoff.next_stage: contract`. Add
-existing prepared material to `source_context` with its authority and, for local
-snapshots, its path and SHA-256. New runs leave the framing stage pending and the
-active problem frame null. Follow the delegation and bounce-back procedure if a
-material decision remains open. Workflow A is retired.
+## Intake
 
-When starting or resuming Workflow B, read the authority, delegation and contract
-documents named in the tool’s [instructions](../AGENTS.md). For role assignments
-and gates, follow the [invocation procedure](../../../.agents/skills/build-tool-pipeline/references/invocation.md).
-The `pipeline_ops.py` CLI validates stage transitions and release evidence. A
-nonzero result stops the affected gate. On Windows, run
-`../../.venv/Scripts/python.exe pipeline_ops.py -h` from the tool directory for
-command syntax.
+Root and Contractor handle intake together. Set `handoff.next_stage: contract`
+for a direct request or a supplied handoff. Preserve the user's original intent,
+decisions, constraints and delegation. Record the authority and exact location
+of each source in `source_context`, and include the SHA-256 for each local
+snapshot. A prepared handoff gives Contractor input for independent review.
+Contractor still decides whether the evidence supports a ready contract.
 
-A `REVISION` needs the build skill's exact eligible baseline. A minor revision after that baseline must be carried forward into the next request and current contract. If baseline proof fails, follow the build skill's `FRESH_REQUIRED` outcome without editing historical evidence. Documentation adequacy is assessed after implementation and before packaging; [optional documentation guidance](../../../.agents/skills/intent-tool-pipeline/references/optional-workflows.md) explains when to rework it.
+A sufficiently clear request identifies the expected outcome, observable scope
+and material constraints. Technical unknowns can remain for repository analysis
+when they do not prevent Contractor from defining acceptance. For an unresolved
+material decision, identify the affected work, record the evidence and obtain
+any required user decision. Work with a sound independent basis may continue.
 
-Local patch/full delivery uses the tool's existing declared authoritative source without moving or copying it to qualify. Its archives and linked manifest/evidence belong in **repository-root** `deliverables/`; formal ITP release archives remain in tool-root `deliverables/`. See the minor skill's [local-delivery reference](../../../.agents/skills/minor-tool-revision/references/local-delivery.md) for coherent patch states, hash checks, recovery and clean-extraction checks. The checker validates records and preflights target state; it does not assemble or apply packages. A locally known patch base need not be an eligible B baseline. B still consumes all marked history and linked delivery records as cumulative delta and stops at any failed gate.
+## Responsibility and delivery
+
+| Owner | Responsibilities |
+| --- | --- |
+| User | Supplies the outcome and decisions, approves changes beyond existing authority and accepts the delivery. |
+| Root | Preserves sources and delegated authority, coordinates roles, resolves engineering issues, integrates product changes and owns canonical state and release. |
+| Contractor | Judges intake readiness, owns the contract and its measurable acceptance design, and evaluates source-supported contract changes. |
+| Verifier | Independently judges each requirement against evidence for the identified candidate and revalidates a repaired candidate. |
+
+The run progresses through `intake`, `contract`, `repository_analysis`,
+`implementation`, `verification` and `release`. An attributable modification
+request may send verification through `repair` and back to verification. Root
+records source and contract changes, preserves completed evidence, and checks
+both the immediate change and cumulative behavior against user intent. Each
+changed artifact returns to its owner, and changed evidence is revalidated
+before the affected gate passes.
+
+Read the authority and delegation documents named in the
+[tool instructions](../AGENTS.md). Follow the [invocation procedure](../../../.agents/skills/build-tool-pipeline/references/invocation.md)
+and [gate map](../../../.agents/skills/build-tool-pipeline/references/gate-map.md).
+`pipeline_ops.py` checks transitions and release evidence. A failed command stops
+the affected gate.
+
+A `REVISION` requires an exact eligible release baseline. Carry local changes
+forward into the next request and current contract. If baseline proof fails,
+follow the build skill's `FRESH_REQUIRED` outcome. Assess operator documentation
+after implementation and before packaging. See the
+[optional workflow guidance](../../../.agents/skills/intent-tool-pipeline/references/optional-workflows.md).
+
+Local patch or full deliveries use the existing authoritative source and place
+archives, manifests and evidence in repository-root `deliverables/`. Governed
+archives go in tool-root `deliverables/`. Use the
+[local delivery reference](../../../.agents/skills/minor-tool-revision/references/local-delivery.md)
+for patch state, hash checks, recovery and clean extraction. Local delivery
+records carry cumulative changes forward. An eligible governed revision still
+requires complete release and candidate evidence.

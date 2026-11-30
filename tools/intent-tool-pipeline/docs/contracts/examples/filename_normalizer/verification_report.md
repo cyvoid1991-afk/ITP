@@ -6,7 +6,7 @@
 - Artifact ID: `verification-report`
 - Version: `1`
 - Lifecycle status: `ACTIVE`
-- Semantic owner: `independent_verifier` (planned Phase 3 role; this Phase 2 file is a contract example)
+- Semantic owner: `independent_verifier`
 - Persistence owner: `root_codex`
 - Source artifacts: `product-contract@1`, `run-state@1`
 - Created at: `2026-08-09T17:45:11+09:00`
@@ -80,4 +80,4 @@ None. There is no evidence-based implementation defect to repair. The appropriat
 - Overall assessment: `UNVERIFIED`
 - Failed requirements: `None`
 - Unverified requirements: `REQ-001` through `REQ-015`
-- Recommended next action: Perform repository analysis and implementation from the active artifacts, then acquire the defined evidence; do not release.
+- Recommended next action: Perform repository analysis and implementation from the registered contract, then acquire the defined evidence before release.

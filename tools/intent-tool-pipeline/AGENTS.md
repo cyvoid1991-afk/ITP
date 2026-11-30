@@ -21,8 +21,7 @@ pipeline activities in their assigned directories; the closest nested
 
 Generated output, demo copies, and scratch fixtures are not canonical product
 source. Promote reusable changes into the product tree and verify them there
-before release. Preserve historical `workspace/handoffs/` provenance; new intent
-inputs belong in `intent_deliver/`.
+before release. Put supplied intent and prepared handoffs in `intent_deliver/`.
 
 ### Build Tool Pipeline Routing
 
@@ -30,11 +29,8 @@ inputs belong in `intent_deliver/`.
   optional-workflows reference before offering documentation rework.
 - Use `$build-tool-pipeline` for approved new or behaviorally revised local tools
   under `codex_workspace/` needing a contract, implementation, tests, independent
-  verification and release. New Workflow B requests use
+  verification and release. Requests use
   `handoff.next_stage: contract` and bind supplied handoffs as source context.
-- Workflow A is retired. Keep historical framing evidence read-only. A run
-  with already-passed framing may continue at B contract intake after validation
-  and when delivery is authorized.
 - Do not route framework maintenance, demo-only work, scratch testing, simple
   isolated fixes, generic analysis, status work, or standalone documentation edits without a new verified release request
   into the pipeline.
@@ -44,7 +40,7 @@ inputs belong in `intent_deliver/`.
   deliveries use repository-root `deliverables/`; governed releases retain the
   tool-local location and gates. A local delivery cannot bypass an unfinished
   or failed governed operation or become an eligible baseline.
-- At governed B intake and resume, read the
+- At governed intake and resume, read the
   [Root authority rules](docs/governance/Root_Autonomy_Instruction_v0.3.md),
   [delegation and delta procedure](docs/governance/Root_Delegation_and_Delta_Procedure_v0.3.md),
   relevant lightweight fields of the
@@ -100,7 +96,7 @@ materially improves speed or quality; Root owns integration and final validation
 - Preserve workflow write restrictions and reserve capacity for required roles.
   Do not parallelize writes to `run_state.json`, a semantic artifact, or the same
   product-tree paths. Root owns decomposition, conflict avoidance, and synthesis.
-- During authorized Workflow B implementation, follow the
+- During authorized implementation, follow the
   [delegation policy](../../.agents/delegation-policy.md) to assess independent
   work after contract readiness and before editing. Use the live inventory,
   assign exclusive files in isolated workspaces, and proceed with Root's
@@ -118,37 +114,30 @@ materially improves speed or quality; Root owns integration and final validation
 
 - `collaborative_intent_shaping_agent` and `problem-framing` are available for
   general problem and intent framing outside governed delivery.
-- The `intent_realizer`, `problem_framer` and `collaborative_intent_framing_agent`
-  registrations are retired. Preserve historical artifacts, owners and hashes.
 - For ordinary role use, Root supplies the task, authorized sources, judgment
   scope and return format. Preserve each role's permissions and delegation limits.
-- For each governed B assignment, load and bind the required skill and adapter
+- For each governed assignment, load and bind the required skill and adapter
   through the
   [invocation procedure](../../.agents/skills/build-tool-pipeline/references/invocation.md).
   Missing procedural dependencies block the affected assignment.
 - Under control `1.1` or `1.2`, Contractor and Verifier write only their assigned
-  noncanonical submissions. Legacy calls retain complete-body transport. Root
+  noncanonical submissions. Control `1.0` uses complete-body transport. Root
   registers unchanged bytes and consumers read the actual registered artifacts.
-- Selected control `1.2` inherits those ownership and round rules and
-  additionally uses the workflow-owned [procedure binding](docs/contracts/procedure-binding.md).
+- Control `1.2` adds [procedure binding](docs/contracts/procedure-binding.md)
+  to the ownership and round rules it shares with `1.1`.
   The child loads the exact assignment and mandatory original procedures.
   Commands enforce binding at admission and forward use.
-- For Workflow B, follow the
-  [executor selection and dispatch procedure](../../.agents/skills/build-tool-pipeline/references/invocation.md#select-workflow-b-executors).
+- Follow the
+  [executor selection and dispatch procedure](../../.agents/skills/build-tool-pipeline/references/invocation.md#select-semantic-executors).
   Check callable types and capacity, use distinct Contractor and Verifier
   identities, and keep Verifier separate from all candidate implementation,
   integration and repair. A dispatch-bound new `1.2` run can use an eligible
   general-purpose executor when the registered type is unavailable.
-- S7 (`ITP-20261101-ARTIFACT-S7`, 2026-11-01) publishes the
-  [selected new-run operating procedure](docs/contracts/agent-rollout.md).
-  The user-authorized post-S7 override `ITP-20261101-DEFAULT12` (2026-11-01)
-  makes `1.2` the new-run initializer default; `1.1` remains an explicit
-  compatible route and new legacy `1.0` requires explicit selection.
-  Existing runs retain their recorded selectors, receipts and round history.
-  Models, reasoning, role independence and delegation boundaries are unchanged.
-  Retain a compatible installation before procedure updates or rollback; changed
-  procedure bytes require fresh assignments before forward use, never edits to
-  historical bindings. S7 grants no migration, release or additional rounds.
+- Use the [run setup and recovery procedure](docs/contracts/agent-rollout.md).
+  The initializer defaults to `1.2` and accepts explicit `1.1` or `1.0`.
+  Preserve recorded selectors, receipts and round history. Changed procedure
+  bytes require fresh assignments before forward use. Keep a compatible
+  installation for recovering interrupted work after a procedure update.
 - General role outputs become active pipeline artifacts or approvals only after
   the owner, source, boundary, finalization, and gate checks. Verifier evidence
   writes require a task-specific isolated directory or an explicitly bound exact

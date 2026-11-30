@@ -24,15 +24,22 @@ requested_outcome:
 
 source_context:
   - source_id: SRC-001
-    type: HANDOFF
-    path: experiments/subagent_practice/test_input.md
-    authority: USER_APPROVED
-    description: Approved Phase 1 controlled product and UX decisions.
-  - source_id: SRC-002
-    type: FILE
-    path: experiments/subagent_practice/actual_output.md
-    authority: APPROVED_ARTIFACT
-    description: Approved Problem Framer output derived only from SRC-001.
+    type: DISCUSSION
+    path: null
+    authority: USER_PROVIDED
+    description: >-
+      Accept one directory and optional --apply. Preview only directly contained
+      regular CSV and JSON files, excluding rename_report.csv. Normalize names
+      deterministically by trimming and lowercasing, converting runs of spaces or
+      hyphens to underscores, removing unsupported characters, collapsing
+      underscores and lowercasing the extension. Classify hidden, invalid and
+      unchanged names before collision and occupied-target checks. Sort rows by
+      original name, case-insensitively with an exact-name tie-breaker. In apply
+      mode, write the ordered original_name, normalized_name and status report.
+      Show renamed, skipped and failed counts. Use exit code 2 for an invalid
+      input path, 1 for rename or report failure, and 0 on successful processing.
+      Include CLI help, tests, a README and an example directory description.
+      Help and preview must leave files unchanged.
 
 build_profile:
   profile_id: default_tool_profile
@@ -76,7 +83,7 @@ blockers: []
 
 handoff:
   readiness: PASS
-  next_stage: framing
+  next_stage: contract
   required_inputs:
     - build-request
   rationale: The approved source defines observable behavior and contains no unresolved material product decision.

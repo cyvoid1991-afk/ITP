@@ -1,6 +1,6 @@
 # Root Delegation & Intent Delta Procedure — v0.3
 
-이 문서는 [Root 공통 지침](Root_Autonomy_Instruction_v0.3.md)을 Workflow B에서 적용하는 절차다. 역할 호출과 상태 변경에는 `build-tool-pipeline`의 절차와 게이트를 적용한다.
+이 문서는 [Root 공통 지침](Root_Autonomy_Instruction_v0.3.md)을 ITP에서 적용하는 절차다. 역할 호출과 상태 변경에는 `build-tool-pipeline`의 절차와 게이트를 적용한다.
 
 ## 1. 접수에서 의도와 위임 범위를 확인한다
 
@@ -12,7 +12,7 @@ Contractor는 원문과 준비된 자료를 직접 읽고, 목적·범위·제�
 
 ## 2. 기존 실행을 재개할 때 적용 기준을 확인한다
 
-Workflow A는 종료됐다. A의 기록은 읽기 전용으로 검증한다. 유효하게 완료된 프레임이 있는 기존 실행은 등록된 프레임과 원문을 근거로 Workflow B를 계속할 수 있다. 프레임의 내용, 소유자, 버전, 해시를 보존한다.
+기존 실행을 재개하기 전에 현재 상태, 등록된 계약, 원문과 검증 근거를 확인한다. 기록된 버전과 해시를 그대로 사용한다.
 
 작업을 재개할 때 Root는 현재 적용되는 요청, 근거의 버전, 미결정 사항과 이전 판정을 다시 확인한다. 사용자 결정이 바뀌면 이전 결정과 변경 이유를 함께 남긴다. 각 역할에는 필요한 원문, 보존 조건, Root의 결정과 미결정 상태를 전달한다.
 
@@ -84,7 +84,7 @@ Root는 Contractor가 작성한 계약을 등록한다. 의미를 수정해야 �
 
 재시도 전에 실패 원인, 달라진 근거·접근, 성공·실패를 확인할 방법을 정리한다. 다음 시도가 의미나 위임 경계를 바꾼다면 먼저 관련 Delta Check를 수행한다. 목적을 바꾸어 문제를 없애지 않는다.
 
-The following two-attempt paragraphs apply to legacy control revision `1.0` and supported historical runs. Control `1.1`/`1.2` runs, including the new-run default `1.2`, follow the selected procedure addendum below.
+Control `1.0` follows the two-attempt procedure below. Controls `1.1` and `1.2` follow the round procedure in the next section.
 
 **현재의 공식 repair 2회 제한은 유지한다.** 초기 계약 준비를 위한 맥락 보충·재검토는 공식 repair에 해당하지 않는 한 횟수를 소비하지 않는다. 다만 이런 활동도 전체 작업 예산과 진전 점검의 대상이다. 별도의 bounce-back 카운터는 요구하지 않는다.
 
@@ -123,25 +123,19 @@ The following two-attempt paragraphs apply to legacy control revision `1.0` and 
 | 초기 맥락 보충이 여러 차례 발생 | formal repair로 자동 집계하지 않되 진전·전체 예산을 확인한다. |
 | 의미 변경 뒤 이전 PASS를 유지하거나 Root가 계약을 몰래 수정 | 해당 검토·검증의 유효성을 인정하지 않고 담당 역할로 되돌린다. |
 
-## Selected artifact procedure — S7 operating addendum
+## Assigned submissions and repair rounds
 
-S7 status annotation: `ITP-20261101-ARTIFACT-S7`, 2026-11-01. This supersedes
-the S4 addendum's isolated-trial applicability. Follow the
-[selected new-run operating procedure](../contracts/agent-rollout.md), including
-the user-authorized post-S7 override `ITP-20261101-DEFAULT12` (2026-11-01):
-new runs default to `1.2`; explicit `1.1` remains compatible and new legacy
-`1.0` requires explicit selection. Existing runs retain their selectors,
-receipts and round history. Preserve the general authority and semantic judgment above.
-Use the [invocation procedure](../../../../.agents/skills/build-tool-pipeline/references/invocation.md)
-and [control protocol](../contracts/agent-artifact-protocol.md), including the
-[recovery clarification](../contracts/round-recovery-clarification.md).
+Controls `1.1` and `1.2` use the
+[run setup and recovery procedure](../contracts/agent-rollout.md). Follow the
+[invocation procedure](../../../../.agents/skills/build-tool-pipeline/references/invocation.md)
+and [artifact protocol](../contracts/agent-artifact-protocol.md), including
+[threshold review after evidence recovery](../contracts/round-recovery-clarification.md).
 
 The assigned specialist completes its own submission. Root checks attributable
 inputs, exact bytes, boundary and registration outcome without transcribing the
 body or routinely repeating specialist judgment. Root still reads the actual
 registered contract before implementation. Contractor reads original sources and
-prepared material when supplied. For an existing run with a completed frame,
-Contractor also reads the registered frame. Verifier reads the contract and
+any supplied handoff. Verifier reads the contract and
 bound candidate evidence. Compact returns are indexes, never substitute artifacts.
 Concrete contradictions, drift, missing evidence or user-reserved choices go to
 the responsible owner; no extra routine semantic approval gate is introduced.
@@ -156,16 +150,11 @@ explicit finite allowance and changed approach is required. Silence is not
 approval; no count reset, replacement run, weaker quality gate or automatic
 continuation is permitted. A fourth passing result may proceed normally.
 
-This procedure does not make generic role semantics pipeline-dependent or alter
-legacy counts, completed releases, models, nested-delegation limits or role
-independence. Retain a compatible installation before procedure-byte updates or
-rollback, recover interrupted transactions against original project/run paths,
-and obtain fresh owner assignments/bindings before forward use. Old bindings,
-hashes, receipts and round records remain historical evidence; never rewrite
-them to match updated procedures. S7 itself grants no migration, release,
-baseline promotion or additional-round permission. The original S4 source and
-live-check status remains in the
-[S4 checkpoint](../../workspace/framework_development/aa-impl/s4-checkpoint.md).
+Preserve semantic ownership, Verifier independence and delegation limits.
+Keep a compatible installation before changing procedure bytes or reverting
+code. Recover interrupted registrations against the original paths and obtain
+fresh assignments before continuing. Preserve recorded bindings, digests,
+receipts and rounds.
 
 ## Revision history
 

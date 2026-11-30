@@ -1,33 +1,20 @@
 # Minimal Artifact Contract
 
-## Purpose
+## Purpose and versions
 
-This contract defines the artifacts Workflow B roles use to transfer work and
-evidence. It covers ownership, minimum content, status values and downstream
-checks. It also documents the retained framing artifact for historical runs.
+These artifacts carry authority, requirements, decisions, evidence and gate
+results through governed delivery. The [control plane](../../pipeline_control/README.md)
+validates structure, identity and transitions. Contractor and Verifier supply
+the semantic judgments.
 
-This is the documentation and interface contract. The companion `pipeline_control/` package implements deterministic validation, state transitions, packaging, boundary controls, semantic finalize, verifier preparation, and revision-baseline checks; it still does not make semantic judgments or user decisions.
-
-## Contract Version
-
-**New runs default to boundary control `1.2`** under the user-authorized post-S7
-override `ITP-20261101-DEFAULT12` (2026-11-01); see the
-[selected new-run operating procedure](agent-rollout.md).
-Explicit `1.1` remains compatible and new legacy `1.0` requires explicit selection.
-Existing runs retain their selectors, receipts and round history.
-The [agent-owned artifact protocol](agent-artifact-protocol.md)
-defines selected submissions and rounds; [procedure binding](procedure-binding.md)
-adds the `1.2` assignment/result interface. The
-[S3 recovery clarification](round-recovery-clarification.md) reconciles
-uncounted evidence recovery with threshold review while preserving round history.
-Selected operation preserves these semantic schemas and gates, configured models
-and role boundaries. Threshold continuation requires independent review and actual
-user approval; S7 supplies neither that approval nor migration/release authority.
-
-- Contract version: `1.0`
-- Semantic artifact schemas remain `1.0`; newly initialized `run_state.json` uses backward-compatible minor version `1.1` for repository-level boundary controls. Revision request fields, revision contract metadata, and verified-candidate binding are additive.
-- Compatibility rule: a consumer must reject an unsupported major version rather than guessing.
-- Change rule: after an artifact is used by a downstream stage, changes require a version increment and an explicit decision or deviation record.
+Semantic artifacts use schema `1.0`. Initialized run state uses schema `1.1`.
+The boundary control selector is independent of schema version. The initializer
+defaults to `1.2` with [procedure binding](procedure-binding.md), and accepts
+explicit `1.1` or `1.0`. See the [artifact protocol](agent-artifact-protocol.md)
+and [run setup and recovery procedure](agent-rollout.md). Preserve recorded
+selectors, receipts and round history. When a downstream stage has consumed
+an artifact, change it through its owner and record the new version and
+applicable decision or deviation.
 
 ## Fixed Run Layout
 
@@ -36,13 +23,12 @@ The framework owns the run hierarchy. YAML does not relocate these stage directo
 ```text
 workspace/build_runs/<project_id>/
   00_intake/build_request.yaml
-  10_framing/problem_frame.md
   20_contract/product_contract.yaml
   30_execution/run_state.json
   30_execution/test_results.json
   30_execution/test_attempts/<attempt-id>/test_results.json
   30_execution/role_boundary/
-  30_execution/semantic_finalize/failed_attempts/
+  30_execution/semantic_finalize/
   40_verification/verification_report.md
   40_verification/probes/
   40_verification/harness/attempts/
@@ -52,71 +38,42 @@ workspace/build_runs/<project_id>/
 ```
 
 Use the [build request template](templates/build_request.yaml) for new intake.
-The [historical example](#historical-example) retains all five Phase 2 artifacts.
+See the [filename normalizer examples](#filename-normalizer-examples) for the initialized state and sample semantic bodies.
 
-## Intake routes and source identity
+## Intake and source identity
 
-Both new Workflow B paths set `build_request.handoff.next_stage: contract`.
-Root and Contractor review the direct request or the supplied prepared material.
-The framing stage and gate stay `PENDING`, and `active_artifacts.problem_frame`
-stays null.
+Set `build_request.handoff.next_stage: contract` for direct requests and
+supplied handoffs. Root and Contractor read the request and its authorized
+sources. Record the authority, path and SHA-256 of local snapshots in
+`source_context`. Initialization binds the build request bytes in its active
+reference. The contract's `source_artifacts` identifies the active build
+request by ID, version and SHA-256. Cite relevant source IDs in individual
+requirements.
 
-Workflow A is retired. Validate historical runs using their recorded route,
-owners, artifact versions, hashes and receipts. An existing run with a valid
-completed frame can advance through Workflow B. Contractor consumes the
-registered frame as fixed input. A new request that references an old brief in
-`source_context` uses the same contract entry as any other new run.
-
-Initialization binds the request bytes in its active reference. A new contract's
-`source_artifacts` identifies the active build request by version and SHA-256.
-For an existing run with a valid completed frame, the contract also identifies
-that active frame. In a new run, prepared material is a source of the build
-request, so the contract cites its `source_id` where applicable. New runs still
-record `control.intent_realization: "1.0"` for compatibility. Historical frames
-retain their recorded owners, `intent_realizer` on marked runs and
-`problem_framer` on unmarked runs.
-
-A local intent or delegation snapshot can declare its path and exact SHA-256
-in `source_context`. When a digest is declared, adoption and advancement verify
-the referenced bytes. Store digests in the consuming record. Unbound historical
-requests stay readable under their original interface.
-
-Bound input changes stop downstream progression until the affected owners update
-the consumed contract. Structurally valid intermediate states remain repairable.
-For prior verification PASS before completed release, a recorded exact-report
-bounce-back may reopen verification IN_PROGRESS. The old candidate identity remains
-the review basis until a new PASS or formal repair. Release requires the new PASS.
-Contract or candidate changes remain subject to the selected round limit or
-legacy two-attempt bound. See the [gate map](../../../../.agents/skills/build-tool-pipeline/references/gate-map.md).
+When a referenced input changes, the affected owners update the consumed
+artifacts before downstream progression. A recorded bounce-back tied to the
+exact report may reopen verification before release completes. Release then
+requires a current PASS for the exact candidate. Contract or candidate changes
+follow the applicable repair allowance and
+[gate map](../../../../.agents/skills/build-tool-pipeline/references/gate-map.md).
 
 ## Artifact ownership
 
 | Artifact | Semantic owner | Persistence owner | Primary consumers | Owner may change content? |
 | --- | --- | --- | --- | --- |
 | `build_request.yaml` | User for requested behavior; Root Codex for faithful intake structure | Root Codex | Contractor, Root | Root preserves user intent when normalizing the request. |
-| `problem_frame.md` (historical) | Recorded owner | Root Codex | Contractor, Root | Preserve the registered artifact and its provenance. |
 | `product_contract.yaml` | Product Contract Agent | Root Codex | Implementer, Independent Verifier, Root | Contract owner may formalize intent but may not silently redesign approved behavior. |
-| `run_state.json` | Root Codex; Phase 4 deterministic control plane for approved transitions | Root Codex/control plane | Every stage | Only the orchestration owner or approved control plane changes state. |
+| `run_state.json` | Root Codex and the control plane for approved transitions | Root Codex/control plane | Every stage | Only the orchestration owner or approved control plane changes state. |
 | `verification_report.md` | Independent Verifier | Root Codex | Root, repair owner, user | Verifier owns conclusions; Root may persist but may not convert failed or unverified results to passing. |
 
-Each artifact has exactly one semantic owner and one persistence owner at a time. The same role may hold both responsibilities. Read-only agents return complete artifact bodies to Root; they do not receive an implied write permission.
-
-Selected control `1.2` adds workflow-owned procedure assignments
-and mandatory result binding through [procedure-binding.md](procedure-binding.md).
-The `1.1` transport and round rules remain inherited; old receipts remain
-unchanged. New initialization defaults to `1.2`. The assigned child loads original procedures and
-inputs, while supported admission/forward commands enforce their binding.
-
-For boundary control `1.1` or `1.2`, the assigned
-specialist instead writes its complete noncanonical submission and returns compact
-identities. Root registers its unchanged bytes and consumers read the registered
-artifact. The selector, exact-file scope, digest binding and receipts are defined
-in the [control protocol](agent-artifact-protocol.md); the bound
+Each artifact has one semantic owner and one persistence owner. Root registers
+complete, unchanged bytes and consumers read the registered artifact. Under
+controls `1.1` and `1.2`, Contractor and Verifier write only their exact assigned
+noncanonical submission, with invocation-scoped probes where permitted. Under
+`1.0`, Root receives and registers the complete body. The
 [invocation procedure](../../../../.agents/skills/build-tool-pipeline/references/invocation.md)
-keeps generic semantic judgment independent. Write permission remains conditional
-on the exact bound assignment; selecting a role alone grants no write scope.
-Procedure-byte drift requires compatible recovery and a fresh owner binding,
-never rewriting prior evidence. This introduces no semantic schema change.
+sets the scope of each assignment. A procedure change requires fresh assignments
+before forward use and compatible recovery for interrupted work.
 
 ## Common Provenance Rules
 
@@ -136,7 +93,7 @@ Markdown artifacts express the same information in their `Contract Metadata` sec
 
 ### Run-state 1.1 boundary-control extension
 
-Run-state 1.1 records deterministic persistence provenance for active `product_contract` and `verification_report` references and retains it for historical `problem_frame` references:
+Run-state 1.1 records deterministic persistence provenance for active `product_contract` and `verification_report` references:
 
 - artifact version and canonical path;
 - SHA-256 of the exact Root-persisted bytes;
@@ -144,13 +101,18 @@ Run-state 1.1 records deterministic persistence provenance for active `product_c
 - source invocation reference;
 - matching role-boundary PASS evidence reference.
 
-Canonical-file existence alone is not activation. Root normally uses `finalize-semantic-return` to finish the semantic invocation's mutation audit, validate a complete supplied body, archive history, atomically write and activate it, post-validate the run, and restore exact prior bytes on failure. The older `role-boundary finish` plus `persist-artifact` composition remains available only for legacy compatibility. Under legacy control, `product_contract_agent` and read-only `explorer` invocations allow no run writes, and `independent_verifier` may write only `40_verification/probes/**`. Selected control instead uses the exact assigned submission and invocation-scoped Verifier probes; process review permits only its exact review file.
+Use `finalize-semantic-return` to complete the audit, validate the supplied
+body, retain the prior version and activate the exact bytes. On failure, the
+operation restores recognized prior bytes. Control `1.0` also supports
+`role-boundary finish` followed by `persist-artifact`. A read-only explorer
+receives no write scope. The assigned Verifier may write only in its permitted
+probe directory. A threshold reviewer receives an exact review-file assignment.
 
-Historical frame validation uses the recorded owner in the artifact, active
-reference and boundary evidence. Contractor dispositions go in contract
-decisions, assumptions and blockers.
-
-The `control.verification_validation_identity` record is null until verification passes. At PASS it captures artifact ID/version/path/hash and validation time. When candidate inspection is complete it also records exact contract, manifest, inspection, and archive path/SHA-256 values as `candidate_binding`. Release entry and completion reconcile the current report bytes against this identity. Existing completed run-state `1.0` records remain valid for read validation without the new fields and are not implicitly migrated.
+`control.verification_validation_identity` is null until verification passes.
+At PASS it captures the report ID, version, path, hash and validation timestamp.
+The `candidate_binding` captures the exact active contract, manifest, inspection
+and archive paths and hashes. Release reconciles the current bytes against these
+identities.
 
 ## Status Vocabulary
 
@@ -337,36 +299,6 @@ delta_request:
 
 The two mappings are required together and forbidden for other request kinds. Initialization re-resolves one release-passed, independently verified candidate with an exact contract/report/manifest/inspection/archive binding and the same target repository. An ineligible, broad, incompatible, ambiguous, missing, or hash-drifted baseline returns `FRESH_REQUIRED` before creating a run. Start an explicitly authorized non-revision request at contract if fresh intake is needed.
 
-### `problem_frame.md` (historical)
-
-Required sections for historical validation:
-
-- Contract Metadata
-- Completion Status
-- Input Reviewed
-- Active Problem
-- Objective and User Need
-- Target UX Flow
-- Scope
-- Non-Scope
-- Inputs and Outputs
-- Failure Behavior
-- Constraints
-- Assumptions
-- Decisions
-- Open Issues and Blockers
-- Validation Needs
-- Handoff Readiness
-
-Validation expects one `PASS`, `PASS_WITH_ASSUMPTIONS`, or `BLOCKED` declaration
-on the first nonempty line of Completion Status. Backticks are optional. A
-rationale can follow a spaced dash or a colon and space, or appear on its own
-line.
-
-Structural presence does not establish semantic sufficiency. The readiness result must agree with the recorded assumptions and blockers.
-
-A historical revision frame records the complete intended behavior, including exact baseline behavior where unchanged, requested changes, non-change claims, affected interfaces, migration impact, adjacent regression scope and evidence needs.
-
 ### `product_contract.yaml`
 
 Required content:
@@ -377,7 +309,7 @@ Required content:
 - decisions, assumptions, and blockers
 - atomic requirements with source references
 - verification scope and the explicit list of requirements needing LLM judgment
-- acceptance methods with evidence expectations
+- Contractor-owned acceptance procedures with representative passing and failing cases, expected results and attributable evidence
 - requirement-to-acceptance references in the same file
 - downstream handoff status
 
@@ -413,7 +345,6 @@ Allowed stage IDs are:
 
 ```text
 intake
-framing
 contract
 repository_analysis
 implementation
@@ -422,7 +353,7 @@ repair
 release
 ```
 
-New runs proceed from intake to contract, leaving the retained framing stage pending. `verification` may transition to `repair`, which returns to `verification`. Control `1.0` permits two attempts. Selected controls use the [selected round procedure](agent-rollout.md). The `pipeline_ops.py update-state` command enforces these transitions.
+After intake passes, proceed to contract. Verification may enter repair and then return to verification. Control `1.0` permits two attempts. Controls `1.1` and `1.2` use the [round procedure](agent-rollout.md). The `pipeline_ops.py update-state` command enforces these transitions.
 
 `validate-run` re-resolves a recorded revision baseline on every check. Removing a baseline run or changing any bound bytes deterministically blocks the revision. The record imports only the immediate verified candidate identity, never recursive lineage.
 
@@ -432,7 +363,6 @@ Every returned result that pauses or redirects a stage, requires Root or user ac
 
 The semantic detail remains in the originating artifact:
 
-- historical framing gaps and product ambiguity in the retained `problem_frame.md`;
 - contract contradictions, assumptions, blockers, and decisions in `product_contract.yaml`;
 - failed requirements, missing evidence, risks, and repair requests in `verification_report.md`.
 
@@ -478,7 +408,7 @@ An open event may block only its named affected stages; it does not automaticall
 
 A transient tool error recovered within the same agent execution, or an informational suggestion that changes no stage, gate, artifact, decision, evidence, or follow-up action, does not require a bounce-back event.
 
-The initial five-artifact model does not add a separate bounce-back file. A dedicated append-only log may be proposed later only if pilots show that run-state history is too large, needs multiple writers, or requires independent audit controls.
+Root records bounce-backs in run state through `update-bounce-back`.
 
 ### `verification_report.md`
 
@@ -496,7 +426,7 @@ Required sections:
 - Revalidation Needs
 - Root Return
 
-Overall Assessment follows the same declaration syntax with READY, NOT_READY, or UNVERIFIED. In Requirement Results, use one table with the requirement ID first and exactly one Status column (the historical Result header is also supported). Put the verdict in that column. Escape literal pipes inside cells.
+Begin Overall Assessment with `READY`, `NOT_READY`, or `UNVERIFIED`. Optional backticks may surround the value. Put the rationale after a spaced dash, after a colon and space, or on the next line. In Requirement Results, use one table with the requirement ID first and exactly one Status column. Put the verdict in that column and escape literal pipes inside cells.
 
 Every contractually applicable requirement receives `PASS`, `FAIL`, or `UNVERIFIED` with evidence. Requirements flagged for LLM judgment must cite the applied judgment criteria. The inputs section identifies the exact contract, manifest, passing inspection, archive SHA-256, verifier-harness attempt and cleanup evidence, and any additional probes. A harness PASS is not semantic judgment. A polished summary cannot substitute for requirement-level results.
 
@@ -514,67 +444,27 @@ A downstream stage may proceed only when:
 
 The full transcript is not a required pipeline input. A source discussion may remain referenced for audit, but downstream execution must be possible from the active artifacts and named repository context.
 
-## Structural Validation Expectations
+## Structural validation
 
-Phase 2 validation checks:
+The control plane checks artifact identity and ownership, exact source bytes,
+status vocabulary, readiness, all-applicable requirement coverage, bidirectional
+requirement-to-acceptance references and the completeness of any revision impact
+map. It validates bounce-back state and retry basis, immutable test attempts,
+semantic registration receipts, the exact inspected package, and verification
+harness identity and cleanup. Failed readiness, mutation, identity or release
+reconciliation blocks the affected gate. See the
+[command and evidence reference](../../pipeline_control/README.md).
 
-- all five template files and all five example files exist;
-- YAML and JSON files parse successfully;
-- `schema_version`, artifact identity, version, lifecycle, and owner fields exist;
-- example source-artifact references resolve to the expected artifact IDs and versions;
-- required Markdown headings exist in order;
-- allowed status values are used;
-- IDs are unique within each namespace;
-- every requirement has at least one acceptance reference;
-- every acceptance reference resolves in both directions;
-- verification scope is `ALL_APPLICABLE_REQUIREMENTS` and importance/criticality is not used as the default requirement filter;
-- every LLM-judgment requirement reference resolves and has linked judgment criteria;
-- every applicable requirement appears exactly once in the verification report regardless of verification nature;
-- blockers use explicit blocking flags and statuses;
-- bounce-back IDs are unique and allowed classifications/statuses are used;
-- every open bounce-back has an assignee, required resolution, affected stage, and retry disabled until change occurs;
-- every resolved bounce-back has resolution provenance and a non-empty retry change basis before the same agent may be called again;
-- repair attempts and implementation-defect bounce events remain consistent;
-- active artifact paths in `run_state.json` point to the five example artifacts;
-- the run cannot claim release readiness when verification remains `UNVERIFIED`;
-- the example uses embedded traceability and creates no separate trace artifact.
-- a revision baseline is a completed release with an exact verification candidate binding and is rechecked for deletion or hash drift;
-- a revision contract preserves exact unchanged bundles and completely, disjointly classifies all baseline/current requirements;
-- immutable test attempts retain superseded failures while the canonical result identifies the active attempt;
-- semantic finalize either activates the whole validated artifact/state pair or restores exact prior bytes and retains a failed-attempt journal;
-- verifier preparation reconciles the exact candidate, extracts once, runs declared complete-suite repetitions, and retains cleanup evidence without making a verifier judgment.
+## Filename normalizer examples
 
-The maintained deterministic CLI commands live in `pipeline_ops.py`. Boundary control, semantic finalize, immutable attempts, verifier preparation, and verified-baseline revisions do not change the five-artifact semantic interface or semantic conclusions. Their complete command and evidence contract is documented in `pipeline_control/README.md`. The control plane rejects progression when readiness, mutation boundary, active-byte identity, baseline provenance, or release reconciliation fails. Artifact contract major version `1` remains unchanged.
+The [build request](examples/filename_normalizer/build_request.yaml) is a direct
+intake example. The [run state](examples/filename_normalizer/run_state.json)
+shows its freshly initialized layout with only the build request active. The
+[product contract](examples/filename_normalizer/product_contract.yaml) and
+[verification report](examples/filename_normalizer/verification_report.md)
+illustrate semantic content separately. The sample report shows which evidence
+would still be needed to judge the product. Use the initializer and normal
+registration commands to create evidence for an actual run.
 
-## Historical Example
-
-`examples/filename_normalizer/` retains all five artifacts from the approved Phase 1 case. Its snapshot shows the handoff to repository analysis:
-
-- intake and framing have passed;
-- the product contract is active and maps requirements to acceptance methods;
-- implementation has not occurred;
-- the active verification report has `UNVERIFIED` results because no implementation evidence exists;
-- `BB-001` assigns the resulting evidence-acquisition bounce-back to Root and prevents an unchanged verifier retry;
-- release is therefore not allowed.
-
-The snapshot documents the prior artifact interface and the evidence needed to enter release. For a new request, use the [Workflow B examples](#build_requestyaml).
-
-## Limitations and Deferred Work
-
-- The templates are not formal JSON Schema or YAML Schema documents.
-- No custom Product Contract Agent or Independent Verifier is created in Phase 2.
-- The original Phase 2 snapshot did not include state-transition enforcement; Phase 4 now provides it without changing the five-artifact semantic interface.
-- The Phase 6 repository-level mutation audit detects and gates unauthorized writes but does not provide per-agent OS permission enforcement, adversarial tamper-proof storage, or process/container isolation.
-- No actual implementation or release package is produced by the example.
-- Schema migration and backward-compatibility tooling are deferred until observed need.
-- Read-valid historical releases without a complete verification `candidate_binding` cannot be used as delta baselines.
-- Additional artifacts require pilot evidence and user-approved scope change where material.
-
-## Migration from Superseded Context
-
-- Preserve older engineering/UX handoffs and classify them in prose as `SUPERSEDED_CONTEXT`; do not overwrite, move, or activate them as one of the five canonical artifacts.
-- `SUPERSEDED_CONTEXT` is not a `source_context.authority` enum. Use `REFERENCE_ONLY` unless the user or another approved artifact gives the source stronger authority.
-- Create a new fixed-layout run and reference the old material from its build request. Do not copy a root-level legacy state or ad hoc frame into active state.
-- Completed run-state `1.0` and `1.1` files remain read-compatible and are not auto-upgraded. Legacy boundary baselines without `path_policy` may finish in compatibility mode.
-- Workflow B retains legacy `role-boundary finish` and `persist-artifact` compatibility where applicable. Old test results retain their recorded attempt history.
-- A historical release without full `candidate_binding` is delta-ineligible and returns `FRESH_REQUIRED`. To proceed, author an explicit non-revision request; never reinterpret an incomplete `REVISION` request silently.
+The filesystem audit detects protected changes and gates progression. Host
+permissions and process isolation must still enforce each executor's write scope.

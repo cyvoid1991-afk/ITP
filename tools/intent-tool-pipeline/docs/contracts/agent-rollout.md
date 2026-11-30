@@ -1,60 +1,25 @@
-# Selected artifact control: new-run operation and recovery
+# Run setup and recovery
 
-**New runs default to control `1.2` for procedure-bound specialist work.
-Explicit `1.1` remains compatible; use explicit `1.0` only when a new legacy run
-is requested. Existing runs keep their recorded procedure.**
-
-## Current override — ITP-20261101-DEFAULT12
-
-Date: 2026-11-01. The user authorized this new-run default change after S7.
-Omitting `--control-revision`, or omitting Python `initialize`'s `control_revision`
-argument, now selects `1.2`. Explicit `--control-revision 1.0` retains the legacy
-route; explicit `1.1` retains its compatible artifact protocol. The override
-supersedes S7's former default-`1.0` decision only for newly initialized runs.
-Existing selectors, bindings, receipts, evidence and round history remain intact.
-It grants no migration, baseline promotion, release or additional-round authority.
-
-**Key judgment:** procedure binding should apply automatically to newly authorized
-governed work. The trade-off is that previously unqualified new-run commands now
-require the `1.2` assignment/loading/result procedure; callers needing legacy
-transport must select `1.0` explicitly. Missing eligible executors, effective
-file-write support, original procedures or valid binding block affected work. Do not
-fall back to `1.0` or `1.1` to bypass a failed `1.2` prerequisite or gate. Preserve
-a complete compatible S7 installation before these procedure bytes change and
-use the recovery rules below for old assignments.
-
-## S7 activation provenance
-
-Historical activation revision: `ITP-20261101-ARTIFACT-S7`, 2026-11-01. This superseded the S6 readiness
-status of this operational guide after rollout review. It is a companion
-to the [artifact protocol](agent-artifact-protocol.md) and
-[procedure binding](procedure-binding.md), not a migration or release. The
-protocol's original S1 status is historical design status. Actual-role and
-distribution results remain source-bound historical evidence; S7 does not rewrite
-or extend them. Models, reasoning, role independence and delegation boundaries
-remain unchanged. S7 grants no existing-run migration, baseline promotion,
-framework/product release or additional-round permission.
+Use this procedure to initialize a run, register semantic work and recover
+an interrupted registration. Supply the original run paths and preserve
+recorded selectors, receipts and round history.
 
 ## Selection and identities
 
 | Run selector | Supported route | Preserved state |
 | --- | --- | --- |
-| `control.semantic_role_boundary: "1.0"` | Explicit new-run legacy choice; existing complete-body return and Root finalization | Existing two-attempt policy; no selected receipt/round fields |
+| `control.semantic_role_boundary: "1.0"` | Explicit complete-body return and Root finalization | Two repair attempts |
 | `"1.1"` | Exact specialist submission, digest-bound finalization and receipt recovery | Root-owned four-round ledger and immutable receipts |
-| `"1.2"` | New-run default; `1.1` rules plus registry-owned assignment loading/result binding | Original procedure bytes/digests and bound receipts; no rewrite of earlier evidence |
+| `"1.2"` | New-run default; `1.1` rules plus registry-owned assignment loading/result binding | Original procedure bytes, digests and bound receipts |
 | Unknown/unsupported or inconsistent metadata | Stop and select a compatible installation | No inferred version, marker removal or downgrade |
 
 Initializer JSON reports `operational_status: PROCEDURE_BOUND` for `1.2`,
 `ARTIFACT_SUBMISSION` for `1.1`, and `LEGACY` for `1.0`. These identify the selected
 transport; they do not assert semantic readiness, release or round approval.
 
-Selected runs also require `control.intent_realization: "1.0"`; this is a
-compatibility selector. It does not start a framing stage. Run-state `schema_version` remains
-`"1.1"`; semantic artifact schemas remain `"1.0"`. The initializer's selector
-and default affect **new runs only**. It refuses an existing project directory.
-`--run-id` changes identity metadata, not the `workspace/build_runs/<project-id>`
-directory. Choose a short project ID before allocation; do not move a live run
-to satisfy the generated-path budget.
+Run state uses schema `1.1`. Semantic artifacts use schema `1.0`. The initializer
+refuses an existing project directory. `--run-id` sets run identity metadata.
+The directory is `workspace/build_runs/<project-id>`, so use a short project ID.
 
 The following PowerShell examples run from the repository root with the declared
 `.venv`. Replace bracketed placeholders with recorded values; these are command
@@ -74,10 +39,10 @@ $run = '<absolute-original-run-directory>'
 # Equivalent explicit selection for new procedure-bound work.
 & $py $init --project-root $project --request '<project-local-request.yaml>' --control-revision 1.2 --format json
 
-# Legacy new-run route only when requested.
+# Explicit complete-body transport.
 & $py $init --project-root $project --request '<project-local-request.yaml>' --control-revision 1.0 --format json
 
-# Explicit compatible route without the 1.2 procedure-binding extension.
+# Explicit exact-file transport.
 & $py $init --project-root $project --request '<project-local-request.yaml>' --control-revision 1.1 --format json
 
 & $py $ops --project-root $project --format json validate-run --run-dir $run
@@ -85,19 +50,15 @@ $run = '<absolute-original-run-directory>'
 
 ## Assignment, registration and round operations
 
-Before starting, verify the installed inventory, declared environment, live
-callable types and effective assigned-file permissions. Reuse actual-role
-evidence only where executor, permissions and procedure match. Start new
-Workflow B work with Contractor at `handoff.next_stage: contract`. For prepared
-intake, include existing material in `source_context`. For an existing run with
-a valid completed frame, Contractor reads the retained frame and original sources.
+Before starting, check the installed inventory, declared environment, live
+callable types and effective assigned-file permissions. Start with Contractor
+and set `handoff.next_stage: contract`. Include supplied handoffs and original
+inputs in `source_context`.
 
-A fresh direct or prepared `1.2` run can select dispatch binding at initialization
-with `--dispatch-root-id <host-root-id>`. See the
-[Workflow B dispatch procedure](../../../../.agents/skills/build-tool-pipeline/references/invocation.md#select-workflow-b-executors)
-for participant records and host evidence. The examples below show the unmarked
-path. For dispatch-bound B, add `--dispatch-ref` to start and `--return-ref`
-to finalization or threshold boundary finish.
+For `1.2`, opt into dispatch binding with `--dispatch-root-id <host-root-id>`.
+Follow the [semantic executor procedure](../../../../.agents/skills/build-tool-pipeline/references/invocation.md#select-semantic-executors)
+for participant and host evidence. On a dispatch-bound run, add `--dispatch-ref`
+to start and `--return-ref` to finalization or threshold boundary finish.
 
 Root starts the boundary for the governed role and passes the returned
 baseline digest, original project/run paths and assigned submission path to it.
@@ -116,12 +77,12 @@ Additional local sources use repeatable `--input-ref`.
 & $py $ops --project-root $project --format json finalize-semantic-return --run-dir $run --artifact product_contract --role product_contract_agent --invocation-ref '<invocation>' --baseline-sha256 '<baseline-sha256>' --source '<exact-assigned-file>' --expected-source-sha256 '<submission-sha256>'
 ```
 
-The `1.2` result copies `required_result_binding` exactly: one top-level
-`procedure_binding` in YAML/JSON, or one
-`<!-- procedure-binding: {JSON} -->` comment in Markdown. Do not add a sidecar.
+Copy `required_result_binding` exactly for a `1.2` assignment. Use one
+top-level `procedure_binding` in YAML/JSON or one
+`<!-- procedure-binding: {JSON} -->` comment in Markdown.
 The receipt remains under `control.semantic_registrations[<audit-id>]` and the
 journal under `30_execution/semantic_finalize/tx/<audit-id>.json`.
-`persist-artifact` rejects selected work; it is not a fallback.
+`persist-artifact` is available under control `1.0`.
 
 The specialist returns the assigned path, version/digest, readiness and unresolved
 conditions as a compact index. Root checks admission and routes the unchanged
@@ -143,11 +104,8 @@ and explicit user approval. See the
 
 ## Freeze and side-by-side recovery
 
-Use this recovery procedure for Workflow B transactions. Inspect retained
-Workflow A records with read-only validation.
-
 **Retain the complete compatible installation before changing bound procedure
-bytes, including an S7 guidance update, or reverting operational code.** Such a
+bytes or reverting operational code.** Such a
 change does not upgrade old assignments: forward use rejects stale `1.2` bindings.
 Recover interrupted work through the compatible reader/recovery route below,
 then obtain fresh owner assignments and replace affected artifacts before forward
@@ -176,10 +134,8 @@ project root there.
 
 Set `$ops` to the retained compatible installation's absolute CLI path and keep
 `$project`/`$run` unchanged. `--project-root` is mandatory here because the CLI
-otherwise defaults to its own tool directory. The compatible CLI can validate
-legacy and selected records; no old writer may touch selected state, including
-old low-level boundary operations that predate selector checks. Do not assume
-an old installation's validated-reader rejection protects all its writers.
+otherwise defaults to its own tool directory. Use the compatible CLI for all
+recovery operations against that run.
 
 Recover only an already-issued matching request during the freeze. Read the
 baseline, submission and journal/receipt to obtain the exact role, invocation,
@@ -203,49 +159,7 @@ resumption. Recover/roll back interrupted registrations with the compatible
 implementation **before** operational code rollback; keep the reader/recovery
 installation available for all retained selected records afterwards.
 
-Legacy retries keep their original complete-body procedure. Digest checking is
-optional on legacy finalization and enforced when supplied. There is no selected
-receipt replay guarantee for legacy calls: inspect current active version and
-boundary/finalization evidence after a lost reply rather than blindly submitting
-the same body again. Fresh Workflow B corrections use the next permitted version and a new
-invocation. Workflow A records are available for read-only validation. A valid
-completed frame can serve as fixed input for downstream B work.
-
-## Installation and activation record
-
-1. Root reviews the retained S6 regression, distribution/extraction and rollback
-   evidence and resolves affected identity, round, candidate or verification
-   failures. Record unrelated failures and their impact explicitly.
-2. Verify the installed inventory, original registry assets, documentation links
-   and declared environment. Prove the documented CLI from an extracted/copy
-   installation against the original project/run paths.
-3. Discover eligible Contractor and Verifier executors in the live host.
-   Apply the dispatch procedure and each role’s write scope.
-   Use the retained S5 actual-role evidence for what it establishes; repeat live
-   checks if installation/procedure/permission changes invalidate that evidence.
-4. Use this new-run operating guidance and retain the explicit S7 decision and
-   user-authorized `ITP-20261101-DEFAULT12` override, version/revision identity,
-   compatibility and remaining limitations. New runs default to integrated
-   `1.2`; retain `1.1` explicit selection/reading/recovery and explicit `1.0`
-   for requested legacy work. S7 originally retained default `1.0`; that is
-   historical activation scope superseded only for new runs by the override.
-5. Resume selected admissions only within the recorded activation scope. Existing
-   runs keep their selectors and records. No migration, baseline promotion,
-   product publication, framework archive or additional-round approval follows
-   from S7 alone.
-
-**Trade-off:** retaining a full compatible installation costs storage and requires
-source/dependency discipline; it avoids stranding selected records under old
-writers. A procedural freeze is proportionate to this trusted local workflow,
-but fails if an operator ignores it or concurrent writers remain active. A
-runtime disable toggle or adversarial sandbox would be a different scope.
-
-At S7, the subprocess cases in `tests/test_agent_rollout.py` exercised default legacy
-initialization/finalization, `1.1`/`1.2` historical replay, nonempty round-ledger
-reading, and actual process-exit recovery through a side-by-side compatible
-runtime with byte-identical registered procedure assets. They establish bounded
-operational compatibility, not enforcement of Root's freeze, universal deployment
-compatibility, specialist comprehension or a real user continuation decision.
-S7 activation is the recorded operating decision, not a test-generated permission.
-The actual assembled-bundle checks remain separate distribution
-evidence.
+Control `1.0` retries use the complete-body procedure. When Root supplies a
+digest, finalization verifies it. After a lost reply, inspect the active version
+and boundary/finalization evidence before retrying. A producer correction uses
+a new invocation and the next permitted version.
