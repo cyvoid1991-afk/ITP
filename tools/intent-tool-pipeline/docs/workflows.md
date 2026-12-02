@@ -1,7 +1,8 @@
 # Choose a tool delivery path
 
-Use the [router skill](../../../.agents/skills/intent-tool-pipeline/SKILL.md) to
-choose a procedure. Paths throughout this guide are relative to
+Use the table below to choose a procedure. For a proposed build, use the
+[intent review skill](../../../.agents/skills/intent-tool-pipeline/SKILL.md)
+to assess whether the request is ready for contract authoring. Paths throughout this guide are relative to
 `tools/intent-tool-pipeline/` unless stated otherwise.
 
 | Request | Path | Completion boundary |
@@ -13,7 +14,14 @@ choose a procedure. Paths throughout this guide are relative to
 
 ## Intake
 
-Root and Contractor handle intake together. Set `handoff.next_stage: contract`
+Before build intake, Root reviews the request, prior decisions and available
+evidence. If a choice that affects the outcome still needs the user's decision,
+Root explains its effect, asks the user and reassesses the request. If the user
+asked only for a review, Root returns the judgment. When the request is ready
+and the user has authorized delivery, Root passes the original request, sources
+and decisions to `$build-tool-pipeline`.
+
+During build intake, set `handoff.next_stage: contract`
 for a direct request or a supplied handoff. Preserve the user's original intent,
 decisions, constraints and delegation. Record the authority and exact location
 of each source in `source_context`, and include the SHA-256 for each local
@@ -31,8 +39,8 @@ any required user decision. Work with a sound independent basis may continue.
 | Owner | Responsibilities |
 | --- | --- |
 | User | Supplies the outcome and decisions, approves changes beyond existing authority and accepts the delivery. |
-| Root | Preserves sources and delegated authority, coordinates roles, resolves engineering issues, integrates product changes and owns canonical state and release. |
-| Contractor | Judges intake readiness, owns the contract and its measurable acceptance design, and evaluates source-supported contract changes. |
+| Root | Assesses whether the request is ready for build intake, preserves sources and delegated authority, coordinates roles, resolves engineering issues, integrates product changes and owns canonical state and release. |
+| Contractor | Authors the contract, defines measurable acceptance criteria and judges whether the contract is ready for implementation, and evaluates source-supported contract changes. |
 | Verifier | Independently judges each requirement against evidence for the identified candidate and revalidates a repaired candidate. |
 
 The run progresses through `intake`, `contract`, `repository_analysis`,

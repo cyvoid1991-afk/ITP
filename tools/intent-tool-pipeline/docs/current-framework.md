@@ -2,7 +2,7 @@
 - Runtime/project root: `tools/intent-tool-pipeline/`; interpreter: repository-root `.venv/`.
 - [Repository common rules](../../../AGENTS.md)
 - [Tool rules](../AGENTS.md)
-- [Unified entry](../../../.agents/skills/intent-tool-pipeline/SKILL.md)
+- [Review intent before build intake](../../../.agents/skills/intent-tool-pipeline/SKILL.md)
 - [Authority](governance/Root_Autonomy_Instruction_v0.3.md)
 - [Delegation](governance/Root_Delegation_and_Delta_Procedure_v0.3.md)
 - [Task boundary](governance/Task_Delegation_Contract_Template_v0.3.md)

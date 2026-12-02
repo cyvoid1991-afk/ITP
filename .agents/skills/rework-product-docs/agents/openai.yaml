@@ -1,4 +1,4 @@
 interface:
   display_name: "Rework Product Documentation"
-  short_description: "Rebuild evidence-based operator documentation paths"
-  default_prompt: "Use $rework-product-docs to inspect this product and rework its SKILL, README, and references within the permitted documentation scope."
+  short_description: "Shorten product docs and clarify task paths"
+  default_prompt: "Use $rework-product-docs to shorten and reorganize this product's documentation. Route readers by task, preserve required conditions and result meanings, and walk the revised paths."

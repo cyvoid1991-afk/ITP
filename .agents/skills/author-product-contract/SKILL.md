@@ -26,210 +26,66 @@ Ordinary assignments use this skill with their task-specific inputs and output.
 
 ## Required Inputs
 
-Use the available contract-relevant context, preferably:
-
-1. approved product intent and decisions,
-2. scope and non-scope,
-3. constraints affecting behavior, feasibility, compatibility, risk, or acceptance,
-4. relevant user, operator, interface, or system behavior,
-5. existing behavior and compatibility expectations when revising a product,
-6. the prior contract or baseline when revising,
-7. known assumptions, unresolved issues, contradictions, or blockers.
-
-Proceed with partial context when useful work remains possible.
-
-Do not replace a missing product decision with an invented requirement. If the missing information would force a material guess, preserve it as unresolved or blocked.
-
----
-
-## Expected Outputs
-
-Produce, as applicable:
-
-- a self-contained behavioral and acceptance contract,
-- scope and non-scope,
-- required behavior and relevant constraints,
-- acceptance conditions or evidence expectations,
-- assumptions, unresolved issues, contradictions, and blockers,
-- change notes for revisions,
-- contract readiness.
-
-Use project-specific identifiers, schemas, or artifact formats only when another governing procedure defines them.
-
----
-
-## Contract Authoring Workflow
-
-### Step 1. Establish the Baseline
-
-Identify the approved intent, decisions, constraints, and prior contract material that are authoritative.
-
-Separate them from proposals, implementation ideas, discussion history, and unapproved assumptions.
-
-If authoritative inputs conflict, record the contradiction unless an approved decision resolves it.
-
-Compare consequential conditions and defaults in a supplied handoff against
-the original authorized sources. Look for concrete behavior that would pass
-its proposed checks while failing to meet the user's goal. Record source-linked
-reasons for consequential decisions, assumptions, or blockers.
-
-The contract author owns binding obligations and acceptance. Tell Root how
-each unresolved technical question affects the contract and what decision it
-requires. Root can resolve bounded choices within existing authority or ask the
-user to make a material decision.
-
-### Step 2. Classify Open Context
-
-Classify contract-relevant context only when needed:
-
-- **Approved decision** — authoritative product intent.
-- **Assumption** — a narrow provisional premise that permits progress without materially changing intended behavior.
-- **Unresolved issue** — open but not yet blocking.
-- **Blocker** — would force a material guess.
-- **Contradiction** — authoritative obligations that cannot all hold as written.
-- **Implementation discretion** — a reversible internal choice that need not become a contract obligation.
-
-These are control categories, not mandatory document headings.
-
-### Step 3. Define Scope and Non-Scope
-
-State what the contract covers and explicitly exclude likely sources of downstream scope assumption.
-
-Do not expand scope merely to make the contract appear complete.
-
-### Step 4. Define Observable Behavior
-
-For each contract-relevant behavior, examine only the dimensions that matter:
-
-- trigger or input,
-- output or observable effect,
-- interface behavior,
-- state change or persistent side effect,
-- failure or invalid-input behavior,
-- edge condition,
-- constraint or compatibility obligation.
-
-Do not create empty obligations to fill the checklist.
-
-Describe user or operator flows only to the level needed for implementation and verification to agree on observable behavior.
-
-### Step 5. Construct Requirements and Preserve Implementation Discretion
-
-Convert approved behavior into clear obligations.
-
-Split compound requirements when doing so materially improves interpretation, acceptance mapping, or change traceability.
-
-Distinguish required, optional, deferred, and excluded behavior when useful. Separate functional, non-functional, and documentation obligations only when the distinction affects implementation or acceptance.
-
-Replace vague qualitative criteria with observable or objectively assessable conditions.
-
-Do not turn architecture, algorithms, libraries, frameworks, internal data structures, or other reversible design choices into contract requirements unless observable behavior, feasibility, compatibility, risk, or acceptance depends on them.
-
-### Step 6. Define the Acceptance Basis
-
-For every required contract obligation, define enough information for later verification to determine satisfaction.
-
-Map, when relevant:
-
-1. the requirement,
-2. the observable acceptance condition,
-3. suitable evidence or verification method,
-4. any known limitation or interpretation dependency.
-
-Do not require a specific testing framework or internal implementation method unless the contract itself depends on it.
-
-When deterministic acceptance is impractical, define the semantic or inferential judgment criterion as concretely as the approved intent allows. If reliable acceptance would still require material guessing, record the limitation or blocker instead of manufacturing precision.
-
-### Step 7. Check Existing Behavior and Compatibility
-
-When revising an existing product, identify established behavior, approved compatibility expectations, and interface dependencies affected by the change.
-
-Surface conflicts rather than silently breaking compatibility.
-
-Treat existing behavior as authoritative only when supported by the approved baseline or supplied context.
-
-### Step 8. Resolve or Expose Ambiguity
-
-Resolve ambiguity only when the supplied context supports a clear interpretation.
-
-Otherwise:
-
-- use a narrow visible assumption when non-blocking,
-- preserve an unresolved issue when useful work can continue,
-- mark a blocker when implementation or verification would require a material guess,
-- record a contradiction when authoritative obligations conflict.
-
-Do not escalate reversible implementation discretion merely to eliminate developer choice.
-
-### Step 9. Apply Change Control
-
-When revising an approved contract:
-
-1. identify the changed requirement or behavior,
-2. distinguish the new decision from the prior baseline,
-3. record material effects on scope, compatibility, assumptions, dependencies, or acceptance,
-4. preserve unaffected obligations unless the change logically invalidates them.
-
-Do not silently rewrite unchanged requirements.
-
-### Step 10. Judge Readiness and Produce the Contract
-
-Use these generic readiness states unless another procedure overrides them:
-
-- **Contract-ready** — implementation and verification can proceed without material guessing.
-- **Conditionally ready** — they can proceed with explicit non-blocking assumptions or limited unresolved items.
-- **Materially blocked** — unresolved context would force a material guess about behavior, scope, compatibility, risk, or acceptance.
-
-Do not present a materially blocked contract as final.
-
-Use the least complex output structure that preserves traceability. A generic contract may contain:
-
-- baseline or purpose,
-- scope and non-scope,
-- behavioral requirements,
-- constraints and compatibility obligations,
-- acceptance basis,
-- assumptions or unresolved issues,
-- blockers or contradictions,
-- change notes when applicable,
-- readiness state.
-
-This is a default structure, not a mandatory schema.
-
----
-
-## Failure Handling
-
-If product intent is still fundamentally unstable, stop contract finalization, identify what remains at the problem-framing layer, and preserve any already-stable contract sections.
-
-If context is missing but non-blocking, proceed with a narrow explicit assumption or unresolved issue.
-
-If missing context would force a material guess, block the affected part rather than inventing the decision.
-
-If authoritative inputs contradict each other, record the contradiction and affected obligations instead of choosing a preferred interpretation without authority.
-
-If an objective acceptance basis cannot be defined, state the limitation and use the narrowest supported judgment criterion; if that remains unreliable, treat acceptance as blocked.
-
-If a required project-specific schema, identifier policy, or artifact rule is unavailable, produce the generic contract content that remains valid and state the missing procedural dependency.
-
----
-
-## Final Validation Checklist
-
-Before finalizing, confirm that:
-
-- approved product intent remains intact,
-- scope and relevant non-scope are explicit,
-- observable behavior precedes unnecessary implementation detail,
-- requirements can be interpreted consistently by implementation and verification,
-- subjective criteria have an objective or explicitly bounded judgment basis,
-- assumptions are not presented as approved requirements,
-- contradictions and blockers remain visible,
-- implementation discretion is not unnecessarily constrained,
-- every required obligation has an acceptance basis or an explicit blocker,
-- relevant existing behavior and compatibility were considered,
-- contract changes are explicit and unaffected obligations are preserved,
-- readiness matches the remaining uncertainty,
-- the contract is self-contained, concise, and non-redundant.
-
-Before finalizing, consolidate repeated rules and catalog-like phrasing.
+Read the original product intent, approved decisions, scope and constraints.
+Identify who uses the product and which interactions or system behaviors matter.
+For a revision, read the prior contract or approved baseline and the requested
+change. Use available material to draft the parts that already have a sound basis.
+
+## Establish what is binding
+
+Check consequential handoff conditions and defaults against their original
+sources. Ask what could pass a proposed check while missing the user's goal.
+Use that counterexample to identify a missing obligation or an unsupported
+restriction. Cite the source behind each consequential decision, assumption
+or blocker.
+
+State what the product must deliver and which plausible expectations fall
+outside scope. Distinguish required, optional and deferred behavior when that
+distinction affects delivery. For a revision, identify the changed decision,
+the obligations it affects, and the consequences for scope, interfaces,
+compatibility, dependencies, assumptions and acceptance. Carry forward
+unaffected obligations. Use existing behavior as a baseline only to the extent
+supported by approved sources.
+
+## Pair each obligation with an acceptance condition
+
+Describe the observable result. Include inputs, triggers, outputs, state changes,
+side effects, failure behavior, edge cases and constraints where they affect
+the requirement. Describe enough of the user or operator flow for the builder
+and Verifier to agree on the expected result. Split obligations that need
+separate acceptance checks or change tracking.
+
+For each required obligation, specify what would demonstrate satisfaction and
+what evidence could establish it. State any limitation that affects interpretation.
+For qualitative behavior, give the most concrete judgment criterion supported
+by the intent. If the criterion still requires a material guess, identify the
+acceptance blocker. Leave architecture, libraries, data structures, algorithms
+and test frameworks to the implementer unless behavior, feasibility,
+compatibility, risk or acceptance depends on the choice.
+
+## Resolve uncertainty and judge readiness
+
+Use approved decisions to resolve competing interpretations. Make a narrow
+assumption explicit when it permits progress without materially changing
+behavior. Record an open issue when work can continue, a blocker when a material
+guess would be necessary, and a contradiction when authoritative obligations
+cannot all hold. Keep reversible implementation choices with the implementer.
+
+Tell Root which obligation each unresolved technical question affects, what
+decision it requires and what turns on the answer. Root can settle bounded
+choices within its authority or obtain a user decision. If the underlying
+product intent is unstable, identify what still needs framing, retain stable
+sections and stop finalization.
+
+Return a concise, self-contained contract with its scope, obligations, acceptance
+basis, material uncertainties, revision notes where applicable, and readiness
+judgment. Check that each required obligation has an acceptance basis or an
+explicit blocker. Apply the governing procedure's schema, identifiers and
+readiness states when specified. If required procedural information is missing,
+report the dependency and preserve the generic contract content that is valid.
+
+| Default readiness | When to use it |
+| --- | --- |
+| Contract-ready | Implementation and verification can proceed without material guessing. |
+| Conditionally ready | Explicit assumptions or limited open issues permit both to proceed. |
+| Materially blocked | A material decision about behavior, scope, compatibility, risk or acceptance is still needed. |

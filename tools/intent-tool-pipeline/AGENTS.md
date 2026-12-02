@@ -25,8 +25,8 @@ before release. Put supplied intent and prepared handoffs in `intent_deliver/`.
 
 ### Build Tool Pipeline Routing
 
-- Use `$intent-tool-pipeline` to route local tool requests. Read its
-  optional-workflows reference before offering documentation rework.
+- Use `$intent-tool-pipeline` to assess whether a tool request is clear enough for
+  contract authoring in `$build-tool-pipeline`.
 - Use `$build-tool-pipeline` for approved new or behaviorally revised local tools
   under `codex_workspace/` needing a contract, implementation, tests, independent
   verification and release. Requests use
@@ -111,7 +111,7 @@ materially improves speed or quality; Root owns integration and final validation
 
 ### Reusable Semantic Roles and Workflow Binding
 
-- `collaborative_intent_shaping_agent` and `problem-framing` are available for
+- `collaborative_intent_shaping_agent` is available for
   general problem and intent framing outside governed delivery.
 - For ordinary role use, Root supplies the task, authorized sources, judgment
   scope and return format. Preserve each role's permissions and delegation limits.

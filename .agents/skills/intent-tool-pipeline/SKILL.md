@@ -1,33 +1,40 @@
 ---
 name: intent-tool-pipeline
-description: Route local tool work to governed delivery, bounded minor revisions, documentation upkeep, or ordinary problem framing. Use for a local tool request or an existing run. General analysis and framework maintenance stay outside this router.
+description: Review a user's intent for a new or revised local tool. Use when Root needs to decide whether build-tool-pipeline can begin contract authoring or a user decision is still needed.
 ---
 
-# Intent-to-Tool Pipeline Router
+# Review intent before build intake
 
-## Repository integration
+Root reviews the request in the user's own words. Read the relevant conversation,
+supplied materials and repository evidence before asking for clarification.
+Use the following questions to assess the intent. The user can describe the
+request in any format.
 
-For pipeline work, first read [the tool rules](../../../tools/intent-tool-pipeline/AGENTS.md).
-The pipeline project root is `tools/intent-tool-pipeline/`, not the Nexus_AI root.
-Paths such as `docs/`, `codex_workspace/`, `workspace/`, `intent_deliver/`,
-`test_workspace/` and `deliverables/` in this workflow are relative to that tool root.
-Shared `.agents/` and `.codex/` paths are relative to the Nexus_AI root.
-Run workflow command examples from the tool directory; use the root virtual environment.
-General research and standalone role use stay outside governed delivery.
+1. **Purpose.** What task does the user want the tool to accomplish? Determine
+   whether the user has requested a build or is exploring an idea.
+2. **Target.** Is this a new tool or a change to an existing one? For a change,
+   identify the tool, the version the user means and the requested change.
+3. **Core behavior.** Describe one representative use. What does the user supply
+   or do, and what result should the tool produce?
+4. **Scope and constraints.** Identify the required behavior, explicit limits
+   and existing behavior the change must preserve.
+5. **Success criteria.** For the representative use, what observable result would
+   count as success? For example, a deduplication request needs enough context
+   to tell which records count as duplicates.
+6. **Remaining decisions.** Compare plausible interpretations. If they would
+   change the result or scope, use prior decisions and supplied evidence to
+   resolve the difference. Identify any material choice reserved for the user.
 
+## Report the decision
 
-Select the smallest authorized route that fulfills the request. This skill adds no artifact state, gate, role, or permission. The selected sibling skill and its adapter own the procedure; Root retains run state, product source, and release ownership. Read the nearest `AGENTS.md` and preserve unrelated work.
+- **Ready to start.** Summarize the intended outcome and the observable result
+  that supports this judgment. If the user authorized delivery, pass the
+  original request, relevant sources and decisions to
+  [build-tool-pipeline](../build-tool-pipeline/SKILL.md) for intake with
+  `handoff.next_stage: contract`. For a review-only request, return the judgment.
+- **Clarification needed.** Name the unresolved choice, explain how the answer
+  changes the tool, and ask the smallest question that resolves it. Reassess
+  the affected items when the user answers.
 
-| Situation | Route |
-| --- | --- |
-| Only intent or problem framing is requested | Use ordinary discussion or `$problem-framing` when structured framing helps. |
-| Approved new or materially changed local tool | Use `$build-tool-pipeline`. Set `handoff.next_stage: contract` and bind any supplied handoff as source context. |
-| An existing governed run | Resume through `$build-tool-pipeline` if the current installation supports its recorded state. Use a compatible archived installation for an older layout. A failed gate remains stopped. |
-| Small compatible change to one existing authoritative tool, or local patch/full delivery with current evidence, without formal verified release or independent verification | Assess `$minor-tool-revision` qualification and its local-delivery reference. Package-only delivery is allowed; qualification failure requires the appropriate development route. |
-| Requested rework of an existing product's operator documentation | Use `$rework-product-docs`. Use the build pipeline when the user requests a verified release. |
-
-For governed delivery, follow the [Root skill](../build-tool-pipeline/SKILL.md) from the current stage. Consult the applicable governance section when making an authority, delegation or change decision.
-
-Distinguish `NEW_PRODUCT` from exact-baseline `REVISION` using the build skill's intake rules. Collect marked minor history and linked delivery records as cumulative delta evidence. Preserve historical run evidence and hashes. Local delivery grants no eligibility as a verified baseline or authority to bypass a failed gate.
-
-After implementation and before packaging, use [optional-workflows.md](references/optional-workflows.md) to assess whether operator documentation needs work. Read it when considering a documentation pass or an after-release documentation change. Do not add a documentation stage to the control-plane schema.
+Leave implementation choices within Root's authority, detailed test design and
+contract wording to the build workflow. The Contractor owns contract readiness.

@@ -1,8 +1,9 @@
 ---
 name: intent-tool-pipeline
-description: Route local tool work to governed delivery, bounded minor revisions, documentation upkeep, or ordinary problem framing. Use for a local tool request or an existing run. General analysis and framework maintenance stay outside this router.
+description: Review a user's intent for a new or revised local tool. Use when Root needs to decide whether build-tool-pipeline can begin contract authoring or a user decision is still needed.
 ---
 
-# Load intent-tool-pipeline
+# Review tool intent
 
-Locate the repository root and read `.agents/skills/intent-tool-pipeline/SKILL.md`. Apply the instructions and resolve references from that file's original location. Read only the references required for the requested task or current stage. Treat a routing or migration check as read-only and report the route and references.
+Read and apply `.agents/skills/intent-tool-pipeline/SKILL.md` from the repository
+root. Resolve its links relative to the canonical file.

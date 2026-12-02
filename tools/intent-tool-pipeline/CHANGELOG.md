@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026-12-03 - Clarify intent review before build intake
+
+The workflow, setup guide and framework index explain when Root asks for a
+user decision, returns a review, or starts an authorized build. The Contractor
+judges contract readiness during the build. This documentation update follows
+the existing skill and preserves the build request format.
+
 ## 2026-11-30 - ITP-20261130-COMPACT-GUIDANCE - Load instructions by stage and assignment
 
 Root has a stage index, keeps implementation and RED/GREEN rules in the entry

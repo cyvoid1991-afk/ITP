@@ -48,7 +48,7 @@ def check() -> None:
             raise ValueError(f"Missing role instructions for {name}.")
 
     print(f"PASS: AGENTS.md import, {len(entries)} skill entries, and direct role instruction paths.")
-    print("Run the one Claude Code routing prompt in CLAUDE_MIGRATION.md.")
+    print("Run the one Claude Code routing prompt in docs/claude-migration.md.")
 
 
 if __name__ == "__main__":

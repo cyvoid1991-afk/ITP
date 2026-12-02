@@ -6,6 +6,18 @@ and [tool instructions](tools/intent-tool-pipeline/AGENTS.md) before use or chan
 Shared skills are in `.agents/skills/` and registered project roles are in
 `.codex/agents/`; preserve their authority and independent-verifier boundaries.
 
+## Writing Quality
+
+Apply these rules to all written output, including conversations, code comments, reports, specifications, plans, and generated documents, in both Korean and English.
+
+- **Low cognitive load:** Write sentences that a technically competent reader can understand on the first reading, without mentally reconstructing their meaning.
+- **Clear sentence structure:** Make the subject, action, and relationship between ideas explicit. Avoid ambiguous references, convoluted syntax, and excessive noun stacking.
+- **Natural expression:** Use fluent, idiomatic language. Avoid translation-like phrasing, artificial formality, and awkward combinations of otherwise correct technical terms.
+- **Direct meaning:** Express the intended meaning directly rather than through abstract, indirect, or unnecessarily sophisticated wording.
+- **Preserve technical depth:** Maintain technical precision, information density, and established terminology. Simplify the language, not the underlying concepts.
+- **Preserve structure:** Keep appropriate headings, bullet points, tables, and concise technical reporting. Do not expand concise content into lengthy prose merely to improve readability.
+- **Editorial review:** Rewrite any sentence that sounds unnatural or requires rereading. Prioritize immediate comprehension over linguistic sophistication.
+
 ## Work and ownership
 
 | Work | Location |
@@ -43,8 +55,17 @@ English for repository reports, preserving source quotations/raw evidence in
 their original language. Lead with conclusions and explain facts, interpretation,
 impact, trade-offs and failure conditions when material.
 
-Record material public packaging/policy changes in [root history](CHANGELOG.md)
-and component changes in the tool history with date, revision, affected scope,
-compatibility, actual verification and limitations. Preserve historical releases,
-component manifests and original evidence; add corrections separately.
+## Revision history
+
+Record each revision in the same change as the work it describes. Use the
+component's existing changelog for component changes. Use the
+[root changelog](CHANGELOG.md) for repository policy, public packaging, and
+shared skills or role instructions that have no changelog of their own. Record
+pipeline component changes in the [tool changelog](tools/intent-tool-pipeline/CHANGELOG.md).
+
+Follow the destination's existing format. Include the date, revision identifier
+when available, what changed and why, affected scope, compatibility impact,
+checks performed, and any verification limits. Preserve historical entries,
+releases, component manifests and original evidence. Add corrections as new entries.
+
 Read [source identity](SOURCE_IDENTITY.md) before making provenance claims.

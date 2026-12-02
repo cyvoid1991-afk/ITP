@@ -1,4 +1,4 @@
 interface:
   display_name: "Intent-to-Tool Pipeline"
-  short_description: "Route local tool work to governed or lighter workflows"
-  default_prompt: "Use $intent-tool-pipeline to route this local tool request. For approved governed delivery, start at contract with the request and any supplied handoff."
+  short_description: "Assess whether a tool request is ready for contract authoring"
+  default_prompt: "Use $intent-tool-pipeline to assess this tool request and identify any decision needed before contract authoring."

@@ -1,5 +1,44 @@
 # ITP public seed history
 
+## 2026-12-03 - Package the working tree for local Claude Code
+
+Moved the migration guide to docs/ and documented skill invocation and local
+role model and effort selection. Checked the extracted files and ran the static
+migration check. Native Claude settings and dispatch require the local client.
+
+## 2026-12-03 - Shorten the repository delegation policy
+
+Removed the custom-role inventory, historical notes and worked examples.
+Root's worker assignment and integration rules remain in the policy. The
+policy links to the maintained role submission and recovery procedures.
+Checked the policy links and ran the delegation policy tests.
+
+## 2026-12-03 - Explain ITP's purpose in the repository README
+
+The introduction describes when to use ITP and how its three roles connect a
+request to a verified package. Checked the description against the intent
+review and build procedures. This revision changes documentation only.
+
+## 2026-12-03 - Remove the problem-framing skill and two standalone roles
+
+Removed the Codex and Claude Code entries for `problem-framing` and the Codex
+registrations for `product_intake_consultant` and `theoretical_analysis_agent`.
+Updated both package inventories and the delegation checks. The collaborative
+intent shaping role remains available for standalone framing.
+
+## 2026-12-03 - Clarify how to record revisions
+
+The root instructions now identify where to record each revision and what an
+entry should cover. The existing root and component changelogs retain their
+formats. Verified both linked changelog paths and checked the diff for whitespace errors.
+
+## 2026-12-02 - Revise intent review before build intake
+
+Root now reviews six aspects of a tool request and reports whether contract
+authoring can begin. The Codex and Claude Code entry points share the review
+procedure. Existing build intake and contract gates remain compatible. The
+static Claude migration check passed. Native Claude invocation is unverified.
+
 ## 2026-12-02 - ITP-20261202-CLAUDE-ROUTING - Add local Claude Code skill entry points
 
 Claude Code loads the root rules and opens the canonical ITP skills through
@@ -9,7 +48,7 @@ read-only Claude Code prompt checks invocation and routing on first use.
 The conversion check passed on Linux. Missing router files and unexpected
 Claude custom-agent registration were detected in isolated checks. Native
 Claude Code dispatch remains unverified.
-[Migration guide](CLAUDE_MIGRATION.md)
+[Migration guide](docs/claude-migration.md)
 
 ## 2026-11-30 - ITP-20261130-COMPACT-GUIDANCE - Read procedures by stage and role
 

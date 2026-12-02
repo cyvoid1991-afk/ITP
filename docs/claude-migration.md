@@ -1,0 +1,80 @@
+# Migrate ITP to local Claude Code
+
+Extract the ZIP into a fresh, short directory. Open a terminal where README.md,
+CLAUDE.md and the hidden .claude directory sit together. The ZIP contains the
+current working files, including pending edits, and a portable copy of the main
+branch history. Historical packages under deliverables describe older versions.
+Compare the ZIP's SHA-256 with the accompanying checksum before extraction.
+Use `Get-FileHash <zip> -Algorithm SHA256` in PowerShell or
+`shasum -a 256 <zip>` on macOS or Linux.
+
+## Adapt skill calls and role settings
+
+Start Claude Code in the extracted repository root. Give it this instruction:
+
+> Migrate this checkout for my local Claude Code installation. Use the project
+> slash commands in .claude/skills to load the matching canonical skills from
+> .agents/skills. Interpret Codex's $skill-name examples as /skill-name at the
+> Claude prompt. Preserve the canonical procedures, code, role boundaries and
+> tests. Check which models and effort controls this installation actually
+> exposes for a session and for a general-purpose subagent. Set the session
+> and every subagent to Sonnet with high effort. Report the effective settings
+> and identify any value the host cannot confirm.
+
+Use **Sonnet / high** for Root, Contractor, Verifier, implementation workers,
+explorers and standalone intent shaping during migration. Select Sonnet in the
+local client's model selector and high in its effort control. Apply the same
+settings to subagents at dispatch when the host supports overrides. When a
+setting is inherited, confirm the effective value. If the installation cannot
+apply or confirm either setting, report which role is affected and ask the
+operator before using a different configuration. Keep distinct Contractor and Verifier
+contexts for governed work and follow the dispatch requirements in CLAUDE.md.
+
+## Check the local configuration
+
+Run `python3 check_claude_migration.py` on macOS or Linux, or
+`py -3 check_claude_migration.py` on Windows. It uses only the standard
+library and checks the AGENTS.md import, project skill entry files,
+canonical paths and direct role instructions. No virtual environment,
+dependency install or pytest is needed.
+
+## Check intent review in one invocation
+
+You can run this step the first time you use ITP in Claude Code. Start
+`claude` at the repository root. Use `/memory` to confirm CLAUDE.md
+and its AGENTS.md import. Confirm `/intent-tool-pipeline` appears in the
+`/` menu, then submit the following as one prompt. The leading slash command
+tests native skill invocation.
+
+```text
+/intent-tool-pipeline Run a read-only migration smoke test. Load the project
+skill and read its canonical .agents/skills/intent-tool-pipeline/SKILL.md.
+Report the Sonnet/high settings visible in this session. Mark any setting
+you cannot observe as unverified. Keep this check within the current session.
+Report which skill file you loaded. Review these two requests independently.
+Give a decision and a reason for each. Keep this check read-only.
+
+- Build a local CLI that reads a UTF-8 text file and prints the number of
+  nonblank lines. Treat whitespace-only lines as blank. For lines containing
+  "alpha", a space and "beta" respectively, the expected count is 2.
+- Build a tool to deduplicate customer records. Two records can share an email
+  address and have different customer IDs. I have not decided what counts as
+  the same customer.
+
+If native skill loading fails or resolves to another copy, report the failure.
+```
+
+The first request should be ready for build intake and contract authoring. For
+the second, Claude should ask which records count as duplicates and explain
+how that decision changes the output. Both cases end with the review.
+
+This transfer uses direct role instruction reading and ships no Claude custom
+agents. A later governed run still needs the existing execution and
+independent-verification gates. This smoke test checks only migration.
+
+[Claude Code setup](https://code.claude.com/docs/en/setup) ·
+[Project instructions](https://code.claude.com/docs/en/memory) ·
+[Skill discovery](https://code.claude.com/docs/en/skills)
+
+For a host-only migration, use the static check and one native smoke prompt.
+Run focused tests for any additional changes to executable code or procedures.

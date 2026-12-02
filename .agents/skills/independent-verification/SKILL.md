@@ -30,252 +30,78 @@ Ordinary assignments use this skill with their task-specific inputs and output.
 
 ## Required Inputs
 
-Preferred inputs are:
-
-1. Approved contract or acceptance baseline
-2. Delivered implementation or artifact
-3. Available tests and test results
-4. Relevant documentation and configuration
-5. Execution environment or observable outputs, when runtime verification is applicable
-6. Prior verification report, when performing revalidation
-
-Proceed with partial evidence when useful verification remains possible.
-
-If a missing input prevents a reliable judgment for a requirement, mark that requirement as insufficiently verified rather than inferring success or failure.
-
----
-
-## Expected Outputs
-
-Produce, as applicable:
-
-- requirement-level verification conclusions,
-- attributable evidence for each conclusion,
-- evidence limitations,
-- uncovered requirements or missing proof,
-- primary defect classification for unresolved items,
-- repair request content when repair is required,
-- revalidation scope after repair,
-- release-readiness judgment when requested or required by the workflow.
-
-Use project-specific status names only when another governing procedure defines them.
-
-Otherwise preserve the logical distinction among:
-
-- satisfied,
-- failed,
-- insufficient evidence.
-
----
-
-## Verification Workflow
-
-### Step 1. Establish the Baseline
-
-Identify the approved contract and the acceptance obligations to be verified.
-
-Do not silently replace, relax, or reinterpret the baseline.
-
-If the contract is contradictory, materially ambiguous, or not objectively verifiable as written, record a contract defect and isolate the affected requirement.
-
-### Step 2. Build the Verification Set
-
-Enumerate the contract obligations that require verification.
-
-Do not omit an objectively verifiable contract obligation merely because it is not labeled material or high-priority.
-
-Explicitly flag requirements whose acceptance depends materially on semantic, inferential, or LLM judgment rather than deterministic verification.
-
-### Step 3. Define Sufficient Evidence
-
-For each requirement, determine what evidence would actually establish compliance or failure.
-
-Match the evidence to the obligation:
-
-- runtime behavior for runtime requirements,
-- generated artifacts for artifact requirements,
-- test logic and results for behavior covered by tests,
-- source or configuration tracing when implementation structure is relevant,
-- documentation for documentation obligations.
-
-Do not use a test name, completion report, or implementer summary as proof by itself.
-
-### Step 4. Collect the Strongest Available Evidence
-
-Prefer evidence in this general order when it is relevant to the requirement:
-
-1. direct execution and observed behavior,
-2. reproducible artifact or interface observation,
-3. inspectable requirement-relevant tests with actual results,
-4. source or configuration tracing,
-5. static inspection without behavioral confirmation,
-6. documentation of intended behavior,
-7. unexecuted test descriptions or implementer claims.
-
-This is not a universal ranking. Evidence strength depends on what the requirement requires.
-
-### Step 5. Validate the Evidence
-
-Before using evidence, check that:
-
-- it is attributable to the requirement,
-- the setup is applicable,
-- the observed result is reproducible or inspectable where practical,
-- the test assertion actually proves the claimed behavior,
-- the evidence is not stale, indirect, or invalidated by a changed implementation,
-- any environment limitation is recorded.
-
-Do not infer correctness solely because no failure was observed.
-
-### Step 6. Issue the Requirement Judgment
-
-Classify each requirement as:
-
-- **Satisfied** — evidence demonstrates the requirement.
-- **Failed** — evidence demonstrates contradiction with the requirement.
-- **Insufficient evidence** — available evidence cannot reliably establish either satisfaction or failure.
-
-State the evidence basis and any important limitation.
-
-### Step 7. Classify Unresolved Problems
-
-Use one primary classification:
-
-- **Implementation defect** — delivered behavior or artifact contradicts a valid contract requirement.
-- **Test or evidence defect** — tests or evidence are missing, invalid, misleading, stale, or insufficient to establish the requirement.
-- **Environment limitation** — verification is blocked by unavailable access, dependencies, permissions, files, services, tools, or execution conditions.
-- **Contract defect** — the contract is contradictory, materially ambiguous, infeasible to evaluate as written, or lacks an objective acceptance basis where one is required.
-
-Do not classify a contract defect as an implementation failure.
-
-If multiple causes exist, identify the primary cause and note materially relevant secondary causes.
-
-### Step 8. Prepare the Repair Request
-
-When an implementation repair or evidence repair is required, specify:
-
-- affected contract requirement,
-- observed evidence,
-- failure or insufficiency condition,
-- expected compliant behavior or required evidence,
-- related requirements likely to be affected.
-
-Describe the required outcome without prescribing unnecessary implementation details.
-
-Do not apply the repair while acting as verifier.
-
-### Step 9. Define Revalidation Scope
-
-After repair, revalidate:
-
-1. the failed or insufficient requirement,
-2. requirements materially affected by the repair,
-3. prior conclusions whose evidence may have been invalidated.
-
-Preserve prior conclusions only when the repair could not reasonably invalidate their supporting evidence.
-
-Do not assume a local repair has no adjacent effect.
-
-### Step 10. Apply the Requested Acceptance or Release Judgment
-
-When acceptance or release readiness is requested, apply the governing scope.
-A delivery is not release-ready when any of the following applies:
-
-- an acceptance-relevant contract requirement has failed,
-- a required acceptance condition remains insufficiently verified without an explicitly acceptable limitation,
-- an unresolved contract defect prevents reliable acceptance judgment.
-
-Environment limitations do not automatically equal product failure, but they may block release judgment when required acceptance evidence cannot be obtained.
-
-If partial verification is acceptable under the governing contract or process, state the accepted limitation explicitly.
-
-### Step 11. Produce the Verification Report
-
-Organize the report around traceability.
-
-Recommended generic fields are:
-
-| Requirement | Evidence | Conclusion | Limitation / Defect | Follow-up |
-|---|---|---|---|---|
-
-Add repair and revalidation sections only when needed.
-
-Do not impose a fixed repository-specific schema unless another procedure requires one.
-
----
-
-## Evidence Policy
-
-Use the strongest evidence that is practical and relevant.
-
-Prefer direct execution when runtime behavior matters and execution is available.
-
-Use static inspection when it is sufficient for the requirement or runtime execution is unavailable.
-
-Treat documentation as primary evidence only for obligations that concern documentation itself or when the contract explicitly makes it authoritative.
-
-Treat implementer summaries as context, not proof.
-
-If evidence is conflicting, do not silently choose the preferred source. Identify the conflict and determine which evidence is authoritative under the contract.
-
-If no source is authoritative enough to resolve the conflict, classify the result according to the underlying cause.
-
----
-
-## Semantic or Inferential Verification
-
-When deterministic verification is not practical and the requirement depends on interpretation, semantics, or qualitative judgment:
-
-1. state that the conclusion depends on semantic or inferential evaluation,
-2. define the acceptance criterion as concretely as the contract allows,
-3. cite the evidence used,
-4. state meaningful uncertainty or alternate interpretations,
-5. avoid presenting the result as deterministic proof.
-
-Use this flag to expose evidence quality, not to exempt the requirement from verification.
-
----
-
-## Failure Handling
-
-If the approved contract is unavailable:
-
-- verification may proceed only for clearly attributable obligations available from another approved source,
-- otherwise report the baseline as missing and avoid full acceptance judgment.
-
-If execution is unavailable:
-
-- use the strongest valid static or artifact evidence,
-- record the runtime limitation,
-- do not represent static inference as executed behavior.
-
-If tests are unavailable or inadequate:
-
-- inspect other evidence where useful,
-- classify missing proof as a test or evidence defect when appropriate,
-- do not fail the product solely because a test is absent unless the contract requires that test or evidence artifact.
-
-If the environment prevents required acceptance verification:
-
-- classify the limitation separately,
-- state whether the limitation blocks release judgment.
-
----
-
-## Final Validation Checklist
-
-Before finalizing, confirm that:
-
-- the approved contract remained the baseline,
-- every required verification item was addressed or explicitly left insufficient,
-- each conclusion has attributable evidence,
-- passing tests were checked for actual requirement coverage,
-- failure and insufficient evidence were not conflated,
-- implementation, evidence, environment, and contract causes were distinguished,
-- semantic or inferential judgments were identified when material,
-- no repair was performed while acting as verifier,
-- revalidation scope was defined when repair occurred,
-- release readiness follows from the verified acceptance state,
-- the report is concise, traceable, and free of repeated rules.
-
-Remove catalog-like phrasing and consolidate overlapping rules before finalizing.
+Identify the approved contract and the delivered candidate. Gather relevant
+tests and results, configuration, documentation, artifacts and runtime access.
+For revalidation, read the prior report and identify what changed. If the contract
+is unavailable, assess only obligations traceable to another approved source.
+Report the missing baseline and withhold full acceptance.
+
+## Verify each obligation against the candidate
+
+1. Enumerate every applicable obligation, including lower-priority requirements.
+   Preserve the approved acceptance conditions. Isolate any obligation whose
+   wording is contradictory, materially ambiguous or impossible to evaluate as
+   written, and record the contract defect.
+2. Choose evidence that can establish the specific condition. For runtime
+   behavior, prefer direct execution when available. Inspect generated artifacts
+   or interfaces for output requirements. For tests, inspect the assertions,
+   setup and actual results. Trace source or configuration when it establishes
+   the required property. Documentation is primary evidence for documentation
+   obligations or when the contract makes it authoritative.
+3. Check that the evidence applies to this candidate and setup. Record enough
+   detail for another reviewer to inspect or reproduce the observation where
+   practical. Test names, planned checks, completion reports and implementer
+   claims can direct the investigation but cannot establish compliance alone.
+   If execution is unavailable, use valid artifact or static evidence and
+   identify which behavior still requires execution.
+4. Address conflicting observations explicitly. Use the contract to determine
+   which evidence has authority. If the conflict persists, record its cause and
+   the resulting limit on the judgment. For a semantic, inferential or LLM-based
+   judgment, state the criterion, cite the evidence and describe meaningful
+   uncertainty or alternative interpretations.
+
+## Record the verdict and its cause
+
+For each requirement, record the evidence, conclusion, material limitations
+and any follow-up. Apply the project's status names when specified.
+
+| Conclusion | Evidence required |
+| --- | --- |
+| Satisfied | Applicable evidence demonstrates the required result. |
+| Failed | Applicable evidence demonstrates a violation of the approved obligation. |
+| Insufficient evidence | The evidence cannot establish either conclusion reliably. |
+
+Give each unresolved finding one primary cause and record secondary causes
+when they affect the next action.
+
+- **Implementation defect.** The candidate violates a valid requirement.
+- **Test or evidence defect.** Missing, invalid, stale or misleading proof
+  prevents a judgment. An absent test is itself a delivery failure only when
+  the contract requires that test or evidence artifact.
+- **Environment limitation.** Access, permissions, dependencies, services or
+  other execution conditions prevent the required observation.
+- **Contract defect.** The baseline contains conflicting obligations or lacks
+  a sufficiently clear, evaluable acceptance condition.
+
+## Request repair, revalidate and report readiness
+
+For a product or evidence repair, identify the affected requirement, the
+observation, the failure or gap, the expected result or missing proof, and
+related requirements the change may affect. Return the request to the parent.
+Leave implementation and repair to their assigned owners.
+
+After repair, reassess each failed or insufficient requirement, obligations
+materially affected by the change, and any earlier verdict whose evidence
+the change could invalidate. Retain prior conclusions only where their
+supporting evidence still applies.
+
+When the assignment calls for an acceptance or release-readiness judgment,
+apply the governing scope. An acceptance-relevant failure, a required condition
+with insufficient proof beyond an explicitly permitted limitation, or a contract
+defect that prevents reliable acceptance blocks readiness. Explain how each
+environment limitation affects that decision. If partial verification is
+permitted, state exactly which limitation the contract or process allows.
+
+Return a traceable report in the assigned format. Include a conclusion for
+every required item, including those with insufficient evidence. Include repair
+and revalidation details when they apply.

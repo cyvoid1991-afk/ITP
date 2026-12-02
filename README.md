@@ -1,7 +1,15 @@
 # ITP — Intent-to-Tool Pipeline
 
-**ITP governs local tool delivery from intake and contract through
-implementation, deterministic checks, independent verification and release.**
+**ITP helps coding agents build or revise a local tool and show that the
+packaged result does what the user asked.**
+
+The coordinating agent (Root) reviews the request and asks the user about
+open choices that would change the result. The Contractor turns the agreed
+behavior into checkable acceptance criteria. Root writes or adapts tests
+before changing the code, then runs them against the implementation. Before
+release, an independent Verifier checks the packaged tool against the contract.
+Each release can be traced to its requirements, test results and verification report.
+
 This public seed is candidate **0.3.0-rc.1**, assembled from explicitly inventoried
 Nexus_AI working-tree source. Repository: [cyvoid1991-afk/ITP](https://github.com/cyvoid1991-afk/ITP).
 Read the [source identity](SOURCE_IDENTITY.md) and `DISTRIBUTION_NOTICE.md`.
@@ -78,7 +86,7 @@ another integrity check.
 
 ## Roles and usage
 
-For local Claude Code, use the [migration and smoke test guide](CLAUDE_MIGRATION.md).
+For local Claude Code, use the [migration and smoke test guide](docs/claude-migration.md).
 
 Open a fresh Codex session **at this repository root**. Read [root rules](AGENTS.md),
 [tool rules](tools/intent-tool-pipeline/AGENTS.md), the

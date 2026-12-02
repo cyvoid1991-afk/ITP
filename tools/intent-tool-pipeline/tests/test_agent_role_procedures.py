@@ -135,8 +135,8 @@ def test_result_file_exception_does_not_expand_verifier_evidence_authority() -> 
 
 
 @pytest.mark.parametrize("skill,expected_digest", [
-    ("author-product-contract", "45998586a67f876f6260e6cd0c6a734fe15b7cadfc4e7aa963e446bb0e3d02b6"),
-    ("independent-verification", "a611ff92c915838f31b684d3fc0261adf5712d9e46495165008740a9daf8654c"),
+    ("author-product-contract", "b0a3b8027036c934559834bfeaf1785a48feb33eeb6319b88648d026549966d1"),
+    ("independent-verification", "32a953a3860c4ed7d2025e5225f079f371218a5b7a2e92b5a08dd146fdcd27b7"),
 ])
 def test_generic_skills_preserve_their_semantic_procedures(skill: str, expected_digest: str) -> None:
     body = (REPO_ROOT / ".agents/skills" / skill / "SKILL.md").read_text(encoding="utf-8")

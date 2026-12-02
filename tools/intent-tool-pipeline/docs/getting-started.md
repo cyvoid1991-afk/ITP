@@ -21,7 +21,8 @@ capacity, effective instructions and assigned-file permissions. The
 explains how to use a host's general-purpose type when a registered type is unavailable.
 Static configuration checks and CLI tests do not establish live dispatch.
 
-Set `handoff.next_stage: contract` in the build request. Record supplied handoffs
+Once the request is ready and the user has authorized delivery, set
+`handoff.next_stage: contract` in the build request. Record supplied handoffs
 under `source_context` with their authority and exact local path and SHA-256.
 See [workflow selection](workflows.md).
 Run state belongs in `workspace/build_runs/`, product source in

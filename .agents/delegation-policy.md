@@ -1,8 +1,6 @@
 # Repository Delegation Policy
 
-Read this policy before delegating repository work. It preserves the execution
-limits formerly recorded in root [AGENTS.md](../AGENTS.md) and describes how
-Root may assign bounded work during authorized implementation.
+Read this policy before delegating repository work.
 
 ## Built-in Workers
 
@@ -15,7 +13,8 @@ Root may assign bounded work during authorized implementation.
   and provide context, inputs, expected outputs, and exclusive file ownership.
   Explain that the workspace is shared and other changes must be preserved.
 - Built-in workers and explorers follow the current runtime's delegation
-  authority. This document does not override runtime restrictions.
+  authority. Codex project defaults are in [.codex/config.toml](../.codex/config.toml).
+  The host determines which permissions and limits it enforces.
 
 ## Governed Implementation
 
@@ -38,66 +37,14 @@ and runs the integrated tests before requesting implementation PASS. Keep
 independent verification with the Verifier and report findings back to the
 implementation team for repairs.
 
-### Delegation walkthrough
+For each actual dispatch, report the identity returned by the host and the
+observed integration result.
 
-- **Independent work with capacity.** The contract requires an empty input
-  diagnostic and exit code 2. Agree that the parser raises `EmptyInputError`.
-  Assign `parser.py` and `test_parser.py` exclusively to a worker in an isolated
-  checkout. While it implements the parser and its unit test, Root implements
-  the exception handling in `cli.py` and the CLI integration test. Root integrates
-  the change and checks that an empty file produces `Input is empty` on stderr
-  and exits with code 2.
-- **Coupled work or constrained capacity.** When a one-file fix changes how an
-  existing command formats the empty-input diagnostic, Root edits the command
-  and runs its existing test. The edit and test share the same behavior and the
-  remaining slot is reserved for Verifier, so the implementation notes record
-  why Root handled the change directly.
+## Governed role assignments
 
-These are procedure examples. Report an actual dispatch with the host's returned
-identity and the observed integration result.
-
-## Role and Workflow Boundaries
-
-- Before assigning a custom role, read its configuration under
-  [.codex/agents/](../.codex/agents/) and its applicable task instructions.
-  Preserve its read-only or isolated-probe write boundary and delegation limits.
-- The current custom roles `product_intake_consultant`,
-  `product_contract_agent`, `independent_verifier`, `theoretical_analysis_agent`,
-  and `collaborative_intent_shaping_agent`
-  must not spawn subagents.
-  Their applicable role instructions carry those prohibitions.
-- A general-purpose agent holding the governed Contractor or
-  Verifier assignment must complete it directly. Use the
-  [dispatch procedure](skills/build-tool-pipeline/references/invocation.md#select-semantic-executors)
-  to select eligible instances and retain host evidence.
-- Reserve capacity for required roles. Keep concurrent writes on disjoint
-  files and leave canonical run state and semantic registration to Root.
-- Preserve verifier independence. Role selection alone does not invoke ITP;
-  governed ITP assignments follow the
-  [ITP instructions](../tools/intent-tool-pipeline/AGENTS.md).
-
-## Task-scoped artifact output
-
-Role selection never grants ambient write permission or selects a pipeline.
-Preserve reusable semantic reasoning; bind procedure-specific paths, schemas,
-commands and lifecycle rules outside it. Contractor and Verifier may author an exact new noncanonical result only
-under the task's explicit procedure exception. Ordinary Contractor calls stay
-read-only and Verifier evidence stays isolated.
-Parent-inherited runtime permissions are separate from this authorized write scope.
-Root retains canonical registration and state ownership.
-
-For ITP, use the selected/legacy branches in the
-[invocation procedure](skills/build-tool-pipeline/references/invocation.md).
-New runs default to control `1.2`. Select `1.0` or `1.1` explicitly with
-`--control-revision`. Follow the
-[rollout procedure](../tools/intent-tool-pipeline/docs/contracts/agent-rollout.md)
-for selection, procedure drift and compatible recovery. Check effective role
-reload; do not claim permission support from static configuration. Existing runs
-retain their selectors, evidence and round history.
-
-## Configuration Defaults
-
-[.codex/config.toml](../.codex/config.toml) supplies project defaults. Those
-defaults neither replace the worker limits above nor guarantee a
-runtime-enforced ceiling. Custom-role model and reasoning settings remain
-in their role configurations.
+The Contractor and Verifier carry out their assignments directly. Root owns
+canonical run state and registers their results. Follow the
+[invocation procedure](skills/build-tool-pipeline/references/invocation.md)
+for executor selection, write boundaries, evidence and result submission.
+For control selection or recovery of an existing run, follow the
+[rollout procedure](../tools/intent-tool-pipeline/docs/contracts/agent-rollout.md).

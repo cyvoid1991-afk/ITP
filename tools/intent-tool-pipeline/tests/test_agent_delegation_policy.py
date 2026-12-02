@@ -46,10 +46,8 @@ def test_root_is_enabled_and_semantic_roles_are_disabled() -> None:
 def test_custom_agents_use_gpt_6_2_and_high_reasoning() -> None:
     models = {
         "collaborative_intent_shaping_agent.toml": "gpt-6.2-astra",
-        "product_intake_consultant.toml": "gpt-6.2-astra",
         "independent_verifier.toml": "gpt-6.2-sol",
         "product_contract_agent.toml": "gpt-6.2-astra",
-        "theoretical_analysis_agent.toml": "gpt-6.2-sol",
     }
     for filename, expected in models.items():
         agent_config = _load_toml(REPO_ROOT / ".codex" / "agents" / filename)
@@ -90,7 +88,8 @@ def test_root_controlled_delegation_policy_is_explicit() -> None:
 
 
 def test_obsolete_role_and_skill_files_are_absent() -> None:
-    for role in ("collaborative_intent_framing_agent", "intent_realizer", "problem_framer"):
+    for role in ("collaborative_intent_framing_agent", "intent_realizer", "problem_framer",
+                 "product_intake_consultant", "theoretical_analysis_agent"):
         assert not (REPO_ROOT / ".codex/agents" / f"{role}.toml").exists()
         assert not (REPO_ROOT / ".codex/retired" / f"{role}.toml").exists()
     assert not (REPO_ROOT / ".codex/retired/manifest.json").exists()
@@ -99,12 +98,9 @@ def test_obsolete_role_and_skill_files_are_absent() -> None:
     assert not (ADAPTER_ROOT / "framing-adapter.md").exists()
 
 
-def test_standalone_problem_framing_stays_available() -> None:
-    skill = (REPO_ROOT / ".agents/skills/problem-framing/SKILL.md").read_text(encoding="utf-8")
-    assert "collaborative_intent_shaping_agent" in skill
-    assert "pipeline run state, fixed artifact format or pipeline gates" in skill
-    assert "build-tool-pipeline" not in skill
-    assert "framing-adapter" not in skill
+def test_problem_framing_skill_is_absent() -> None:
+    for directory in (".agents", ".claude"):
+        assert not (REPO_ROOT / directory / "skills/problem-framing").exists()
 
 
 def test_product_contract_adapter_preserves_exact_revision_rules() -> None:

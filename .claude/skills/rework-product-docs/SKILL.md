@@ -1,6 +1,6 @@
 ---
 name: rework-product-docs
-description: Rework an existing product's SKILL, README, and supporting documentation from code, tests, and usage evidence so an AI operator can select and carry out supported work through selective reading. Use for requested documentation restructuring or gaps in navigation, operational guidance, or cross-document consistency. Preserve adequate material. Exclude product behavior changes and proposal-only audits.
+description: Shorten and reorganize existing product documentation so readers can find the right information in the order they need it. Use when instructions are long, scattered, repetitive, or hard to navigate, or when a task path has broken links or missing steps. Edit the maintained docs while preserving product behavior and documented conditions.
 ---
 
 # Load rework-product-docs

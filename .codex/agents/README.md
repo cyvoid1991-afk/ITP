@@ -9,8 +9,6 @@ identifies each role. See the [official custom-agent documentation](https://lear
 
 | Agent | Purpose | Model / effort | Write boundary |
 | --- | --- | --- | --- |
-| [theoretical_analysis_agent](theoretical_analysis_agent.toml) | Mathematical and engineering model validity, derivation review, assumptions, and interpretation | `gpt-6.2-sol` / `high` | Read-only |
-| [product_intake_consultant](product_intake_consultant.toml) | Discussion, challenge, and clarification of product or tool intent | `gpt-6.2-astra` / `high` | Read-only |
 | [collaborative_intent_shaping_agent](collaborative_intent_shaping_agent.toml) | Make partially understood problems concrete, examine solution directions, and progressively refine user intent | `gpt-6.2-astra` / `high` | Read-only |
 | [product_contract_agent](product_contract_agent.toml) | Behavioral and acceptance contract authoring | `gpt-6.2-astra` / `high` | Read-only by default; exact bound submission only |
 | [independent_verifier](independent_verifier.toml) | Independent evidence-based verification | `gpt-6.2-sol` / `high` | Bound result file and explicitly isolated evidence only |
@@ -86,6 +84,9 @@ Live discovery, model dispatch, and final-semantic behavior are NOT_RUN.
 Use a fresh repository session and check the exposed role before invocation;
 configuration edits do not prove that this existing session has reloaded them.
 
+The following sections record earlier registrations. Both the intake consultant
+and the theoretical analysis agent were removed on 2026-12-03.
+
 ## Product Intake Consultant Runtime Revision 2026-10-06
 
 Revision `AGENT-20261006-INTAKE` changes `product_intake_consultant` from
@@ -99,7 +100,7 @@ Check the available role in a refreshed session before using the updated model.
 
 Registered 2026-10-03 from the [user attachment](sources/theoretical-analysis-original.txt),
 retained byte-for-byte as provenance (its Jul 5 label has no year). The maintained
-source is [theoretical_analysis_agent.toml](theoretical_analysis_agent.toml).
+source is `theoretical_analysis_agent.toml`.
 All ten instruction sections retain their original wording, with whitespace
 formatting only. Added repository boundaries keep persistence with Root and
 prohibit nested delegation. Model and effort follow the repository defaults.
