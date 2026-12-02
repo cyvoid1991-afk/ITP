@@ -78,6 +78,8 @@ another integrity check.
 
 ## Roles and usage
 
+For local Claude Code, use the [migration and smoke test guide](CLAUDE_MIGRATION.md).
+
 Open a fresh Codex session **at this repository root**. Read [root rules](AGENTS.md),
 [tool rules](tools/intent-tool-pipeline/AGENTS.md), the
 [getting-started guide](tools/intent-tool-pipeline/docs/getting-started.md),

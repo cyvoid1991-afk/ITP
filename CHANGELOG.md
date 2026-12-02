@@ -1,5 +1,16 @@
 # ITP public seed history
 
+## 2026-12-02 - ITP-20261202-CLAUDE-ROUTING - Add local Claude Code skill entry points
+
+Claude Code loads the root rules and opens the canonical ITP skills through
+project skill entry points. This setup reads role instructions directly.
+The Python standard-library check verifies conversion, and a single
+read-only Claude Code prompt checks invocation and routing on first use.
+The conversion check passed on Linux. Missing router files and unexpected
+Claude custom-agent registration were detected in isolated checks. Native
+Claude Code dispatch remains unverified.
+[Migration guide](CLAUDE_MIGRATION.md)
+
 ## 2026-11-30 - ITP-20261130-COMPACT-GUIDANCE - Read procedures by stage and role
 
 Root starts with a 1,224-word stage guide. A new-product intake uses four
