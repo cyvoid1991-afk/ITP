@@ -51,6 +51,9 @@ blockers and `required_approvals`.
   implemented, integrated or repaired the candidate. If a required role cannot
   run, record the blocker and preserve the run. Follow
   [executor selection](references/invocation.md#select-semantic-executors).
+  Before assigning either role, read its model and effort for the active harness
+  from [role-presets.json](../../../role-presets.json). Apply the preset directly.
+  For a Codex fallback, pass both values explicitly with `fork_turns="none"`.
 - Resolve factual gaps and delegated choices from original intent, prior
   decisions and bounded investigation. Keep open-ended research and new
   objectives outside delivery. For a material user-reserved choice, record the

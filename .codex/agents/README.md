@@ -47,8 +47,9 @@ which uses the new transport for control revision `1.1` or `1.2`.
 New runs default to control `1.2`. Select `1.0` or `1.1` explicitly, and resume
 existing runs with their recorded revision. On a dispatch-bound run, Root may
 use the host's general-purpose type for either role when its registered type
-is unavailable. The registered model settings apply to the custom agent. Root
-chooses the generic model and reasoning effort within the host's options.
+is unavailable. Codex fallback calls explicitly request each role's selected
+model and effort. Read the role's selection from the
+[repository preset](../../role-presets.json) before dispatch.
 Follow the [dispatch procedure](../../.agents/skills/build-tool-pipeline/references/invocation.md#select-semantic-executors)
 for selection, independence and evidence.
 

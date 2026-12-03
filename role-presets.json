@@ -1,0 +1,10 @@
+{
+  "codex": {
+    "contractor": {"model": "gpt-6.2-astra", "effort": "high"},
+    "verifier": {"model": "gpt-6.2-sol", "effort": "high"}
+  },
+  "claude-code": {
+    "contractor": {"model": "sonnet", "effort": "high"},
+    "verifier": {"model": "sonnet", "effort": "high"}
+  }
+}

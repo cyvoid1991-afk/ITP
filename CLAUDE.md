@@ -15,8 +15,9 @@ any supplied by personal settings or plugins for the same roles. This local
 execution choice takes precedence over Codex-specific agent selection.
 
 Use the [local migration guide](docs/claude-migration.md) for slash invocation
-and configuration checks. During migration, use Sonnet with high effort for
-Root and every subagent, including when a shared procedure names a Codex model.
+and configuration checks. For Contractor and Verifier, apply the `claude-code` entries in
+[role-presets.json](role-presets.json). Root and other subagents use Sonnet with
+high effort during migration.
 
 A routing or instruction-reading check does not authorize a governed run.
 For an authorized governed run, the role IDs, assignment binding, write

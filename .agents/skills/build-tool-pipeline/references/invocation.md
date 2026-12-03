@@ -34,8 +34,26 @@ capacity. Root selects each role independently. Use the registered
 `product_contract_agent` or `independent_verifier` type when callable. The
 registered Contractor is configured for `gpt-6.2-astra` with `high` reasoning.
 If either registered type is unavailable, Root may use the host's
-`general-purpose` type for that role on a dispatch-bound run. Root chooses the
-generic executor's model and reasoning effort within the host's options.
+`general-purpose` type for that role on a dispatch-bound run. Use the role's selected settings at dispatch.
+
+Read [role-presets.json](../../../../role-presets.json) at each assignment,
+including reuse and revalidation. Select the active harness key and the
+`contractor` or `verifier` entry. Require a nonempty model and effort. If the
+file or selection is missing or invalid, identify the affected key and ask
+for a correction. Apply a valid preset directly. An explicit request for this
+run overrides only the named settings. Record the override in the run decisions.
+Map the two values to the host's supported controls.
+
+For either Codex fallback, explicitly pass the selected `model`,
+`reasoning_effort` and `fork_turns="none"` when spawning. Supply the assignment
+context explicitly. For a registered role, use its configuration or a supported
+host override. If the host cannot apply the selection, explain the limitation
+and ask before substituting settings. Reuse an eligible instance only if its
+settings match. Apply later changes to future assignments, including revalidation
+and threshold reviews. Preserve prior dispatch records.
+
+In the existing run notes, record the host identity, requested model and effort,
+and any effective values the host confirms. Mark unobservable values unverified.
 Budget for two distinct host agent identities even if the roles run
 sequentially. Confirm assigned-file capability before dispatch.
 

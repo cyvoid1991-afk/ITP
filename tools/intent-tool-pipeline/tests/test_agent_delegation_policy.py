@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import json
 import tomllib
 from pathlib import Path
 
@@ -24,6 +25,19 @@ def _load_toml(path: Path) -> dict:
 
 def _normalized(text: str) -> str:
     return " ".join(text.split())
+
+
+def test_role_presets_are_editable_and_packaged() -> None:
+    presets = json.loads((REPO_ROOT / "role-presets.json").read_text())
+    assert {"codex", "claude-code"} <= presets.keys()
+    for roles in presets.values():
+        for role in ("contractor", "verifier"):
+            for field in ("model", "effort"):
+                value = roles[role][field]
+                assert isinstance(value, str) and value.strip()
+    for profile in ("itp", "public"):
+        inventory = ROOT / "packaging" / profile / "include-list.json"
+        assert "role-presets.json" in json.loads(inventory.read_text())
 
 
 def test_root_is_enabled_and_semantic_roles_are_disabled() -> None:
@@ -214,7 +228,9 @@ def test_governed_invocation_routes_are_loadable_and_explicit() -> None:
         "Root selects each role independently",
         "registered Contractor is configured for `gpt-6.2-astra` with `high` reasoning",
         "`general-purpose` type for that role on a dispatch-bound run",
-        "generic executor's model and reasoning effort within the host's options",
+        "role-presets.json",
+        'explicitly pass the selected `model`, `reasoning_effort` and `fork_turns="none"`',
+        "Mark unobservable values unverified",
         "distinct host agent identities",
         "implemented, integrated or repaired",
         "--dispatch-root-id",

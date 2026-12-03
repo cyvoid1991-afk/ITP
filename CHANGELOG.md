@@ -1,5 +1,15 @@
 # ITP public seed history
 
+## 2026-12-04 - Read Contractor and Verifier settings from a repository preset
+
+Root reads each role's model and effort from role-presets.json before assignment.
+Codex and Claude Code have separate entries and share the same file format.
+Generic Codex spawns explicitly pass both settings and request a fresh context.
+Checked preset structure, package inclusion and role selection guidance.
+
+The refreshed Claude Code migration ZIP includes the editable preset and guide.
+Verified its SHA-256 checksum and all seven skill entries in a fresh extraction.
+
 ## 2026-12-03 - Package the working tree for local Claude Code
 
 Moved the migration guide to docs/ and documented skill invocation and local

@@ -17,14 +17,12 @@ Start Claude Code in the extracted repository root. Give it this instruction:
 > .agents/skills. Interpret Codex's $skill-name examples as /skill-name at the
 > Claude prompt. Preserve the canonical procedures, code, role boundaries and
 > tests. Check which models and effort controls this installation actually
-> exposes for a session and for a general-purpose subagent. Set the session
-> and every subagent to Sonnet with high effort. Report the effective settings
-> and identify any value the host cannot confirm.
+> exposes for a session and for a general-purpose subagent. Set Root and other workers to Sonnet with high effort.
+> For Contractor and Verifier, apply the claude-code entries in role-presets.json.
 
-Use **Sonnet / high** for Root, Contractor, Verifier, implementation workers,
-explorers and standalone intent shaping during migration. Select Sonnet in the
-local client's model selector and high in its effort control. Apply the same
-settings to subagents at dispatch when the host supports overrides. When a
+Use the [role presets](../role-presets.json) when assigning Contractor and
+Verifier. Both initially use Sonnet / high. Apply their selected model and
+effort through the local client's supported controls. When a
 setting is inherited, confirm the effective value. If the installation cannot
 apply or confirm either setting, report which role is affected and ask the
 operator before using a different configuration. Keep distinct Contractor and Verifier

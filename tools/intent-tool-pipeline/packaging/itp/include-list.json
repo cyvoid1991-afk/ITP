@@ -1,4 +1,5 @@
 [
+  "role-presets.json",
   ".agents/delegation-policy.md",
   ".agents/skills/apply-harness/agents/openai.yaml",
   ".agents/skills/apply-harness/harness-checklist.md",
