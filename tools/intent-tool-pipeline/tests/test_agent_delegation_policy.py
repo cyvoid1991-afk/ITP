@@ -35,6 +35,18 @@ def test_role_presets_are_editable_and_packaged() -> None:
             for field in ("model", "effort"):
                 value = roles[role][field]
                 assert isinstance(value, str) and value.strip()
+        for role in ("subagent", "worker", "explorer"):
+            options = roles[role]
+            assert isinstance(options, list) and options
+            for option in options:
+                assert all(isinstance(option[key], str) and option[key].strip()
+                           for key in ("model", "effort"))
+    for role in ("subagent", "worker", "explorer"):
+        for option in presets["codex"][role]:
+            if option["model"] == "gpt-6.2-sol":
+                assert option["effort"] == "high"
+            if option["model"] == "gpt-6.2-astra":
+                assert option["effort"] in {"medium", "high"}
     for profile in ("itp", "public"):
         inventory = ROOT / "packaging" / profile / "include-list.json"
         assert "role-presets.json" in json.loads(inventory.read_text())
@@ -87,8 +99,8 @@ def test_root_controlled_delegation_policy_is_explicit() -> None:
     assert (policy, "governed-implementation") in _local_links(skill, implementation)
 
     workers = _normalized(_section(shared_policy, "Built-in Workers"))
-    assert '`gpt-6.2-sol` with `medium` or `high` reasoning' in workers
-    assert "Other worker settings require user authorization" in workers
+    assert "role-presets.json" in workers
+    assert "without requesting approval" in workers
     assert 'fork_turns="none"' in workers and "exclusive file ownership" in workers
     delegation = _normalized(_section(shared_policy, "Governed Implementation"))
     for requirement in (

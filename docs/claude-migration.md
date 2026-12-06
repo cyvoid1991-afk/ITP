@@ -2,8 +2,8 @@
 
 Extract the ZIP into a fresh, short directory. Open a terminal where README.md,
 CLAUDE.md and the hidden .claude directory sit together. The ZIP contains the
-current working files, including pending edits, and a portable copy of the main
-branch history. Historical packages under deliverables describe older versions.
+tracked files and portable Git history through the source commit used to build
+the package. Run `git rev-parse HEAD` after extraction to identify that commit. Historical packages under deliverables describe older versions.
 Compare the ZIP's SHA-256 with the accompanying checksum before extraction.
 Use `Get-FileHash <zip> -Algorithm SHA256` in PowerShell or
 `shasum -a 256 <zip>` on macOS or Linux.
@@ -17,12 +17,13 @@ Start Claude Code in the extracted repository root. Give it this instruction:
 > .agents/skills. Interpret Codex's $skill-name examples as /skill-name at the
 > Claude prompt. Preserve the canonical procedures, code, role boundaries and
 > tests. Check which models and effort controls this installation actually
-> exposes for a session and for a general-purpose subagent. Set Root and other workers to Sonnet with high effort.
-> For Contractor and Verifier, apply the claude-code entries in role-presets.json.
+> exposes for a session and for a general-purpose subagent. Set Root to Sonnet with high effort.
+> Read the claude-code role presets before dispatching any subagent.
 
-Use the [role presets](../role-presets.json) when assigning Contractor and
-Verifier. Both initially use Sonnet / high. Apply their selected model and
-effort through the local client's supported controls. When a
+Use the [role presets](../role-presets.json) for Contractor, Verifier, general
+subagents, workers and explorers. All initially use Sonnet / high. For each
+ordinary assignment Root chooses among the pairs listed for its role.
+Apply the selected model and effort through the local client's supported controls. When a
 setting is inherited, confirm the effective value. If the installation cannot
 apply or confirm either setting, report which role is affected and ask the
 operator before using a different configuration. Keep distinct Contractor and Verifier

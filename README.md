@@ -14,13 +14,13 @@ This public seed is candidate **0.3.0-rc.1**, assembled from explicitly inventor
 Nexus_AI working-tree source. Repository: [cyvoid1991-afk/ITP](https://github.com/cyvoid1991-afk/ITP).
 Read the [source identity](SOURCE_IDENTITY.md) and `DISTRIBUTION_NOTICE.md`.
 
-## Choose the Contractor and Verifier
+## Choose subagent models and effort
 
-Edit [role-presets.json](role-presets.json) before running ITP. In the section
-for your harness, set `model` and `effort` for `contractor` or `verifier`.
-Root reads the file before assigning either role and applies supported values
-directly. For another harness, add a section under its name with the same two
-role entries and use model IDs and effort levels that harness accepts.
+Edit [role-presets.json](role-presets.json) under the active harness.
+`contractor` and `verifier` each use a single model and effort pair.
+`subagent`, `worker` and `explorer` each list the pairs Root may choose for
+that assignment. Keep one pair to fix the choice or list several to delegate
+the decision to Root. Each pair must be supported by the harness.
 
 ## Current source and original seed
 

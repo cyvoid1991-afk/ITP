@@ -86,9 +86,9 @@ Root Codex owns top-level delegation. Delegate bounded independent work when it
 materially improves speed or quality; Root owns integration and final validation.
 
 - During authorized coding work, Root may spawn built-in `worker` agents for
-  implementation, fixes, and tests without further confirmation. Explicitly
-  choose `gpt-6.2-sol` with `medium` or `high` reasoning.
-  Other worker settings require user authorization; custom-role settings are separate.
+  implementation, fixes, and tests without further confirmation. Root chooses
+  the model and effort for each ordinary subagent, worker or explorer from its
+  entry in [role-presets.json](../../role-presets.json).
 - When model overrides require partial/no history, use `fork_turns="none"` and
   supply context, inputs, expected outputs, and exclusive file ownership. Tell
   workers they share the codebase and must preserve others' edits.

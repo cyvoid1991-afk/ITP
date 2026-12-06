@@ -1,5 +1,14 @@
 # ITP public seed history
 
+## 2026-12-06 - Delegate ordinary subagent model selection to Root
+
+General subagents, workers and explorers each have a list of allowed model
+and effort pairs. Root chooses per assignment. The Codex lists offer Sol/high
+and Astra/medium or high. Claude Code starts with Sonnet/high. Checked the
+role presets, delegation instructions and migration entry points.
+The December 6 Claude Code migration ZIP replaces the December 3 and 4 ZIPs
+and their checksums in deliverables. The guide is included in the checkout.
+
 ## 2026-12-04 - Read Contractor and Verifier settings from a repository preset
 
 Root reads each role's model and effort from role-presets.json before assignment.

@@ -1,10 +1,34 @@
 {
   "codex": {
     "contractor": {"model": "gpt-6.2-astra", "effort": "high"},
-    "verifier": {"model": "gpt-6.2-sol", "effort": "high"}
+    "verifier": {"model": "gpt-6.2-sol", "effort": "high"},
+    "subagent": [
+      {"model": "gpt-6.2-sol", "effort": "high"},
+      {"model": "gpt-6.2-astra", "effort": "medium"},
+      {"model": "gpt-6.2-astra", "effort": "high"}
+    ],
+    "worker": [
+      {"model": "gpt-6.2-sol", "effort": "high"},
+      {"model": "gpt-6.2-astra", "effort": "medium"},
+      {"model": "gpt-6.2-astra", "effort": "high"}
+    ],
+    "explorer": [
+      {"model": "gpt-6.2-sol", "effort": "high"},
+      {"model": "gpt-6.2-astra", "effort": "medium"},
+      {"model": "gpt-6.2-astra", "effort": "high"}
+    ]
   },
   "claude-code": {
     "contractor": {"model": "sonnet", "effort": "high"},
-    "verifier": {"model": "sonnet", "effort": "high"}
+    "verifier": {"model": "sonnet", "effort": "high"},
+    "subagent": [
+      {"model": "sonnet", "effort": "high"}
+    ],
+    "worker": [
+      {"model": "sonnet", "effort": "high"}
+    ],
+    "explorer": [
+      {"model": "sonnet", "effort": "high"}
+    ]
   }
 }

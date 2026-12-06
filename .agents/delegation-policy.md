@@ -6,9 +6,15 @@ Read this policy before delegating repository work.
 
 - During authorized coding work, built-in `worker` agents may handle
   implementation, fixes, and tests when the current runtime permits delegation.
-- Explicitly select `gpt-6.2-sol` with `medium` or `high`
-  reasoning. Other worker settings require user authorization. Semantic-role
-  executor selection follows its own instructions.
+- Before dispatch, read the active harness in [role-presets.json](../role-presets.json).
+  For ordinary assignments, use `worker` for implementation, `explorer` for
+  read-only investigation, and `subagent` for other general assignments.
+  Root chooses a host-supported model and effort pair from that role's list
+  for each assignment, without requesting approval. Pass both values explicitly
+  when the host supports overrides. If no listed pair is usable, report the
+  affected role and ask the user before using another pair.
+  A general-purpose executor assigned as Contractor or Verifier uses that
+  semantic role's preset instead.
 - When model overrides require partial or no history, use `fork_turns="none"`
   and provide context, inputs, expected outputs, and exclusive file ownership.
   Explain that the workspace is shared and other changes must be preserved.
