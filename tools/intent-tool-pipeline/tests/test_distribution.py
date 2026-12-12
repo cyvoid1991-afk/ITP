@@ -310,6 +310,20 @@ def test_builder_rejects_windows_junction_alias(tmp_path, outside):
         alias.rmdir()
 
 
+@pytest.mark.parametrize("profile", ["itp", "public"])
+def test_claude_migration_inventory(profile):
+    inventory = ROOT / "packaging" / profile / "include-list.json"
+    members = set(json.loads(inventory.read_bytes()))
+    required = {
+        "AGENTS.md", "CLAUDE.md", "docs/claude-migration.md",
+        "check_claude_migration.py", "role-presets.json",
+    }
+    for skill in (REPO_ROOT / ".agents/skills").glob("*/SKILL.md"):
+        required.add(skill.relative_to(REPO_ROOT).as_posix())
+        required.add(f".claude/skills/{skill.parent.name}/SKILL.md")
+    assert required <= members
+
+
 def test_distribution_document_links():
     """Only assembled repositories have this inventory; source tests stay usable."""
     inventory = ROOT / "packaging/itp/include-list.json"
@@ -331,6 +345,11 @@ def test_repository_inventory_build_and_extract(tmp_path):
         assert not any(n.startswith(("research/", "experiments/", "discussion/", "develop/")) for n in archive.namelist())
         assert "tools/intent-tool-pipeline/packaging/public/build.py" in archive.namelist()
     assert VERIFIER.verify(extracted) == []
+    result = subprocess.run(
+        [sys.executable, "check_claude_migration.py"], cwd=extracted,
+        capture_output=True, text=True,
+    )
+    assert result.returncode == 0, result.stdout + result.stderr
     names = json.loads((ROOT / "packaging/itp/include-list.json").read_text(encoding="utf-8"))
     report = BUILDER.document_references(extracted, names)
     assert json.loads((extracted / "DOCUMENT_REFERENCES.json").read_text()) == report

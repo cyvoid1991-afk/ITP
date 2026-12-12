@@ -73,6 +73,9 @@ and defaults live in `.codex/agents/` and `.codex/config.toml`. Do not copy them
 into a personal agent directory as an installation step. See the
 [role loading guide](.codex/agents/README.md).
 
+For Claude Code, follow the [migration and smoke test guide](docs/claude-migration.md).
+Keep the hidden `.claude/` and `.agents/` directories together at the project root.
+
 Check the host's callable types, available capacity, effective instructions
 and assigned-file permissions. A dispatch-bound run can use a general-purpose
 executor for a role whose registered type is unavailable.

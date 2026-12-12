@@ -1,12 +1,17 @@
 # Migrate ITP to local Claude Code
 
-Extract the ZIP into a fresh, short directory. Open a terminal where README.md,
-CLAUDE.md and the hidden .claude directory sit together. The ZIP contains the
-tracked files and portable Git history through the source commit used to build
-the package. Run `git rev-parse HEAD` after extraction to identify that commit. Historical packages under deliverables describe older versions.
-Compare the ZIP's SHA-256 with the accompanying checksum before extraction.
-Use `Get-FileHash <zip> -Algorithm SHA256` in PowerShell or
-`shasum -a 256 <zip>` on macOS or Linux.
+If a checksum accompanies your ZIP, compare it with the output of
+`Get-FileHash <zip> -Algorithm SHA256` in PowerShell or `shasum -a 256 <zip>`
+on macOS or Linux. Stop if the checksums differ.
+
+Extract the ZIP into a fresh, short directory. Keep hidden directories.
+Open a terminal at the root containing `CLAUDE.md`, `.claude/` and `.agents/`.
+
+- For an ITP framework or public seed ZIP, run
+  `python tools/intent-tool-pipeline/verify_bundle.py` before setup. Continue
+  only if verification passes. These archives omit Git history.
+- For a Claude Code migration ZIP with portable Git history, run
+  `git rev-parse HEAD` to identify the source commit.
 
 ## Adapt skill calls and role settings
 

@@ -29,6 +29,31 @@ environment and may impose stricter path or package requirements.
 
 ## Delivery Packages
 
+When changing a framework document, skill or entry point, check its links and
+runtime dependencies in both [ITP](../tools/intent-tool-pipeline/packaging/itp/include-list.json)
+and [public](../tools/intent-tool-pipeline/packaging/public/include-list.json)
+inventories. List each required file explicitly. For intentionally excluded
+links, follow the [publication policy](../tools/intent-tool-pipeline/docs/distribution.md).
+
+Before committing, run both packaging suites from the repository root.
+Create `.tmp` first and choose an unused path for `--basetemp` because
+pytest clears that directory. On Windows, use `.venv\Scripts\python.exe`.
+
+```sh
+mkdir -p .tmp
+.venv/bin/python -m pytest \
+  tools/intent-tool-pipeline/tests/test_distribution.py \
+  tools/intent-tool-pipeline/tests/test_public_seed.py \
+  -q --basetemp=.tmp/pkg
+```
+
+The tests check both inventories, build and verify the archives, and run
+`check_claude_migration.py` in each extraction. The source repository's
+Framework distribution workflow runs these tests on pull requests and pushes
+to `main`. Resolve failures before publishing a bundle.
+
+### Package review
+
 - Include required runtime assets, dependencies or setup instructions,
   entry points, and known limitations. Exclude secrets, disposable caches,
   and unrelated data; retain applicable third-party notices.

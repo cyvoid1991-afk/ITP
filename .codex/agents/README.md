@@ -9,9 +9,9 @@ identifies each role. See the [official custom-agent documentation](https://lear
 
 | Agent | Purpose | Model / effort | Write boundary |
 | --- | --- | --- | --- |
-| [collaborative_intent_shaping_agent](collaborative_intent_shaping_agent.toml) | Make partially understood problems concrete, examine solution directions, and progressively refine user intent | `gpt-6.2-astra` / `high` | Read-only |
-| [product_contract_agent](product_contract_agent.toml) | Behavioral and acceptance contract authoring | `gpt-6.2-astra` / `high` | Read-only by default; exact bound submission only |
-| [independent_verifier](independent_verifier.toml) | Independent evidence-based verification | `gpt-6.2-sol` / `high` | Bound result file and explicitly isolated evidence only |
+| [collaborative_intent_shaping_agent](collaborative_intent_shaping_agent.toml) | Make partially understood problems concrete, examine solution directions, and progressively refine user intent | `gpt-6.3-astra` / `high` | Read-only |
+| [product_contract_agent](product_contract_agent.toml) | Behavioral and acceptance contract authoring | `gpt-6.3-astra` / `high` | Read-only by default; exact bound submission only |
+| [independent_verifier](independent_verifier.toml) | Independent evidence-based verification | `gpt-6.3-astra` / `medium` | Bound result file and explicitly isolated evidence only |
 
 Use a local Codex session opened in this repository. Root coordinates custom
 roles through the supported subagent tools; configuration alone does not start a

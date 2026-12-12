@@ -42,11 +42,12 @@ def test_role_presets_are_editable_and_packaged() -> None:
                 assert all(isinstance(option[key], str) and option[key].strip()
                            for key in ("model", "effort"))
     for role in ("subagent", "worker", "explorer"):
-        for option in presets["codex"][role]:
-            if option["model"] == "gpt-6.2-sol":
-                assert option["effort"] == "high"
-            if option["model"] == "gpt-6.2-astra":
-                assert option["effort"] in {"medium", "high"}
+        options = presets["codex"][role]
+        assert {(option["model"], option["effort"]) for option in options} == {
+            ("gpt-6.2-sol", "high"),
+            ("gpt-6.3-astra", "medium"),
+            ("gpt-6.3-astra", "high"),
+        }
     for profile in ("itp", "public"):
         inventory = ROOT / "packaging" / profile / "include-list.json"
         assert "role-presets.json" in json.loads(inventory.read_text())
@@ -69,16 +70,23 @@ def test_root_is_enabled_and_semantic_roles_are_disabled() -> None:
         assert "Do not spawn" in instruction
 
 
-def test_custom_agents_use_gpt_6_2_and_high_reasoning() -> None:
-    models = {
-        "collaborative_intent_shaping_agent.toml": "gpt-6.2-astra",
-        "independent_verifier.toml": "gpt-6.2-sol",
-        "product_contract_agent.toml": "gpt-6.2-astra",
-    }
-    for filename, expected in models.items():
-        agent_config = _load_toml(REPO_ROOT / ".codex" / "agents" / filename)
-        assert agent_config["model"] == expected
-        assert agent_config["model_reasoning_effort"] == "high"
+@pytest.mark.parametrize(
+    ("agent", "preset", "effort"),
+    [
+        ("collaborative_intent_shaping_agent", None, "high"),
+        ("product_contract_agent", "contractor", "high"),
+        ("independent_verifier", "verifier", "medium"),
+    ],
+)
+def test_custom_agent_settings_and_dispatch_presets(
+    agent: str, preset: str | None, effort: str
+) -> None:
+    config = _load_toml(REPO_ROOT / ".codex" / "agents" / f"{agent}.toml")
+    assert config["model"] == "gpt-6.3-astra"
+    assert config["model_reasoning_effort"] == effort
+    if preset is not None:
+        codex = json.loads((REPO_ROOT / "role-presets.json").read_text())["codex"]
+        assert codex[preset] == {"model": config["model"], "effort": effort}
 
 
 def test_root_controlled_delegation_policy_is_explicit() -> None:
@@ -238,7 +246,8 @@ def test_governed_invocation_routes_are_loadable_and_explicit() -> None:
     dispatch = _normalized(_section(body, "Select semantic executors"))
     for term in (
         "Root selects each role independently",
-        "registered Contractor is configured for `gpt-6.2-astra` with `high` reasoning",
+        "registered Contractor uses `gpt-6.3-astra` with `high` reasoning",
+        "registered Verifier uses `gpt-6.3-astra` with `medium` reasoning",
         "`general-purpose` type for that role on a dispatch-bound run",
         "role-presets.json",
         'explicitly pass the selected `model`, `reasoning_effort` and `fork_turns="none"`',

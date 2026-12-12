@@ -5,6 +5,8 @@ import hashlib
 import importlib.util
 import json
 import shutil
+import subprocess
+import sys
 import zipfile
 from pathlib import Path
 
@@ -55,6 +57,11 @@ def test_public_seed_fresh_integrity_boundary_mapping_and_rebuild(tmp_path):
         archive.extractall(extracted)
     # Verify before any extracted Python module can create an unexpected cache.
     assert VERIFIER.verify(extracted) == []
+    result = subprocess.run(
+        [sys.executable, "check_claude_migration.py"], cwd=extracted,
+        capture_output=True, text=True,
+    )
+    assert result.returncode == 0, result.stdout + result.stderr
     provenance = json.loads((extracted / "PUBLIC_PROVENANCE.json").read_text())
     assert provenance["source"]["basis"].startswith("explicit inventoried working-tree")
     assert provenance["version_mapping"]["control_revision_default"] == "1.2"

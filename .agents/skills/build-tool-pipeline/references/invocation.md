@@ -32,7 +32,8 @@ legacy or exact-file instructions.
 Before initializing a run, inspect the host's callable types and live thread
 capacity. Root selects each role independently. Use the registered
 `product_contract_agent` or `independent_verifier` type when callable. The
-registered Contractor is configured for `gpt-6.2-astra` with `high` reasoning.
+registered Contractor uses `gpt-6.3-astra` with `high` reasoning. The
+registered Verifier uses `gpt-6.3-astra` with `medium` reasoning.
 If either registered type is unavailable, Root may use the host's
 `general-purpose` type for that role on a dispatch-bound run. Use the role's selected settings at dispatch.
 

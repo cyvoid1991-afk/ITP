@@ -1,21 +1,21 @@
 {
   "codex": {
-    "contractor": {"model": "gpt-6.2-astra", "effort": "high"},
-    "verifier": {"model": "gpt-6.2-sol", "effort": "high"},
+    "contractor": {"model": "gpt-6.3-astra", "effort": "high"},
+    "verifier": {"model": "gpt-6.3-astra", "effort": "medium"},
     "subagent": [
       {"model": "gpt-6.2-sol", "effort": "high"},
-      {"model": "gpt-6.2-astra", "effort": "medium"},
-      {"model": "gpt-6.2-astra", "effort": "high"}
+      {"model": "gpt-6.3-astra", "effort": "medium"},
+      {"model": "gpt-6.3-astra", "effort": "high"}
     ],
     "worker": [
       {"model": "gpt-6.2-sol", "effort": "high"},
-      {"model": "gpt-6.2-astra", "effort": "medium"},
-      {"model": "gpt-6.2-astra", "effort": "high"}
+      {"model": "gpt-6.3-astra", "effort": "medium"},
+      {"model": "gpt-6.3-astra", "effort": "high"}
     ],
     "explorer": [
       {"model": "gpt-6.2-sol", "effort": "high"},
-      {"model": "gpt-6.2-astra", "effort": "medium"},
-      {"model": "gpt-6.2-astra", "effort": "high"}
+      {"model": "gpt-6.3-astra", "effort": "medium"},
+      {"model": "gpt-6.3-astra", "effort": "high"}
     ]
   },
   "claude-code": {

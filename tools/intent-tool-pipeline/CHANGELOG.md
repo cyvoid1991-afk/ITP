@@ -1,5 +1,14 @@
 # Changelog
 
+## 2026-12-12 - Check Claude Code migration support in both distributions
+
+The ITP and public inventories now include the migration guide and its
+dependencies. Regression tests check both lists against the project skills
+and run the static migration check after verifying each extraction. Both
+previously failing distribution tests passed. The two packaging suites
+passed 55 cases on Linux and skipped two Windows junction cases. The archive
+format and pipeline controls are unchanged. Native Claude Code was not run.
+
 ## 2026-12-03 - Clarify intent review before build intake
 
 The workflow, setup guide and framework index explain when Root asks for a

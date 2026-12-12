@@ -1,5 +1,32 @@
 # ITP public seed history
 
+## 2026-12-12 - Restore Claude Code migration files in both framework archives
+
+The December 2 guide links pointed outside the package inventory. Both the
+ITP and public profiles now include the guide, Claude Code instructions,
+seven skill entries and the static migration check. The guide distinguishes
+framework archives from migration ZIPs that carry Git history. Existing
+archives, source manifests and release identities remain unchanged.
+
+The Framework distribution workflow checks both profiles on pull requests
+and pushes to `main`. The local regression suite passed 728 tests and skipped
+seven Windows-only cases on Linux. Both extracted archives passed the static
+migration check. Hosted CI and native Claude Code invocation were not run.
+
+## 2026-12-12 - Update Codex role presets to GPT-6.3 Astra
+
+Intent Shaping and Contractor use `gpt-6.3-astra` at high effort. Verifier
+uses the same model at medium effort. The registered roles and their fallback
+presets agree so that executor availability does not change these settings.
+For ordinary subagents, workers and explorers, Root can choose Astra 6.3 at
+medium or high effort or keep the project default of Sol 6.2 at high effort.
+Claude Code settings and existing release archives are unchanged.
+
+All 56 delegation, role procedure, dispatch and rollout tests passed. The
+host lists both Astra effort levels. Live agent dispatch was not tested.
+Two distribution tests initially failed on both the model changes and base
+commit `6a9fb2f`. The packaging revision above resolves the missing guide.
+
 ## 2026-12-06 - Delegate ordinary subagent model selection to Root
 
 General subagents, workers and explorers each have a list of allowed model
